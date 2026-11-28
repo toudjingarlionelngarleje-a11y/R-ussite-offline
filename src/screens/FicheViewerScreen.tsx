@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ChapterPracticeCard } from '../components/ChapterPracticeCard';
 import {
   AlertTriangle,
   BookMarked,
@@ -338,6 +339,11 @@ export const FicheViewerScreen: React.FC = () => {
               <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                 Format : {format}
               </span>
+            </div>
+
+            {/* Illustration pratique du chapitre (v35.0) */}
+            <div className="no-print mt-4">
+              <ChapterPracticeCard chapterId={fiche.chapterId} compact />
             </div>
 
             {/* Express Format */}

@@ -30,6 +30,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { PedagogicalDiagram } from '../components/PedagogicalDiagram';
+import { ChapterPracticeCard } from '../components/ChapterPracticeCard';
 import { CHAPTERS, COURSES, SUBJECTS, useApp } from '../context/AppContext';
 import { generateOfflineCourseSummary } from '../lib/aiHelper';
 import { buildDetailedCourseExperience } from '../lib/courseEnricher';
@@ -629,6 +630,29 @@ export const CourseReaderScreen: React.FC = () => {
                   </div>
                 );
               })}
+            </div>
+          </section>
+        )}
+
+        {/* ==================== 2ter. ILLUSTRATION PRATIQUE DU CHAPITRE (v35.0) ==================== */}
+        {(viewMode === 'all' || viewMode === 'course' || viewMode === 'diagrams') && (
+          <section className="mt-8 rounded-2xl border-2 border-emerald-200 bg-emerald-50/40 p-5 dark:border-emerald-900 dark:bg-emerald-950/20">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-extrabold text-emerald-950 dark:text-emerald-100">
+                <ImageIcon className="h-4 w-4 text-emerald-600" />
+                Illustration pratique du chapitre
+              </h2>
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-slate-900 dark:text-emerald-300">
+                Schéma propre à ce chapitre · 100 % hors ligne
+              </span>
+            </div>
+            <p className="mt-1.5 max-w-3xl text-xs leading-relaxed text-emerald-900/80 dark:text-emerald-200/80">
+              Ce schéma n’est pas une image réutilisée : il est composé à partir de la démarche réelle
+              du chapitre, de ses notions essentielles, de ses pièges et de sa liste de vérification.
+              Utilise-le comme feuille de route avant de passer au QCM.
+            </p>
+            <div className="mt-4">
+              <ChapterPracticeCard chapterId={course.chapterId} />
             </div>
           </section>
         )}
