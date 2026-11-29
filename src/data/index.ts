@@ -202,6 +202,7 @@ import { buildNewSubjectsV31 } from './extensionV31/builder';
 import { NEW_SUBJECTS_V31 } from './newSubjectsV31/subjects';
 import { buildBoostV37 } from './extensionV37/builder';
 import { buildAtelierV40 } from './extensionV40';
+import { buildExtensionV44 } from './extensionV44';
 import { buildNewSubjectsV36 } from './extensionV36/builder';
 import { NEW_SUBJECTS_V36 } from './newSubjectsV36/subjects';
 import { buildBoostV30 } from './extensionV30/builder';
@@ -788,6 +789,23 @@ export const X40_EXTENSION = buildAtelierV40(
   SUBJECTS
 );
 
+/**
+ * v44.0 — chacune des 200 matières atteint exactement 500 chapitres.
+ * Le déficit est calculé matière par matière (jamais un nombre fixe) et comblé
+ * par seize traitements pédagogiques inédits appliqués aux thèmes du programme.
+ */
+export const X44_EXTENSION = buildExtensionV44(
+  [
+    ...RAW_CHAPTERS_WITH_V36_SUBJECTS,
+    ...X29_EXTENSION.chapters,
+    ...X30_EXTENSION.chapters,
+    ...X32_EXTENSION.chapters,
+    ...X37_EXTENSION.chapters,
+    ...X40_EXTENSION.chapters,
+  ],
+  SUBJECTS
+);
+
 const RAW_CHAPTERS = [
   ...RAW_CHAPTERS_WITH_V36_SUBJECTS,
   ...X29_EXTENSION.chapters,
@@ -795,6 +813,7 @@ const RAW_CHAPTERS = [
   ...X32_EXTENSION.chapters,
   ...X37_EXTENSION.chapters,
   ...X40_EXTENSION.chapters,
+  ...X44_EXTENSION.chapters,
 ];
 
 // Attribuer un niveau de classe (6e → Master) à 100% des chapitres sans écraser les attributions explicites
@@ -890,6 +909,7 @@ export const COURSES = [
   ...X29_EXTENSION.courses,
   ...X30_EXTENSION.courses,
   ...X32_EXTENSION.courses,
+  ...X44_EXTENSION.courses,
 ].map((crs) => {
   const chapterDiagram = getChapterIllustration(SUBJECT_BY_ID.get(crs.subjectId), crs.chapterId);
   return {
@@ -948,6 +968,7 @@ export const FICHES = [
   ...X29_EXTENSION.fiches,
   ...X30_EXTENSION.fiches,
   ...X32_EXTENSION.fiches,
+  ...X44_EXTENSION.fiches,
 ].map((fic) => {
   const classLevel =
     fic.classLevel ?? CHAPTER_CLASS_MAP[fic.chapterId] ?? getSubjectClassLevels(fic.subjectId)[0];
@@ -1001,6 +1022,7 @@ const CORE_AND_MEGA_QUESTIONS = [
   ...X29_EXTENSION.questions,
   ...X30_EXTENSION.questions,
   ...X32_EXTENSION.questions,
+  ...X44_EXTENSION.questions,
 ];
 
 const SUBJECT_META_MAP: Record<string, { name: string; examIds: string[] }> = Object.fromEntries(
@@ -1072,6 +1094,8 @@ export const ANNALES = [
   ...X29_EXTENSION.annales,
   ...X30_EXTENSION.annales,
   ...X32_EXTENSION.annales,
+  // v44.0 — une annale d’approfondissement par matière (200 sujets)
+  ...X44_EXTENSION.annales,
   // v22.0 — 24 annales inédites (6 nouveaux parcours × 4 sessions)
   ...buildAnnalesV22(QUESTIONS),
   // v38.0 — 40 annales inédites (10 nouveaux parcours × 4 sessions)
@@ -1135,6 +1159,7 @@ export const FLASHCARDS = [
   ...X29_EXTENSION.flashcards,
   ...X30_EXTENSION.flashcards,
   ...X32_EXTENSION.flashcards,
+  ...X44_EXTENSION.flashcards,
 ].map((fc) => {
   const subjectId = CHAPTER_SUBJECT_ID[fc.chapterId] ?? (fc as { subjectId?: string }).subjectId;
   const isPremium = Boolean(fc.isPremium) || FULLY_PREMIUM_SUBJECT_IDS.has(subjectId ?? '');
