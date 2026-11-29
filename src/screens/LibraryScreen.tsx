@@ -6,6 +6,7 @@ import {
   BookOpen,
   Brain,
   CheckCircle2,
+  Crown,
   Download,
   FileText,
   GraduationCap,
@@ -47,6 +48,7 @@ export const LibraryScreen: React.FC = () => {
     downloadingIds,
     startPractice,
     setShowPlanModal,
+    premiumUnlocked,
   } = useApp();
 
   const activeProfile = state.profiles.find((p) => p.id === state.activeProfileId);
@@ -85,6 +87,19 @@ export const LibraryScreen: React.FC = () => {
     }
     return map;
   }, []);
+
+  // v42.0 — périmètre Réussite Plus (Terminale → Master) par matière
+  const premiumChapterCountBySubject = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const ch of CHAPTERS) {
+      if (!ch.isPremium) continue;
+      map[ch.subjectId] = (map[ch.subjectId] ?? 0) + 1;
+    }
+    return map;
+  }, []);
+
+  const premiumSubjectCount = useMemo(() => SUBJECTS.filter((s) => s.isPremium).length, []);
+  const premiumChapterTotal = useMemo(() => CHAPTERS.filter((ch) => ch.isPremium).length, []);
 
   const ficheCountBySubject = useMemo(() => {
     const map: Record<string, number> = {};
@@ -168,6 +183,7 @@ export const LibraryScreen: React.FC = () => {
       const completed = course ? state.completedCourseIds.includes(course.id) : false;
       const chQuestions = allQuestions.filter((q) => q.chapterId === ch.id);
       const classMeta = getClassLevelMeta(ch.classLevel);
+      const lockedChapter = Boolean(ch.isPremium) && !premiumUnlocked;
 
       return (
         <div
@@ -189,6 +205,18 @@ export const LibraryScreen: React.FC = () => {
                 <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                   Cours détaillé + ex. pratiques
                 </span>
+                {ch.isPremium && (
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                      lockedChapter
+                        ? 'bg-amber-100 text-amber-900 dark:bg-amber-900/70 dark:text-amber-100'
+                        : 'bg-amber-400 text-slate-950'
+                    }`}
+                  >
+                    <Crown className="h-3 w-3" />
+                    Premium {lockedChapter ? '🔒' : '✓'}
+                  </span>
+                )}
                 {completed && (
                   <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
                     <CheckCircle2 className="h-3 w-3" />
@@ -206,6 +234,10 @@ export const LibraryScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
+                  if (lockedChapter) {
+                    setShowPlanModal(true);
+                    return;
+                  }
                   setSelectedCourseId(ch.courseId);
                   navigate('course-reader');
                 }}
@@ -217,6 +249,10 @@ export const LibraryScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
+                  if (lockedChapter) {
+                    setShowPlanModal(true);
+                    return;
+                  }
                   setSelectedFicheId(ch.ficheId);
                   navigate('fiche-viewer');
                 }}
@@ -227,7 +263,11 @@ export const LibraryScreen: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  if (lockedChapter) {
+                    setShowPlanModal(true);
+                    return;
+                  }
                   startPractice({
                     mode: 'libre',
                     title: `Exercices — ${ch.title}`,
@@ -237,8 +277,8 @@ export const LibraryScreen: React.FC = () => {
                         ? chQuestions.map((q) => q.id)
                         : subjQuestions.map((q) => q.id),
                     immediateFeedback: true,
-                  })
-                }
+                  });
+                }}
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-blue-700 px-3 py-2 text-xs font-bold text-white hover:bg-blue-800"
               >
                 <Play className="h-3.5 w-3.5" />
@@ -788,6 +828,43 @@ export const LibraryScreen: React.FC = () => {
         </label>
       </div>
 
+      {/* v42.0 — Périmètre Réussite Plus : tout ce qui s’apprend de la Terminale au Master */}
+      <div
+        className={`rounded-2xl border p-4 ${
+          premiumUnlocked
+            ? 'border-amber-300 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/30'
+            : 'border-amber-300 bg-gradient-to-r from-amber-50 to-white dark:border-amber-800 dark:from-amber-950/40 dark:to-slate-900'
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="flex items-center gap-1.5 text-sm font-extrabold text-amber-950 dark:text-amber-100">
+              <Crown className="h-4 w-4 text-amber-600" />
+              Réussite Plus — Terminale → Master
+            </p>
+            <p className="mt-1 text-xs text-amber-900/85 dark:text-amber-200/85">
+              {premiumSubjectCount} matières entièrement Premium et {premiumChapterTotal.toLocaleString('fr-FR')} chapitres
+              de niveau Terminale, Licence et Master (cours, fiches, QCM, annales et flashcards inclus). Les niveaux
+              collège, seconde et première restent gratuits.
+            </p>
+          </div>
+          {premiumUnlocked ? (
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white">
+              <CheckCircle2 className="h-4 w-4" /> Premium actif sur ton compte
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowPlanModal(true)}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-400"
+            >
+              <Crown className="h-4 w-4" />
+              Débloquer Réussite Plus
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Subject Grid */}
       <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
         {filteredSubjects.length} matière{filteredSubjects.length > 1 ? 's' : ''} affichée{filteredSubjects.length > 1 ? 's' : ''} sur {SUBJECTS.length}
@@ -801,7 +878,9 @@ export const LibraryScreen: React.FC = () => {
           const ficheCount = ficheCountBySubject[subj.id] ?? 0;
           const classSpecificChCount =
             classFilter !== 'all' ? chapterCountBySubjectAndClass[`${subj.id}:${classFilter}`] ?? 0 : null;
-          const lockedPremium = subj.isPremium && activeProfile?.plan !== 'premium';
+          const lockedPremium = Boolean(subj.isPremium) && !premiumUnlocked;
+          const premiumChapters = premiumChapterCountBySubject[subj.id] ?? 0;
+          const hasPartialPremium = !subj.isPremium && premiumChapters > 0;
 
           return (
             <div
@@ -820,9 +899,20 @@ export const LibraryScreen: React.FC = () => {
                     </h2>
                   </div>
                   {subj.isPremium ? (
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-900 dark:text-amber-100">
-                      <Sparkles className="h-3 w-3" />
-                      Plus
+                    <span
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        lockedPremium
+                          ? 'bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100'
+                          : 'bg-amber-400 text-slate-950'
+                      }`}
+                    >
+                      <Crown className="h-3 w-3" />
+                      Premium {lockedPremium ? '🔒' : '✓'}
+                    </span>
+                  ) : hasPartialPremium ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:ring-amber-800">
+                      <Crown className="h-3 w-3" />
+                      Premium dès la Terminale
                     </span>
                   ) : (
                     <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
@@ -849,6 +939,15 @@ export const LibraryScreen: React.FC = () => {
 
                 <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-semibold text-slate-500">
                   <span>{chCount} chapitres</span>
+                  {premiumChapters > 0 && (
+                    <>
+                      <span>·</span>
+                      <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
+                        <Crown className="h-3 w-3" />
+                        {premiumChapters} Premium
+                      </span>
+                    </>
+                  )}
                   <span>·</span>
                   <span>{ficheCount} fiches</span>
                   <span>·</span>
@@ -876,7 +975,7 @@ export const LibraryScreen: React.FC = () => {
                   }}
                   className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-blue-700 px-3 py-2 text-xs font-bold text-white hover:bg-blue-800"
                 >
-                  {lockedPremium ? 'Découvrir Plus' : 'Ouvrir'}
+                  {lockedPremium ? 'Débloquer Premium' : 'Ouvrir'}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
                 <button

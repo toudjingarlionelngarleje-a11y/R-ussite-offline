@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, Layers, RotateCcw, Sparkles } from 'lucide-react';
+import { CheckCircle2, Crown, Layers, RotateCcw, Sparkles } from 'lucide-react';
 import { PedagogicalDiagram } from '../components/PedagogicalDiagram';
 import { SUBJECTS, useApp } from '../context/AppContext';
 import { isCardDue, MASTERY_LABELS } from '../lib/sm2';
 import { MasteryLevel } from '../types';
 
 export const FlashcardsScreen: React.FC = () => {
-  const { state, allFlashcards, rateFlashcard, flashcardFocusSubjectId } = useApp();
+  const { state, allFlashcards, rateFlashcard, flashcardFocusSubjectId, premiumUnlocked, setShowPlanModal } =
+    useApp();
   // v33.0 — un parcours guidé peut ouvrir les cartes directement sur sa matière.
   const [subjectFilter, setSubjectFilter] = useState(flashcardFocusSubjectId ?? 'all');
   const [dueOnly, setDueOnly] = useState(false);
@@ -17,10 +18,20 @@ export const FlashcardsScreen: React.FC = () => {
   const deck = useMemo(() => {
     return allFlashcards.filter((fc) => {
       if (subjectFilter !== 'all' && fc.subjectId !== subjectFilter) return false;
+      // v42.0 — les cartes Réussite Plus (Terminale → Master) demandent un accès Premium
+      if (!premiumUnlocked && fc.isPremium) return false;
       if (dueOnly && !isCardDue(state.flashcardProgress[fc.id])) return false;
       return true;
     });
-  }, [allFlashcards, subjectFilter, dueOnly, state.flashcardProgress]);
+  }, [allFlashcards, subjectFilter, dueOnly, state.flashcardProgress, premiumUnlocked]);
+
+  const lockedPremiumCount = useMemo(
+    () =>
+      allFlashcards.filter(
+        (fc) => fc.isPremium && !premiumUnlocked && (subjectFilter === 'all' || fc.subjectId === subjectFilter)
+      ).length,
+    [allFlashcards, subjectFilter, premiumUnlocked]
+  );
 
   const safeIndex = deck.length > 0 ? index % deck.length : 0;
   const current = deck[safeIndex];
@@ -99,6 +110,22 @@ export const FlashcardsScreen: React.FC = () => {
           Révisées cette session : {sessionReviewed}
         </span>
       </div>
+
+      {lockedPremiumCount > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300 bg-amber-50/80 p-3 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+          <span className="inline-flex items-center gap-1.5 font-bold">
+            <Crown className="h-4 w-4 text-amber-600" />
+            {lockedPremiumCount.toLocaleString('fr-FR')} cartes Terminale → Master sont réservées à Réussite Plus.
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowPlanModal(true)}
+            className="rounded-xl bg-amber-500 px-3 py-1.5 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400"
+          >
+            Débloquer Premium
+          </button>
+        </div>
+      )}
 
       {/* Card Stage */}
       {!current ? (

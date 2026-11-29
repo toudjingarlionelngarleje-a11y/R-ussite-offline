@@ -3,7 +3,7 @@ import { Check, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const PlanModal: React.FC = () => {
-  const { showPlanModal, setShowPlanModal, activeProfile, isOwner, navigate, updateActiveProfile, notify } = useApp();
+  const { showPlanModal, setShowPlanModal, activeProfile, isOwner, navigate, setPlan, notify } = useApp();
   if (!showPlanModal) return null;
 
   const isPremium = activeProfile?.plan === 'premium';
@@ -110,8 +110,7 @@ export const PlanModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  updateActiveProfile({ plan: 'gratuit' });
-                  notify('Passage à la formule Gratuite.', 'info');
+                  setPlan('gratuit');
                   setShowPlanModal(false);
                 }}
                 className="mt-5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
@@ -136,6 +135,8 @@ export const PlanModal: React.FC = () => {
             </p>
             <ul className="mt-4 space-y-2 text-sm text-slate-700 dark:text-slate-200">
               {[
+                'Matières étudiées de la Terminale au Master (87 matières Premium)',
+                '38 571 chapitres Premium : cours, fiches, QCM, annales, flashcards',
                 'Concours spécialisés & certifications pro (Agile, Cyber)',
                 'Fiches avancées & lecture audio illimitée',
                 'Programmes personnalisés adaptatifs avancés',
@@ -152,8 +153,7 @@ export const PlanModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  updateActiveProfile({ plan: 'premium' });
-                  notify('Mode Réussite Plus activé sur votre compte !', 'success');
+                  setPlan('premium');
                   setShowPlanModal(false);
                 }}
                 className="mt-5 w-full rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-700"

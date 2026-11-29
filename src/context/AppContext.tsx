@@ -73,6 +73,7 @@ import {
   upsertProfileToCloud,
   verifyProfileInCloud,
 } from '../lib/supabaseSync';
+import { hasPremiumAccess } from '../lib/premiumAccess';
 import {
   applyCanonicalIds,
   buildCloudAccountReport,
@@ -611,6 +612,10 @@ interface AppContextValue {
   toggleSimulatedOffline: () => void;
   toggleSimulateSyncError: () => void;
   syncNow: () => Promise<void>;
+  /** v42.0 — accès aux contenus Réussite Plus (Terminale → Master). */
+  premiumUnlocked: boolean;
+  /** v42.0 — active ou désactive Réussite Plus sur le compte actif (bouton du plan). */
+  setPlan: (plan: 'gratuit' | 'premium') => { ok: boolean; reason?: string };
   /** v41.0 — état réel de la sauvegarde Cloud de chaque compte de l’appareil. */
   cloudAccounts: CloudAccountReport;
   /** v41.0 — sauvegarde (ou reprise) de tous les comptes du registre Cloud. */
@@ -998,6 +1003,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [state.profiles, state.activeProfileId]);
 
   const isOwner = useMemo(() => isOwnerProfile(activeProfile), [activeProfile]);
+
+  /** v42.0 — accès Réussite Plus (Propriétaire, plan Premium ou événement Premium offert). */
+  const premiumUnlocked = useMemo(
+    () => hasPremiumAccess(activeProfile, state.ownerSettings),
+    [activeProfile, state.ownerSettings]
+  );
 
   const twoFactorMandatory = useMemo(
     () => isTwoFactorMandatoryForProfile(activeProfile),
@@ -2232,6 +2243,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     notify('Session fermée. Reconnecte-toi directement avec ton compte existant quand tu veux.', 'info');
   }, [notify]);
 
+  /**
+   * v42.0 — Activation / désactivation explicite de Réussite Plus.
+   * `updateActiveProfile` protège volontairement le champ `plan` contre les patchs d’interface ;
+   * ce point d’entrée dédié est le seul autorisé (bouton « Activer Réussite Plus »).
+   */
+  const setPlan = useCallback(
+    (plan: 'gratuit' | 'premium') => {
+      const targetId = state.activeProfileId;
+      if (!targetId) return { ok: false, reason: 'Aucun compte actif.' };
+      let updatedProfile: UserProfile | null = null;
+      setState((prev) => {
+        const profiles = prev.profiles.map((p) => {
+          if (p.id !== prev.activeProfileId) return p;
+          const next = { ...p, plan };
+          updatedProfile = next;
+          return next;
+        });
+        return { ...prev, profiles };
+      });
+      notify(
+        plan === 'premium'
+          ? 'Réussite Plus activé : tous les contenus de la Terminale au Master sont désormais ouverts.'
+          : 'Retour au plan gratuit : les niveaux collège, seconde et première restent accessibles.',
+        plan === 'premium' ? 'success' : 'info'
+      );
+      if (updatedProfile && isOnline && isSupabaseConfigured) {
+        const snapshot = buildPortableCloudSnapshot(state);
+        void upsertProfileToCloud(updatedProfile, snapshot, state.streakDays);
+      }
+      return { ok: true };
+    },
+    [state, notify, isOnline]
+  );
+
   const updateActiveProfile = useCallback(
     (patch: Partial<UserProfile>) => {
       // Anti-escalade : les champs de privilège ne sont jamais modifiables par un patch d'interface.
@@ -2396,6 +2441,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // ==================== PRACTICE & SESSIONS ====================
   const startPractice = useCallback(
     (config: PracticeLaunchConfig) => {
+      // v42.0 — garde-fou central : aucun QCM Réussite Plus ne démarre sans accès Premium.
+      if (!premiumUnlocked && config.questionIds.length > 0) {
+        const premiumIds = new Set(allQuestions.filter((q) => q.isPremium).map((q) => q.id));
+        const blocked = config.questionIds.filter((id) => premiumIds.has(id));
+        if (blocked.length > 0) {
+          notify(
+            `Ce sujet compte ${blocked.length} question(s) Réussite Plus (Terminale → Master) : active le plan Premium pour le lancer.`,
+            'warning'
+          );
+          setShowPlanModal(true);
+          return;
+        }
+      }
       const ids = config.questionIds.length > 0 ? config.questionIds : allQuestions.slice(0, 5).map((q) => q.id);
       const isExam = config.mode === 'examen_blanc';
       const session: InProgressSession = {
@@ -2424,7 +2482,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setState((prev) => ({ ...prev, inProgressSession: session }));
       setScreen(isExam ? 'mock-exam' : 'training');
     },
-    [allQuestions]
+    [allQuestions, premiumUnlocked, notify]
   );
 
   const resumeInProgressSession = useCallback(() => {
@@ -3443,7 +3501,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const backup = {
       exportedAt: new Date().toISOString(),
       owner: activeProfile?.email,
-      appVersion: `Réussite Offline v41.0 — ${EXAMS.length} examens & concours, ${SUBJECTS.length} matières et ${CHAPTERS.length} chapitres illustrés, Coach IA ${COACH_KNOWLEDGE_STATS.notions} notions & ${COACH_KNOWLEDGE_STATS.methods} méthodes hors ligne + Bouclier 36 + Console Propriétaire`,
+      appVersion: `Réussite Offline v42.0 — ${EXAMS.length} examens & concours, ${SUBJECTS.length} matières et ${CHAPTERS.length} chapitres illustrés, Coach IA ${COACH_KNOWLEDGE_STATS.notions} notions & ${COACH_KNOWLEDGE_STATS.methods} méthodes hors ligne + Bouclier 36 + Console Propriétaire`,
       catalogSummary: {
         exams: EXAMS.length,
         subjects: SUBJECTS.length,
@@ -4005,6 +4063,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     toggleSimulatedOffline,
     toggleSimulateSyncError,
     syncNow,
+    premiumUnlocked,
+    setPlan,
     cloudAccounts,
     saveAllAccountsToCloud,
     registerAccount,

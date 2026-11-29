@@ -31,11 +31,13 @@ import {
 } from 'lucide-react';
 import { PedagogicalDiagram } from '../components/PedagogicalDiagram';
 import { ChapterPracticeCard } from '../components/ChapterPracticeCard';
+import { PremiumGate } from '../components/PremiumGate';
 import { CHAPTERS, COURSES, SUBJECTS, useApp } from '../context/AppContext';
 import { generateOfflineCourseSummary } from '../lib/aiHelper';
 import { buildDetailedCourseExperience } from '../lib/courseEnricher';
 import { getDiagramMeta } from '../lib/subjectDiagrams';
 import { isSpeechSupported, speakFrench, stopSpeaking } from '../lib/speech';
+import { getClassLevelMeta } from '../data';
 
 type ReaderViewMode = 'all' | 'course' | 'case' | 'exercises' | 'diagrams' | 'notes';
 type ExerciseStatus = 'none' | 'done' | 'review';
@@ -95,6 +97,8 @@ export const CourseReaderScreen: React.FC = () => {
     startPractice,
     updateAccessibility,
     notify,
+    premiumUnlocked,
+    setShowPlanModal,
   } = useApp();
 
   const course = useMemo(
@@ -271,6 +275,20 @@ export const CourseReaderScreen: React.FC = () => {
     currentCourseIndex >= 0 && currentCourseIndex < subjectCourses.length - 1
       ? subjectCourses[currentCourseIndex + 1]
       : null;
+
+  if ((course.isPremium || chapter?.isPremium) && !premiumUnlocked) {
+    return (
+      <PremiumGate
+        title={chapter?.title ?? course.title}
+        subtitle={`Ce chapitre de ${subject?.name ?? 'cette matière'} fait partie du programme Terminale → Master, réservé à Réussite Plus.`}
+        subjectName={subject?.name}
+        levelLabel={getClassLevelMeta(chapter?.classLevel ?? course.classLevel).label}
+        onUnlock={() => setShowPlanModal(true)}
+        onBack={() => navigate('library')}
+        backLabel="Retour à la bibliothèque"
+      />
+    );
+  }
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">

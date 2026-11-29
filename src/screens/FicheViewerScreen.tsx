@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ChapterPracticeCard } from '../components/ChapterPracticeCard';
+import { PremiumGate } from '../components/PremiumGate';
 import {
   AlertTriangle,
   BookMarked,
@@ -17,7 +18,7 @@ import {
   VolumeX,
   Zap,
 } from 'lucide-react';
-import { SUBJECTS, useApp } from '../context/AppContext';
+import { CHAPTERS, SUBJECTS, getClassLevelMeta, useApp } from '../context/AppContext';
 import { isSpeechSupported, speakFrench, stopSpeaking } from '../lib/speech';
 
 type FicheFormat = 'detaillee' | 'express' | 'tableau' | 'cartes' | 'imprimable';
@@ -36,6 +37,8 @@ export const FicheViewerScreen: React.FC = () => {
     addHighlight,
     updateAccessibility,
     notify,
+    premiumUnlocked,
+    setShowPlanModal,
   } = useApp();
 
   const [format, setFormat] = useState<FicheFormat>('detaillee');
@@ -99,6 +102,21 @@ export const FicheViewerScreen: React.FC = () => {
     if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
     notify('Résumé de la fiche copié pour partage.', 'success');
   };
+
+  if (fiche.isPremium && !premiumUnlocked) {
+    const chapter = CHAPTERS.find((c) => c.id === fiche.chapterId);
+    return (
+      <PremiumGate
+        title={fiche.title}
+        subtitle={`Cette fiche de ${subject?.name ?? 'cette matière'} fait partie du programme Terminale → Master, réservé à Réussite Plus.`}
+        subjectName={subject?.name}
+        levelLabel={getClassLevelMeta(fiche.classLevel ?? chapter?.classLevel).label}
+        onUnlock={() => setShowPlanModal(true)}
+        onBack={() => navigate('library')}
+        backLabel="Retour à la bibliothèque"
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">

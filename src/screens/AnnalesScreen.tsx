@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  Crown,
   Clock,
   Download,
   FileDown,
@@ -37,6 +38,8 @@ export const AnnalesScreen: React.FC = () => {
     resumeInProgressSession,
     getMistakeQuestionIds,
     notify,
+    premiumUnlocked,
+    setShowPlanModal,
   } = useApp();
 
   const [query, setQuery] = useState('');
@@ -349,6 +352,18 @@ export const AnnalesScreen: React.FC = () => {
                       <span className={`rounded-md px-2 py-0.5 ${statusBadge.cls}`}>
                         {statusBadge.label}
                       </span>
+                      {a.isPremium && (
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 ${
+                            premiumUnlocked
+                              ? 'bg-amber-400 text-slate-950'
+                              : 'bg-amber-100 text-amber-900 dark:bg-amber-900/70 dark:text-amber-100'
+                          }`}
+                        >
+                          <Crown className="h-3 w-3" />
+                          Premium {premiumUnlocked ? '✓' : '🔒'}
+                        </span>
+                      )}
                       {downloaded && (
                         <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
                           <CheckCircle2 className="h-3 w-3" />
@@ -386,7 +401,13 @@ export const AnnalesScreen: React.FC = () => {
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => handleDownloadPaper(a.id, false)}
+                        onClick={() => {
+                          if (!premiumUnlocked && a.isPremium) {
+                            setShowPlanModal(true);
+                            return;
+                          }
+                          handleDownloadPaper(a.id, false);
+                        }}
                         className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-blue-50 hover:text-blue-800 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-blue-950 dark:hover:text-blue-200"
                         title="Télécharger l'énoncé seul en fichier hors ligne (imprimable en PDF) pour le traiter sur papier"
                       >
@@ -395,7 +416,13 @@ export const AnnalesScreen: React.FC = () => {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDownloadPaper(a.id, true)}
+                        onClick={() => {
+                          if (!premiumUnlocked && a.isPremium) {
+                            setShowPlanModal(true);
+                            return;
+                          }
+                          handleDownloadPaper(a.id, true);
+                        }}
                         className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-200"
                         title="Télécharger le sujet complet accompagné de son corrigé détaillé"
                       >
@@ -410,7 +437,13 @@ export const AnnalesScreen: React.FC = () => {
                     {st.status === 'en_cours' ? (
                       <button
                         type="button"
-                        onClick={resumeInProgressSession}
+                        onClick={() => {
+                          if (!premiumUnlocked && a.isPremium) {
+                            setShowPlanModal(true);
+                            return;
+                          }
+                          resumeInProgressSession();
+                        }}
                         className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-amber-700"
                       >
                         <Play className="h-3.5 w-3.5" />
@@ -419,7 +452,11 @@ export const AnnalesScreen: React.FC = () => {
                     ) : (
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
+                          if (!premiumUnlocked && a.isPremium) {
+                            setShowPlanModal(true);
+                            return;
+                          }
                           startPractice({
                             mode: 'examen_blanc',
                             title: a.title,
@@ -428,8 +465,8 @@ export const AnnalesScreen: React.FC = () => {
                             questionIds: a.questionIds,
                             durationMinutes: a.durationMinutes,
                             timerMode: 'countdown',
-                          })
-                        }
+                          });
+                        }}
                         className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-blue-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-blue-800"
                       >
                         {st.status === 'termine' ? (
@@ -448,7 +485,11 @@ export const AnnalesScreen: React.FC = () => {
 
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        if (!premiumUnlocked && a.isPremium) {
+                          setShowPlanModal(true);
+                          return;
+                        }
                         startPractice({
                           mode: 'libre',
                           title: `Entraînement libre — ${a.title}`,
@@ -456,8 +497,8 @@ export const AnnalesScreen: React.FC = () => {
                           subjectId: a.subjectId,
                           questionIds: a.questionIds,
                           immediateFeedback: true,
-                        })
-                      }
+                        });
+                      }}
                       className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
                     >
                       Mode libre

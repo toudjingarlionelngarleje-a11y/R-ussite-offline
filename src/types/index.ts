@@ -199,6 +199,8 @@ export interface Chapter {
   difficulty: Difficulty;
   courseId: string;
   ficheId: string;
+  /** v42.0 — chapitre réservé à Réussite Plus (niveau Terminale → Master). */
+  isPremium?: boolean;
 }
 
 export interface CourseSection {
@@ -308,6 +310,8 @@ export interface Course {
   sizeKb: number;
   sections: CourseSection[];
   updatedAt: string;
+  /** v42.0 — cours réservé à Réussite Plus (niveau Terminale → Master). */
+  isPremium?: boolean;
 }
 
 /** v33.0 — Parcours de révision guidés (7 journées par matière). */
@@ -356,6 +360,8 @@ export interface Question {
   disputableNote?: string;
   estimatedSeconds: number;
   createdByTeacher?: boolean;
+  /** v42.0 — QCM réservé à Réussite Plus (niveau Terminale → Master). */
+  isPremium?: boolean;
 }
 
 export interface Annale {
@@ -422,6 +428,8 @@ export interface Flashcard {
   formula?: string;
   example?: string;
   diagramId?: CourseSection['diagramId'];
+  /** v42.0 — flashcard réservée à Réussite Plus (niveau Terminale → Master). */
+  isPremium?: boolean;
 }
 
 export interface FlashcardProgress {

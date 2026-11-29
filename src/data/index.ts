@@ -211,6 +211,7 @@ import {
   buildBoostV24,
 } from './extensionV24/builder';
 import { NEW_SUBJECTS_V24 } from './newSubjects/subjects';
+import { isPremiumClassLevel } from '../lib/premiumAccess';
 import {
   buildExtensionV23,
   extensionCoverage as extensionCoverageV23,
@@ -562,6 +563,20 @@ export const SUBJECTS = [
 }));
 
 /**
+ * v42.0 — Réussite Plus : une matière dont TOUS les niveaux vont de la Terminale au Master
+ * est entièrement Premium (matière + chapitres). Les autres matières restent gratuites
+ * jusqu’à la Première ; seuls leurs chapitres Terminale → Master deviennent Premium.
+ */
+export const FULLY_PREMIUM_SUBJECT_IDS = new Set(
+  SUBJECTS.filter(
+    (s) => (s.classLevels?.length ?? 0) > 0 && s.classLevels!.every((level) => isPremiumClassLevel(level))
+  ).map((s) => s.id)
+);
+for (const subject of SUBJECTS) {
+  if (FULLY_PREMIUM_SUBJECT_IDS.has(subject.id)) subject.isPremium = true;
+}
+
+/**
  * v24.0 — Les vagues v19.0 à v23.0 ne couvrent que le catalogue historique (107 matières).
  * Les nouvelles matières v24.0 reçoivent leur propre programme puis la consolidation v24.0.
  */
@@ -797,10 +812,15 @@ for (const [sid, ids] of Object.entries(UNASSIGNED_BY_SUBJECT)) {
   });
 }
 
-export const CHAPTERS = RAW_CHAPTERS.map((ch) => ({
-  ...ch,
-  classLevel: ch.classLevel ?? ASSIGNED_CLASS_BY_CHAPTER_ID[ch.id] ?? getSubjectClassLevels(ch.subjectId)[0],
-}));
+export const CHAPTERS = RAW_CHAPTERS.map((ch) => {
+  const classLevel =
+    ch.classLevel ?? ASSIGNED_CLASS_BY_CHAPTER_ID[ch.id] ?? getSubjectClassLevels(ch.subjectId)[0];
+  return {
+    ...ch,
+    classLevel,
+    isPremium: Boolean(ch.isPremium) || FULLY_PREMIUM_SUBJECT_IDS.has(ch.subjectId) || isPremiumClassLevel(classLevel),
+  };
+});
 
 // Volumes réels : chaque description de matière annonce d'abord son nombre de chapitres.
 // On le recalcule ici pour que l'affichage reste exact à chaque nouvelle vague.
@@ -878,6 +898,10 @@ export const COURSES = [
     sections: crs.sections.map((sec, index) =>
       index === 0 ? { ...sec, diagramId: sec.diagramId ?? chapterDiagram } : sec
     ),
+    isPremium:
+      Boolean(crs.isPremium) ||
+      FULLY_PREMIUM_SUBJECT_IDS.has(crs.subjectId) ||
+      isPremiumClassLevel(crs.classLevel ?? CHAPTER_CLASS_MAP[crs.chapterId]),
   };
 });
 
@@ -924,10 +948,16 @@ export const FICHES = [
   ...X29_EXTENSION.fiches,
   ...X30_EXTENSION.fiches,
   ...X32_EXTENSION.fiches,
-].map((fic) => ({
-  ...fic,
-  classLevel: fic.classLevel ?? CHAPTER_CLASS_MAP[fic.chapterId] ?? getSubjectClassLevels(fic.subjectId)[0],
-}));
+].map((fic) => {
+  const classLevel =
+    fic.classLevel ?? CHAPTER_CLASS_MAP[fic.chapterId] ?? getSubjectClassLevels(fic.subjectId)[0];
+  return {
+    ...fic,
+    classLevel,
+    isPremium:
+      Boolean(fic.isPremium) || FULLY_PREMIUM_SUBJECT_IDS.has(fic.subjectId) || isPremiumClassLevel(classLevel),
+  };
+});
 
 const CORE_AND_MEGA_QUESTIONS = [
   ...BASE_QUESTIONS,
@@ -984,10 +1014,16 @@ const CHAPTER_COVERAGE_QUESTIONS = buildMissingChapterExercises(
   SUBJECT_META_MAP
 );
 
-export const QUESTIONS = [...CORE_AND_MEGA_QUESTIONS, ...CHAPTER_COVERAGE_QUESTIONS].map((q) => ({
-  ...q,
-  classLevel: q.classLevel ?? CHAPTER_CLASS_MAP[q.chapterId] ?? getSubjectClassLevels(q.subjectId)[0],
-}));
+export const QUESTIONS = [...CORE_AND_MEGA_QUESTIONS, ...CHAPTER_COVERAGE_QUESTIONS].map((q) => {
+  const classLevel =
+    q.classLevel ?? CHAPTER_CLASS_MAP[q.chapterId] ?? getSubjectClassLevels(q.subjectId)[0];
+  return {
+    ...q,
+    classLevel,
+    isPremium:
+      Boolean(q.isPremium) || FULLY_PREMIUM_SUBJECT_IDS.has(q.subjectId) || isPremiumClassLevel(classLevel),
+  };
+});
 
 const EXAM_CLASS_MAP: Record<string, ClassLevelId[]> = Object.fromEntries(
   EXAMS.map((e) => [e.id, e.classLevels ?? ['terminale']])
@@ -1048,9 +1084,12 @@ export const ANNALES = [
     (examClasses && examClasses[examClasses.length - 1]) ??
     subjectClasses[subjectClasses.length - 1] ??
     'terminale';
+  const classLevel = a.classLevel ?? fallbackClass;
   return {
     ...a,
-    classLevel: a.classLevel ?? fallbackClass,
+    classLevel,
+    isPremium:
+      Boolean(a.isPremium) || FULLY_PREMIUM_SUBJECT_IDS.has(a.subjectId) || isPremiumClassLevel(classLevel),
   };
 });
 
@@ -1097,9 +1136,14 @@ export const FLASHCARDS = [
   ...X30_EXTENSION.flashcards,
   ...X32_EXTENSION.flashcards,
 ].map((fc) => {
-  if (fc.diagramId) return fc;
   const subjectId = CHAPTER_SUBJECT_ID[fc.chapterId] ?? (fc as { subjectId?: string }).subjectId;
-  return { ...fc, diagramId: getChapterIllustration(SUBJECT_BY_ID.get(subjectId ?? ''), fc.chapterId) };
+  const isPremium = Boolean(fc.isPremium) || FULLY_PREMIUM_SUBJECT_IDS.has(subjectId ?? '');
+  if (fc.diagramId) return { ...fc, isPremium };
+  return {
+    ...fc,
+    isPremium,
+    diagramId: getChapterIllustration(SUBJECT_BY_ID.get(subjectId ?? ''), fc.chapterId),
+  };
 });
 
 /**
@@ -1112,3 +1156,18 @@ export const REVISION_PATHS = buildRevisionPaths(SUBJECTS, CHAPTERS, ANNALES);
 
 /** v34.0 — parcours express de trois journées (J-3, J-2, J-1), un par matière. */
 export const REVISION_EXPRESS_PATHS = buildExpressRevisionPaths(SUBJECTS, CHAPTERS, ANNALES);
+
+/**
+ * v42.0 — Périmètre Réussite Plus mesuré sur le catalogue réel
+ * (matières entièrement Premium + chapitres Premium dans les matières mixtes).
+ */
+export const PREMIUM_SCOPE = {
+  subjectCount: SUBJECTS.filter((s) => s.isPremium).length,
+  chapterCount: CHAPTERS.filter((ch) => ch.isPremium).length,
+  freeChapterCount: CHAPTERS.filter((ch) => !ch.isPremium).length,
+  courseCount: COURSES.filter((c) => c.isPremium).length,
+  ficheCount: FICHES.filter((f) => f.isPremium).length,
+  questionCount: QUESTIONS.filter((q) => q.isPremium).length,
+  annaleCount: ANNALES.filter((a) => a.isPremium).length,
+  flashcardCount: FLASHCARDS.filter((fc) => fc.isPremium).length,
+};
