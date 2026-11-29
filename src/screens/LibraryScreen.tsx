@@ -855,11 +855,11 @@ export const LibraryScreen: React.FC = () => {
           ) : (
             <button
               type="button"
-              onClick={() => setShowPlanModal(true)}
+              onClick={() => navigate('premium-payment')}
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-400"
             >
               <Crown className="h-4 w-4" />
-              Débloquer Réussite Plus
+              Payer Réussite Plus
             </button>
           )}
         </div>
@@ -966,7 +966,7 @@ export const LibraryScreen: React.FC = () => {
                   type="button"
                   onClick={() => {
                     if (lockedPremium) {
-                      setShowPlanModal(true);
+                      navigate('premium-payment');
                       return;
                     }
                     setSelectedSubjectId(subj.id);

@@ -32,7 +32,8 @@ export type ScreenId =
   | 'admin'
   | 'owner-hub'
   | 'security'
-  | 'privacy';
+  | 'privacy'
+  | 'premium-payment';
 
 export type UserCategory =
   | 'lyceen'
@@ -137,7 +138,56 @@ export interface OwnerGlobalSettings {
   registrationsOpen: boolean;
   freePremiumEvent: boolean;
   globalFirewallLevel: 'standard' | 'renforce' | 'forteresse';
+  /** v43.0 — paiements Mobile Money (Airtel / Moov) activés ? */
+  paymentsEnabled: boolean;
+  /** v43.0 — numéro Airtel Money qui reçoit les paiements. */
+  airtelMoneyNumber: string;
+  airtelMoneyName: string;
+  /** v43.0 — numéro Moov Money qui reçoit les paiements. */
+  moovMoneyNumber: string;
+  moovMoneyName: string;
+  /** v43.0 — consignes pour un paiement en espèces auprès d’un agent. */
+  cashAgentInstructions: string;
+  /** v43.0 — consignes générales affichées sur la page de paiement. */
+  paymentInstructions: string;
   updatedAt: string;
+}
+
+/* ————— v43.0 — Réussite Plus : tarifs et Mobile Money ————— */
+
+export type PremiumPlanId = 'semaine' | 'mois' | 'an';
+
+export type PaymentMethodId = 'airtel_money' | 'moov_money' | 'especes_agent';
+
+export type PaymentOrderStatus = 'en_attente' | 'valide' | 'refuse';
+
+export interface PremiumPlan {
+  id: PremiumPlanId;
+  label: string;
+  priceFcfa: number;
+  durationDays: number;
+  equivalent: string;
+  description: string;
+  highlight?: boolean;
+}
+
+export interface PaymentOrder {
+  id: string;
+  profileId: string;
+  profileName: string;
+  email: string;
+  planId: PremiumPlanId;
+  amountFcfa: number;
+  method: PaymentMethodId;
+  /** Numéro depuis lequel le client a payé (Airtel / Moov / agent). */
+  senderNumber: string;
+  /** Identifiant de la transaction Mobile Money saisi par le client. */
+  reference: string;
+  note?: string;
+  status: PaymentOrderStatus;
+  createdAt: string;
+  reviewedAt?: string;
+  ownerNote?: string;
 }
 
 export interface UserProfile {
@@ -158,6 +208,10 @@ export interface UserProfile {
   restDays: number[]; // 0 = Sun, 1 = Mon ... 6 = Sat
   targetScore: number; // out of 100
   plan: 'gratuit' | 'premium';
+  /** v43.0 — fin de l’abonnement Réussite Plus (ISO). */
+  premiumUntil?: string;
+  premiumPlan?: PremiumPlanId;
+  premiumSince?: string;
   createdAt: string;
   onboardingCompleted: boolean;
 }
@@ -782,4 +836,6 @@ export interface AppState {
   privacy: PrivacySettings;
   security?: SecurityState;
   ownerSettings?: OwnerGlobalSettings;
+  /** v43.0 — demandes de paiement Mobile Money (créées par les élèves, validées par le propriétaire). */
+  paymentOrders?: PaymentOrder[];
 }

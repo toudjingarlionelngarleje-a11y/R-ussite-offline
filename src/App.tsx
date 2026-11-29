@@ -22,6 +22,7 @@ import { OnboardingScreen } from './screens/OnboardingScreen';
 import { OwnerHubScreen } from './screens/OwnerHubScreen';
 import { PlannerScreen } from './screens/PlannerScreen';
 import { PracticeScreen } from './screens/PracticeScreen';
+import { PremiumPaymentScreen } from './screens/PremiumPaymentScreen';
 import { PrivacySettingsScreen } from './screens/PrivacySettingsScreen';
 import { RevisionPathsScreen } from './screens/RevisionPathsScreen';
 import { SecurityCenterScreen } from './screens/SecurityCenterScreen';
@@ -124,6 +125,8 @@ const ScreenRouter: React.FC = () => {
         return <SecurityCenterScreen />;
       case 'privacy':
         return <PrivacySettingsScreen />;
+      case 'premium-payment':
+        return <PremiumPaymentScreen />;
       default:
         return <DashboardScreen />;
     }

@@ -91,7 +91,7 @@ export const PremiumGate: React.FC<PremiumGateProps> = ({
           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-extrabold text-slate-950 hover:bg-amber-400"
         >
           <Sparkles className="h-4 w-4" />
-          Activer Réussite Plus (essai gratuit)
+          Voir les moyens de paiement
         </button>
         <span className="text-[11px] text-slate-500 dark:text-slate-400">
           Les niveaux collège, seconde et première restent 100 % gratuits.

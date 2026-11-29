@@ -13,12 +13,20 @@ export const OWNER_PROFILE_IDS = ['profile-1795361028411'];
 export const DEFAULT_OWNER_SETTINGS: OwnerGlobalSettings = {
   announcementEnabled: false,
   announcementText:
-    `Bienvenue sur Réussite Offline ! Prépare tes examens et concours 2026 avec **${EXAMS.length} examens & concours**, ${SUBJECTS.length} matières et ${CHAPTERS.length} chapitres, 100 pare-feux WAF et 134 systèmes de sécurité actifs. Nouveautés v42.0 : **Réussite Plus — tout ce qui s’apprend de la Terminale au Master** devient Premium : 87 matières entièrement Premium et 38 571 chapitres de niveau Terminale, Licence et Master (cours, fiches, QCM, annales, flashcards), les niveaux collège, seconde et première restant gratuits. Badge Premium, cadenas et écran de déblocage sur chaque contenu, garde-fou central sur les QCM. Rappel v41.0 : sauvegarde Cloud automatique et vérifiée de tous les comptes. Rappel v40.0 : 4 000 chapitres d’ateliers d’examen (47 300 chapitres). Coach IA : ${COACH_KNOWLEDGE_STATS.notions} notions / ${COACH_KNOWLEDGE_STATS.methods} méthodes.`,
+    `Bienvenue sur Réussite Offline ! Prépare tes examens et concours 2026 avec **${EXAMS.length} examens & concours**, ${SUBJECTS.length} matières et ${CHAPTERS.length} chapitres, 100 pare-feux WAF et 134 systèmes de sécurité actifs. Nouveautés v43.0 : **paiement Réussite Plus par Airtel Money, Moov Money ou espèces chez un agent** — 1 500 FCFA/semaine, 6 000 FCFA/mois, 72 000 FCFA/an. L’élève déclare son transfert (numéro expéditeur + identifiant de transaction), le propriétaire valide depuis son espace « Paiements Mobile Money » et l’abonnement est activé avec sa date d’expiration, relu dans le Cloud. Rappel v42.0 : 87 matières et 38 571 chapitres Terminale → Master en Premium. Rappel v41.0 : sauvegarde Cloud automatique et vérifiée des comptes. Coach IA : ${COACH_KNOWLEDGE_STATS.notions} notions / ${COACH_KNOWLEDGE_STATS.methods} méthodes.`,
   announcementTone: 'info',
   maintenanceMode: false,
   registrationsOpen: true,
   freePremiumEvent: false,
   globalFirewallLevel: 'renforce',
+  paymentsEnabled: true,
+  airtelMoneyNumber: '',
+  airtelMoneyName: '',
+  moovMoneyNumber: '',
+  moovMoneyName: '',
+  cashAgentInstructions: '',
+  paymentInstructions:
+    'Envoie le montant exact au numéro indiqué, puis saisis l’identifiant de transaction reçu par SMS. Ton accès Premium est activé dès validation par le propriétaire.',
   updatedAt: new Date().toISOString(),
 };
 

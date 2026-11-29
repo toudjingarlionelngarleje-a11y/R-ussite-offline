@@ -111,7 +111,7 @@ export const FicheViewerScreen: React.FC = () => {
         subtitle={`Cette fiche de ${subject?.name ?? 'cette matière'} fait partie du programme Terminale → Master, réservé à Réussite Plus.`}
         subjectName={subject?.name}
         levelLabel={getClassLevelMeta(fiche.classLevel ?? chapter?.classLevel).label}
-        onUnlock={() => setShowPlanModal(true)}
+        onUnlock={() => navigate('premium-payment')}
         onBack={() => navigate('library')}
         backLabel="Retour à la bibliothèque"
       />

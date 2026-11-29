@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Bell,
+  CheckCircle2,
   Cloud,
   Crown,
   Database,
@@ -14,12 +15,23 @@ import {
   Sparkles,
   Trash2,
   Users,
+  Wallet,
   Wrench,
+  XCircle,
 } from 'lucide-react';
 import { ANNALES, CHAPTERS, COURSES, EXAMS, FICHES, SUBJECTS } from '../data';
 import { useApp } from '../context/AppContext';
 import { FIREWALL_SYSTEMS, SECURITY_SYSTEMS_CATALOG } from '../lib/securityFirewall';
 import { DEFAULT_OWNER_SETTINGS, getRoleLabel } from '../lib/owner';
+import {
+  formatFcfa,
+  formatPhoneNumber,
+  getPremiumPlan,
+  PAYMENT_METHOD_LABEL,
+  PAYMENT_STATUS_LABEL,
+  pendingOrdersCount,
+  totalCollectedFcfa,
+} from '../lib/payments';
 import {
   deleteCloudTeacherContent,
   fetchOwnerCloudSnapshot,
@@ -29,7 +41,7 @@ import {
 } from '../lib/supabaseSync';
 import { AccountRole, Difficulty, OwnerGlobalSettings, Question } from '../types';
 
-type OwnerTab = 'governance' | 'users' | 'cloud-publish' | 'moderation' | 'security';
+type OwnerTab = 'governance' | 'users' | 'payments' | 'cloud-publish' | 'moderation' | 'security';
 
 export const OwnerHubScreen: React.FC = () => {
   const {
@@ -42,6 +54,9 @@ export const OwnerHubScreen: React.FC = () => {
     allFiches,
     allFlashcards,
     updateOwnerSettings,
+    paymentOrders,
+    reviewPaymentOrder,
+    refreshPaymentOrders,
     downloadFullOfflineCatalog,
     publishOwnerQuickQuestion,
     exportMasterBackup,
@@ -63,6 +78,49 @@ export const OwnerHubScreen: React.FC = () => {
   const [mfaBusy, setMfaBusy] = useState(false);
 
   const settings: OwnerGlobalSettings = state.ownerSettings ?? DEFAULT_OWNER_SETTINGS;
+  // v43.0 — numéros de réception Mobile Money (Modèle : Airtel / Moov / espèces)
+  const [airtelNumber, setAirtelNumber] = useState(settings.airtelMoneyNumber);
+  const [airtelName, setAirtelName] = useState(settings.airtelMoneyName);
+  const [moovNumber, setMoovNumber] = useState(settings.moovMoneyNumber);
+  const [moovName, setMoovName] = useState(settings.moovMoneyName);
+  const [cashInstructions, setCashInstructions] = useState(settings.cashAgentInstructions);
+  const [paymentInstructions, setPaymentInstructions] = useState(settings.paymentInstructions);
+  const [paymentsEnabled, setPaymentsEnabled] = useState(settings.paymentsEnabled);
+  const [paymentNote, setPaymentNote] = useState<Record<string, string>>({});
+  const [savingPayments, setSavingPayments] = useState(false);
+  const [paymentFilter, setPaymentFilter] = useState<'en_attente' | 'all'>('en_attente');
+
+  useEffect(() => {
+    setAirtelNumber(settings.airtelMoneyNumber);
+    setAirtelName(settings.airtelMoneyName);
+    setMoovNumber(settings.moovMoneyNumber);
+    setMoovName(settings.moovMoneyName);
+    setCashInstructions(settings.cashAgentInstructions);
+    setPaymentInstructions(settings.paymentInstructions);
+    setPaymentsEnabled(settings.paymentsEnabled);
+  }, [
+    settings.airtelMoneyNumber,
+    settings.airtelMoneyName,
+    settings.moovMoneyNumber,
+    settings.moovMoneyName,
+    settings.cashAgentInstructions,
+    settings.paymentInstructions,
+    settings.paymentsEnabled,
+  ]);
+
+  const handleSavePaymentSettings = async () => {
+    setSavingPayments(true);
+    await updateOwnerSettings({
+      paymentsEnabled,
+      airtelMoneyNumber: airtelNumber.trim(),
+      airtelMoneyName: airtelName.trim(),
+      moovMoneyNumber: moovNumber.trim(),
+      moovMoneyName: moovName.trim(),
+      cashAgentInstructions: cashInstructions.trim(),
+      paymentInstructions: paymentInstructions.trim(),
+    });
+    setSavingPayments(false);
+  };
   const [announcementText, setAnnouncementText] = useState(settings.announcementText);
   const [announcementTone, setAnnouncementTone] = useState<OwnerGlobalSettings['announcementTone']>(
     settings.announcementTone
@@ -309,6 +367,7 @@ export const OwnerHubScreen: React.FC = () => {
           [
             { id: 'governance', label: 'Gouvernance & Annonces', icon: Globe },
             { id: 'users', label: 'Comptes & Rôles Cloud', icon: Users },
+            { id: 'payments', label: 'Paiements Mobile Money', icon: Wallet },
             { id: 'cloud-publish', label: 'Publication Express Cloud', icon: Cloud },
             { id: 'moderation', label: 'Modération Globale', icon: Wrench },
             { id: 'security', label: 'Supervision Sécurité SIEM', icon: Shield },
@@ -781,6 +840,247 @@ export const OwnerHubScreen: React.FC = () => {
             )}
           </div>
         </section>
+      )}
+
+      {/* TAB : PAIEMENTS MOBILE MONEY (Airtel Money / Moov Money) */}
+      {activeTab === 'payments' && (
+        <div className="space-y-5">
+          <section className="hc-card space-y-4 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm dark:border-emerald-900/60 dark:bg-slate-900">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
+                  <Wallet className="h-4 w-4 text-emerald-600" />
+                  Numéros de réception des paiements
+                </h2>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  Ces numéros s’affichent automatiquement sur la page de paiement des élèves. Seul toi peux les modifier.
+                </p>
+              </div>
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold dark:border-slate-700">
+                <input
+                  type="checkbox"
+                  checked={paymentsEnabled}
+                  onChange={(e) => setPaymentsEnabled(e.target.checked)}
+                  className="accent-emerald-600"
+                />
+                Paiements ouverts
+              </label>
+            </div>
+
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-3 dark:border-rose-900/60 dark:bg-rose-950/20">
+                <p className="text-xs font-extrabold text-rose-900 dark:text-rose-200">Airtel Money</p>
+                <label className="mt-2 block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                  Numéro qui reçoit les paiements
+                  <input
+                    type="tel"
+                    value={airtelNumber}
+                    onChange={(e) => setAirtelNumber(e.target.value)}
+                    placeholder="Ex. 66 12 34 56"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm font-normal dark:border-slate-700 dark:bg-slate-800"
+                  />
+                </label>
+                <label className="mt-2 block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                  Nom du titulaire
+                  <input
+                    type="text"
+                    value={airtelName}
+                    onChange={(e) => setAirtelName(e.target.value)}
+                    placeholder="Ex. Toudjingar Lionel"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal dark:border-slate-700 dark:bg-slate-800"
+                  />
+                </label>
+                <p className="mt-1 text-[10px] text-slate-500">
+                  {airtelNumber ? formatPhoneNumber(airtelNumber) : 'Aucun numéro enregistré.'}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-3 dark:border-blue-900/60 dark:bg-blue-950/20">
+                <p className="text-xs font-extrabold text-blue-900 dark:text-blue-200">Moov Money</p>
+                <label className="mt-2 block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                  Numéro qui reçoit les paiements
+                  <input
+                    type="tel"
+                    value={moovNumber}
+                    onChange={(e) => setMoovNumber(e.target.value)}
+                    placeholder="Ex. 90 12 34 56"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm font-normal dark:border-slate-700 dark:bg-slate-800"
+                  />
+                </label>
+                <label className="mt-2 block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                  Nom du titulaire
+                  <input
+                    type="text"
+                    value={moovName}
+                    onChange={(e) => setMoovName(e.target.value)}
+                    placeholder="Ex. Toudjingar Lionel"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal dark:border-slate-700 dark:bg-slate-800"
+                  />
+                </label>
+                <p className="mt-1 text-[10px] text-slate-500">
+                  {moovNumber ? formatPhoneNumber(moovNumber) : 'Aucun numéro enregistré.'}
+                </p>
+              </div>
+
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                Consignes espèces (agent agréé)
+                <input
+                  type="text"
+                  value={cashInstructions}
+                  onChange={(e) => setCashInstructions(e.target.value)}
+                  placeholder="Ex. Dépôt chez l’agent Airtel du marché central, reçu obligatoire."
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal dark:border-slate-700 dark:bg-slate-800"
+                />
+              </label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                Message affiché aux élèves
+                <textarea
+                  value={paymentInstructions}
+                  onChange={(e) => setPaymentInstructions(e.target.value)}
+                  rows={2}
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal dark:border-slate-700 dark:bg-slate-800"
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Tarifs configurés : 1 semaine {formatFcfa(1500)} · 1 mois {formatFcfa(6000)} · 1 an {formatFcfa(72000)}.
+              </p>
+              <button
+                type="button"
+                onClick={handleSavePaymentSettings}
+                disabled={savingPayments}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-700 disabled:opacity-50"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                {savingPayments ? 'Enregistrement...' : 'Enregistrer les numéros'}
+              </button>
+            </div>
+          </section>
+
+          <section className="hc-card space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
+                <Crown className="h-4 w-4 text-amber-500" />
+                Demandes de paiement ({pendingOrdersCount(paymentOrders)} en attente)
+              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
+                  Encaissé : {formatFcfa(totalCollectedFcfa(paymentOrders))}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPaymentFilter(paymentFilter === 'en_attente' ? 'all' : 'en_attente')}
+                  className="rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                >
+                  {paymentFilter === 'en_attente' ? 'Voir tout l’historique' : 'Voir seulement les attentes'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void refreshPaymentOrders()}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  Actualiser
+                </button>
+              </div>
+            </div>
+
+            {(paymentFilter === 'en_attente'
+              ? paymentOrders.filter((order) => order.status === 'en_attente')
+              : paymentOrders
+            ).length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate-300 p-4 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                Aucune demande {paymentFilter === 'en_attente' ? 'en attente' : 'enregistrée'} pour le moment.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {(paymentFilter === 'en_attente'
+                  ? paymentOrders.filter((order) => order.status === 'en_attente')
+                  : paymentOrders
+                ).map((order) => (
+                  <li
+                    key={order.id}
+                    className="rounded-xl border border-slate-200 p-3 text-xs dark:border-slate-800"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p className="font-extrabold text-slate-900 dark:text-white">
+                          {order.profileName} · {formatFcfa(order.amountFcfa)} · {getPremiumPlan(order.planId).label}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {order.email} · {PAYMENT_METHOD_LABEL[order.method]} · payé depuis{' '}
+                          {formatPhoneNumber(order.senderNumber)}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          Référence : <strong>{order.reference}</strong> ·{' '}
+                          {new Date(order.createdAt).toLocaleString('fr-FR')}
+                        </p>
+                        {order.note && (
+                          <p className="mt-1 rounded-lg bg-slate-50 px-2 py-1 text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                            « {order.note} »
+                          </p>
+                        )}
+                        {order.ownerNote && (
+                          <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                            Note propriétaire : {order.ownerNote}
+                          </p>
+                        )}
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1 font-bold ${
+                          order.status === 'valide'
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : order.status === 'refuse'
+                              ? 'text-rose-700 dark:text-rose-400'
+                              : 'text-amber-700 dark:text-amber-400'
+                        }`}
+                      >
+                        {order.status === 'valide' ? (
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        ) : order.status === 'refuse' ? (
+                          <XCircle className="h-3.5 w-3.5" />
+                        ) : (
+                          <RefreshCw className="h-3.5 w-3.5" />
+                        )}
+                        {PAYMENT_STATUS_LABEL[order.status]}
+                      </span>
+                    </div>
+
+                    {order.status === 'en_attente' && (
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <input
+                          type="text"
+                          value={paymentNote[order.id] ?? ''}
+                          onChange={(e) => setPaymentNote((prev) => ({ ...prev, [order.id]: e.target.value }))}
+                          placeholder="Note (facultatif) — ex. reçu vérifié"
+                          className="min-w-[180px] flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-[11px] dark:border-slate-700 dark:bg-slate-800"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => void reviewPaymentOrder(order.id, 'valide', paymentNote[order.id])}
+                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-emerald-700"
+                        >
+                          <CheckCircle2 className="h-3 w-3" />
+                          Valider et activer Premium
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void reviewPaymentOrder(order.id, 'refuse', paymentNote[order.id])}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-300 px-3 py-1.5 text-[11px] font-extrabold text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-300"
+                        >
+                          <XCircle className="h-3 w-3" />
+                          Refuser
+                        </button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
       )}
 
       {/* TAB 5: CLOUD SIEM SECURITY TELEMETRY & 2FA MANAGEMENT */}

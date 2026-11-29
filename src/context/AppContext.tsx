@@ -75,6 +75,23 @@ import {
 } from '../lib/supabaseSync';
 import { hasPremiumAccess } from '../lib/premiumAccess';
 import {
+  buildPaymentOrderId,
+  extendPremiumUntil,
+  getPremiumPlan,
+  isPremiumExpired,
+  latestOrderForProfile,
+  normalizePhoneNumber,
+  PaymentOrderDraft,
+  validatePaymentDraft,
+} from '../lib/payments';
+import {
+  fetchPaymentOrdersFromCloud,
+  grantPremiumInCloud,
+  mergePaymentOrders,
+  savePaymentOrderToCloud,
+  updatePaymentOrderInCloud,
+} from '../lib/paymentCloud';
+import {
   applyCanonicalIds,
   buildCloudAccountReport,
   CloudAccountEntry,
@@ -113,6 +130,7 @@ import {
   InProgressSession,
   MasteryLevel,
   OwnerGlobalSettings,
+  PaymentOrder,
   PersonalNote,
   PrivacySettings,
   Question,
@@ -460,6 +478,7 @@ function createCleanBaseState(): AppState {
     privacy: DEFAULT_PRIVACY,
     security: createInitialSecurityState(),
     ownerSettings: DEFAULT_OWNER_SETTINGS,
+    paymentOrders: [],
   };
 }
 
@@ -616,6 +635,14 @@ interface AppContextValue {
   premiumUnlocked: boolean;
   /** v42.0 — active ou désactive Réussite Plus sur le compte actif (bouton du plan). */
   setPlan: (plan: 'gratuit' | 'premium') => { ok: boolean; reason?: string };
+  /** v43.0 — demandes de paiement Mobile Money. */
+  paymentOrders: PaymentOrder[];
+  /** v43.0 — crée une demande de paiement (Airtel Money, Moov Money, espèces). */
+  createPaymentOrder: (draft: PaymentOrderDraft) => Promise<{ ok: boolean; errors: string[]; order?: PaymentOrder }>;
+  /** v43.0 — validation ou refus d’une demande par le propriétaire. */
+  reviewPaymentOrder: (orderId: string, decision: 'valide' | 'refuse', ownerNote?: string) => Promise<{ ok: boolean; error?: string }>;
+  /** v43.0 — recharge les demandes depuis le Cloud. */
+  refreshPaymentOrders: () => Promise<void>;
   /** v41.0 — état réel de la sauvegarde Cloud de chaque compte de l’appareil. */
   cloudAccounts: CloudAccountReport;
   /** v41.0 — sauvegarde (ou reprise) de tous les comptes du registre Cloud. */
@@ -845,6 +872,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           fatigueLevel: saved.fatigueLevel ?? 'normal',
           planMode: saved.planMode ?? 'standard',
           ownerSettings: { ...DEFAULT_OWNER_SETTINGS, ...(saved.ownerSettings ?? {}) },
+          paymentOrders: Array.isArray(saved.paymentOrders) ? saved.paymentOrders : [],
           security: {
             ...createInitialSecurityState(),
             ...baseSec,
@@ -1009,6 +1037,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     () => hasPremiumAccess(activeProfile, state.ownerSettings),
     [activeProfile, state.ownerSettings]
   );
+  const paymentOrders = useMemo(() => state.paymentOrders ?? [], [state.paymentOrders]);
 
   const twoFactorMandatory = useMemo(
     () => isTwoFactorMandatoryForProfile(activeProfile),
@@ -1053,6 +1082,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       cancelled = true;
     };
   }, [hydrated, activeProfile?.id, activeProfile?.email, isOnline, twoFactorMandatory, twoFactorConfigured]);
+
+  // v43.0 — demandes de paiement : relecture Cloud au démarrage et à chaque retour en ligne
+  useEffect(() => {
+    if (!hydrated || !isOnline || !isSupabaseConfigured) return;
+    void refreshPaymentOrders();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, isOnline]);
+
+  // v43.0 — fin d’abonnement : retour automatique au plan gratuit
+  const expiredPremiumNoticeRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!hydrated || !activeProfile || activeProfile.role === 'owner') return;
+    if (!isPremiumExpired(activeProfile)) return;
+    const signature = `${activeProfile.id}:${activeProfile.premiumUntil ?? ''}`;
+    if (expiredPremiumNoticeRef.current === signature) return;
+    expiredPremiumNoticeRef.current = signature;
+    setState((prev) => ({
+      ...prev,
+      profiles: prev.profiles.map((p) =>
+        p.id === activeProfile.id ? { ...p, plan: 'gratuit', premiumUntil: undefined } : p
+      ),
+    }));
+    notify(
+      'Ton abonnement Réussite Plus a expiré : les contenus de la Terminale au Master sont de nouveau verrouillés.',
+      'warning'
+    );
+  }, [hydrated, activeProfile, notify]);
 
   // ——— v41.0 — Sauvegarde de TOUS les comptes dans le Cloud, avec registre et nouvelle tentative automatique
   const cloudAccounts = useMemo(
@@ -2275,6 +2331,134 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { ok: true };
     },
     [state, notify, isOnline]
+  );
+
+  /**
+   * v43.0 — Recharge les demandes de paiement depuis le Cloud et renvoie les demandes
+   * locales encore inconnues (paiements préparés hors ligne).
+   */
+  const refreshPaymentOrders = useCallback(async () => {
+    if (!isSupabaseConfigured) return;
+    const localOrders = state.paymentOrders ?? [];
+    const { orders: cloudOrders, error } = await fetchPaymentOrdersFromCloud();
+    if (error) return;
+    const merged = mergePaymentOrders(localOrders, cloudOrders);
+    if (merged.length !== localOrders.length || merged.some((order, index) => order !== localOrders[index])) {
+      setState((prev) => ({ ...prev, paymentOrders: merged }));
+    }
+    const cloudIds = new Set(cloudOrders.map((order) => order.id));
+    const missing = localOrders.filter((order) => !cloudIds.has(order.id));
+    if (isOnline) {
+      for (const order of missing) {
+        const res = await savePaymentOrderToCloud(order);
+        if (!res.ok) break;
+      }
+    }
+  }, [state.paymentOrders, isOnline]);
+
+  /** v43.0 — Création d’une demande de paiement Mobile Money / espèces. */
+  const createPaymentOrder = useCallback(
+    async (draft: PaymentOrderDraft) => {
+      const profile = state.profiles.find((p) => p.id === state.activeProfileId);
+      if (!profile) {
+        notify('Connecte-toi à un compte pour payer ton abonnement.', 'warning');
+        return { ok: false, errors: ['Aucun compte actif.'] };
+      }
+      const settings = state.ownerSettings ?? DEFAULT_OWNER_SETTINGS;
+      const validation = validatePaymentDraft(draft, settings);
+      if (!validation.ok) {
+        notify(validation.errors[0], 'warning');
+        return { ok: false, errors: validation.errors };
+      }
+      const plan = getPremiumPlan(draft.planId);
+      const order: PaymentOrder = {
+        id: buildPaymentOrderId(),
+        profileId: profile.id,
+        profileName: profile.name,
+        email: profile.email,
+        planId: plan.id,
+        amountFcfa: plan.priceFcfa,
+        method: draft.method,
+        senderNumber: normalizePhoneNumber(draft.senderNumber),
+        reference: draft.reference.trim(),
+        note: draft.note?.trim() || undefined,
+        status: 'en_attente',
+        createdAt: new Date().toISOString(),
+      };
+      setState((prev) => ({ ...prev, paymentOrders: [order, ...(prev.paymentOrders ?? [])] }));
+      notify(
+        `Paiement déclaré : ${plan.label} — ${plan.priceFcfa.toLocaleString('fr-FR')} FCFA. Le propriétaire vérifie et active ton accès.`,
+        'success'
+      );
+      if (isOnline && isSupabaseConfigured) {
+        const res = await savePaymentOrderToCloud(order);
+        if (!res.ok) notify('Demande enregistrée sur l’appareil, envoi Cloud automatique dès que possible.', 'warning');
+      }
+      return { ok: true, errors: [], order };
+    },
+    [state.profiles, state.activeProfileId, state.ownerSettings, isOnline, notify]
+  );
+
+  /** v43.0 — Le propriétaire valide (Premium activé) ou refuse une demande. */
+  const reviewPaymentOrder = useCallback(
+    async (orderId: string, decision: 'valide' | 'refuse', ownerNote?: string) => {
+      if (!isOwner) return { ok: false, error: 'Réservé au propriétaire.' };
+      const order = (state.paymentOrders ?? []).find((item) => item.id === orderId);
+      if (!order) return { ok: false, error: 'Demande introuvable.' };
+      const reviewedAt = new Date().toISOString();
+      const updatedOrder: PaymentOrder = {
+        ...order,
+        status: decision,
+        ownerNote: ownerNote?.trim() || undefined,
+        reviewedAt,
+      };
+      let premiumUntil: string | undefined;
+      if (decision === 'valide') {
+        const target = state.profiles.find(
+          (p) => p.id === order.profileId || p.email.trim().toLowerCase() === order.email.trim().toLowerCase()
+        );
+        if (target) {
+          premiumUntil = extendPremiumUntil(order.planId, target.premiumUntil);
+          setState((prev) => ({
+            ...prev,
+            profiles: prev.profiles.map((p) =>
+              p.id === target.id
+                ? {
+                    ...p,
+                    plan: 'premium',
+                    premiumUntil,
+                    premiumPlan: order.planId,
+                    premiumSince: p.premiumUntil && new Date(p.premiumUntil).getTime() > Date.now() ? p.premiumSince ?? reviewedAt : reviewedAt,
+                  }
+                : p
+            ),
+          }));
+          if (isOnline && isSupabaseConfigured) {
+            const updated = { ...target, plan: 'premium' as const, premiumUntil, premiumPlan: order.planId };
+            void upsertProfileToCloud(updated, undefined, state.streakDays);
+          }
+        } else if (isOnline && isSupabaseConfigured) {
+          const draftUntil = extendPremiumUntil(order.planId, null);
+          premiumUntil = draftUntil;
+          await grantPremiumInCloud(order.email, draftUntil, order.planId);
+        }
+      }
+      setState((prev) => ({
+        ...prev,
+        paymentOrders: (prev.paymentOrders ?? []).map((item) => (item.id === orderId ? updatedOrder : item)),
+      }));
+      if (isOnline && isSupabaseConfigured) {
+        await updatePaymentOrderInCloud(orderId, { status: decision, ownerNote, reviewedAt });
+      }
+      notify(
+        decision === 'valide'
+          ? `Paiement validé pour ${order.profileName}${premiumUntil ? ` — Premium jusqu’au ${new Date(premiumUntil).toLocaleDateString('fr-FR')}` : ''}.`
+          : `Paiement refusé pour ${order.profileName}.`,
+        decision === 'valide' ? 'success' : 'info'
+      );
+      return { ok: true };
+    },
+    [isOwner, state.paymentOrders, state.profiles, state.streakDays, isOnline, notify]
   );
 
   const updateActiveProfile = useCallback(
@@ -3501,7 +3685,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const backup = {
       exportedAt: new Date().toISOString(),
       owner: activeProfile?.email,
-      appVersion: `Réussite Offline v42.0 — ${EXAMS.length} examens & concours, ${SUBJECTS.length} matières et ${CHAPTERS.length} chapitres illustrés, Coach IA ${COACH_KNOWLEDGE_STATS.notions} notions & ${COACH_KNOWLEDGE_STATS.methods} méthodes hors ligne + Bouclier 36 + Console Propriétaire`,
+      appVersion: `Réussite Offline v43.0 — ${EXAMS.length} examens & concours, ${SUBJECTS.length} matières et ${CHAPTERS.length} chapitres illustrés, Coach IA ${COACH_KNOWLEDGE_STATS.notions} notions & ${COACH_KNOWLEDGE_STATS.methods} méthodes hors ligne + Bouclier 36 + Console Propriétaire`,
       catalogSummary: {
         exams: EXAMS.length,
         subjects: SUBJECTS.length,
@@ -4065,6 +4249,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     syncNow,
     premiumUnlocked,
     setPlan,
+    paymentOrders,
+    createPaymentOrder,
+    reviewPaymentOrder,
+    refreshPaymentOrders,
     cloudAccounts,
     saveAllAccountsToCloud,
     registerAccount,

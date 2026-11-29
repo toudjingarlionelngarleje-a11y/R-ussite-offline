@@ -283,7 +283,7 @@ export const CourseReaderScreen: React.FC = () => {
         subtitle={`Ce chapitre de ${subject?.name ?? 'cette matière'} fait partie du programme Terminale → Master, réservé à Réussite Plus.`}
         subjectName={subject?.name}
         levelLabel={getClassLevelMeta(chapter?.classLevel ?? course.classLevel).label}
-        onUnlock={() => setShowPlanModal(true)}
+        onUnlock={() => navigate('premium-payment')}
         onBack={() => navigate('library')}
         backLabel="Retour à la bibliothèque"
       />

@@ -117,6 +117,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         { id: 'notes', label: 'Notes personnelles', icon: StickyNote },
         { id: 'storage', label: 'Stockage appareil', icon: HardDrive },
         { id: 'sync', label: 'Synchronisation', icon: RefreshCw, badge: pendingCount },
+        { id: 'premium-payment', label: 'Abonnement Premium', icon: Crown },
       ],
     },
     {

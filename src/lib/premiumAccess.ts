@@ -30,12 +30,18 @@ export function isPremiumClassLevel(level?: ClassLevelId | null): boolean {
 
 /** Un profil a-t-il accès aux contenus Premium ? (Propriétaire, plan Premium ou événement gratuit) */
 export function hasPremiumAccess(
-  profile?: Pick<UserProfile, 'plan' | 'role'> | null,
-  ownerSettings?: Pick<OwnerGlobalSettings, 'freePremiumEvent'> | null
+  profile?: Pick<UserProfile, 'plan' | 'role' | 'premiumUntil'> | null,
+  ownerSettings?: Pick<OwnerGlobalSettings, 'freePremiumEvent'> | null,
+  now: Date = new Date()
 ): boolean {
   if (!profile) return false;
   if (profile.role === 'owner') return true;
-  if (profile.plan === 'premium') return true;
+  if (profile.plan === 'premium') {
+    if (!profile.premiumUntil) return true;
+    const until = new Date(profile.premiumUntil).getTime();
+    if (Number.isNaN(until)) return true;
+    return until > now.getTime();
+  }
   if (ownerSettings?.freePremiumEvent) return true;
   return false;
 }

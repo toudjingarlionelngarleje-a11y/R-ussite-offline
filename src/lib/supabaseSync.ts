@@ -218,6 +218,13 @@ function buildSafeProfileUpsertRow(
     rest_days: normalizedProfile.restDays,
     target_score: normalizedProfile.targetScore,
     plan: ownerFlag ? 'premium' : normalizedProfile.plan,
+    premium_until: ownerFlag
+      ? null
+      : normalizedProfile.premiumUntil ?? (existingCloudRow?.premium_until as string | null | undefined) ?? null,
+    premium_plan: ownerFlag
+      ? null
+      : normalizedProfile.premiumPlan ?? (existingCloudRow?.premium_plan as string | null | undefined) ?? null,
+    premium_since: normalizedProfile.premiumSince ?? (existingCloudRow?.premium_since as string | null | undefined) ?? null,
     streak_days: Math.max(
       1,
       Number(streakDaysOverride ?? existingCloudRow?.streak_days ?? 1)
@@ -518,6 +525,13 @@ export async function syncStateWithSupabase(
         maintenanceMode: Boolean(settingsRow.maintenance_mode),
         registrationsOpen: settingsRow.registrations_open !== false,
         freePremiumEvent: Boolean(settingsRow.free_premium_event),
+        paymentsEnabled: settingsRow.payments_enabled !== false,
+        airtelMoneyNumber: String(settingsRow.airtel_money_number ?? ''),
+        airtelMoneyName: String(settingsRow.airtel_money_name ?? ''),
+        moovMoneyNumber: String(settingsRow.moov_money_number ?? ''),
+        moovMoneyName: String(settingsRow.moov_money_name ?? ''),
+        cashAgentInstructions: String(settingsRow.cash_agent_instructions ?? ''),
+        paymentInstructions: String(settingsRow.payment_instructions ?? ''),
         globalFirewallLevel:
           settingsRow.global_firewall_level === 'standard' ||
           settingsRow.global_firewall_level === 'forteresse'
@@ -603,6 +617,13 @@ export async function fetchOwnerCloudSnapshot(): Promise<OwnerCloudSnapshot> {
           maintenanceMode: Boolean(settingsRow.maintenance_mode),
           registrationsOpen: settingsRow.registrations_open !== false,
           freePremiumEvent: Boolean(settingsRow.free_premium_event),
+          paymentsEnabled: settingsRow.payments_enabled !== false,
+          airtelMoneyNumber: String(settingsRow.airtel_money_number ?? ''),
+          airtelMoneyName: String(settingsRow.airtel_money_name ?? ''),
+          moovMoneyNumber: String(settingsRow.moov_money_number ?? ''),
+          moovMoneyName: String(settingsRow.moov_money_name ?? ''),
+          cashAgentInstructions: String(settingsRow.cash_agent_instructions ?? ''),
+          paymentInstructions: String(settingsRow.payment_instructions ?? ''),
           globalFirewallLevel:
             settingsRow.global_firewall_level === 'standard' ||
             settingsRow.global_firewall_level === 'forteresse'
@@ -650,6 +671,13 @@ export async function saveOwnerGlobalSettingsToCloud(
       registrations_open: settings.registrationsOpen,
       free_premium_event: settings.freePremiumEvent,
       global_firewall_level: settings.globalFirewallLevel,
+      payments_enabled: settings.paymentsEnabled,
+      airtel_money_number: settings.airtelMoneyNumber,
+      airtel_money_name: settings.airtelMoneyName,
+      moov_money_number: settings.moovMoneyNumber,
+      moov_money_name: settings.moovMoneyName,
+      cash_agent_instructions: settings.cashAgentInstructions,
+      payment_instructions: settings.paymentInstructions,
       updated_at: new Date().toISOString(),
     });
     if (error) return { ok: false, error: error.message };
@@ -996,6 +1024,9 @@ function hydrateProfileFromCloudRow(data: Record<string, unknown>): UserProfile 
     restDays: Array.isArray(data.rest_days) ? (data.rest_days as number[]) : [0],
     targetScore: Number(data.target_score ?? 70),
     plan: data.plan === 'premium' ? 'premium' : 'gratuit',
+    premiumUntil: (data.premium_until as string | null) ?? undefined,
+    premiumPlan: (data.premium_plan as UserProfile['premiumPlan']) ?? undefined,
+    premiumSince: (data.premium_since as string | null) ?? undefined,
     createdAt: String(data.created_at ?? new Date().toISOString()),
     onboardingCompleted: data.onboarding_completed !== false,
   });

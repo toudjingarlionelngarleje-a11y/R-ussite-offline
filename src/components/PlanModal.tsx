@@ -127,11 +127,17 @@ export const PlanModal: React.FC = () => {
                 Réussite Plus
               </h3>
               <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900 dark:bg-amber-900 dark:text-amber-100">
-                1 500 FCFA / mois
+                dès 1 500 FCFA
               </span>
             </div>
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-              Pour les concours spécialisés, certifications pro et établissements.
+              Tous les contenus de la Terminale au Master, les concours spécialisés et les certifications pro.
+            </p>
+            <p className="mt-2 rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-amber-900 dark:bg-slate-900 dark:text-amber-200">
+              1 500 FCFA / semaine · 6 000 FCFA / mois · 72 000 FCFA / an
+            </p>
+            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+              Airtel Money, Moov Money ou espèces chez un agent agréé.
             </p>
             <ul className="mt-4 space-y-2 text-sm text-slate-700 dark:text-slate-200">
               {[
@@ -153,12 +159,12 @@ export const PlanModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setPlan('premium');
                   setShowPlanModal(false);
+                  navigate('premium-payment');
                 }}
-                className="mt-5 w-full rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-700"
+                className="mt-5 w-full rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-extrabold text-slate-950 hover:bg-amber-400"
               >
-                {isPremium ? 'Déjà actif sur ce compte' : 'Activer Réussite Plus (essai gratuit)'}
+                {isPremium ? 'Prolonger mon abonnement Premium' : 'Payer avec Airtel Money / Moov Money'}
               </button>
             )}
           </div>
