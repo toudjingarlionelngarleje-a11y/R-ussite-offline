@@ -205,6 +205,7 @@ import { buildAtelierV40 } from './extensionV40';
 import { buildExtensionV44 } from './extensionV44';
 import { buildLyceePapersV45 } from './extensionV45';
 import { buildExamPapersV46 } from './extensionV46';
+import { buildExtensionV47 } from './extensionV47';
 import { buildNewSubjectsV36 } from './extensionV36/builder';
 import { NEW_SUBJECTS_V36 } from './newSubjectsV36/subjects';
 import { buildBoostV30 } from './extensionV30/builder';
@@ -808,7 +809,7 @@ export const X44_EXTENSION = buildExtensionV44(
   SUBJECTS
 );
 
-const RAW_CHAPTERS = [
+const PRE_V47_CHAPTERS = [
   ...RAW_CHAPTERS_WITH_V36_SUBJECTS,
   ...X29_EXTENSION.chapters,
   ...X30_EXTENSION.chapters,
@@ -820,7 +821,7 @@ const RAW_CHAPTERS = [
 
 // Attribuer un niveau de classe (6e → Master) à 100% des chapitres sans écraser les attributions explicites
 const UNASSIGNED_BY_SUBJECT: Record<string, string[]> = {};
-for (const ch of RAW_CHAPTERS) {
+for (const ch of PRE_V47_CHAPTERS) {
   if (!ch.classLevel) {
     UNASSIGNED_BY_SUBJECT[ch.subjectId] = UNASSIGNED_BY_SUBJECT[ch.subjectId] ?? [];
     UNASSIGNED_BY_SUBJECT[ch.subjectId].push(ch.id);
@@ -832,6 +833,21 @@ for (const [sid, ids] of Object.entries(UNASSIGNED_BY_SUBJECT)) {
     ASSIGNED_CLASS_BY_CHAPTER_ID[id] = assignClassLevelForOrder(sid, idx, ids.length);
   });
 }
+
+/** Chapitres existants, tous porteurs d’un niveau : socle de lecture de la vague v47.0. */
+const PRE_V47_LEVELED = PRE_V47_CHAPTERS.map((ch) => ({
+  ...ch,
+  classLevel: ch.classLevel ?? ASSIGNED_CLASS_BY_CHAPTER_ID[ch.id] ?? getSubjectClassLevels(ch.subjectId)[0],
+}));
+
+/**
+ * v47.0 — vingt chapitres de « gestes d’examen » dans chacune des 200 matières
+ * (4 000 chapitres), numérotés à la suite des 500 chapitres de la vague v44.0.
+ * Les thèmes sont repris de chapitres réels et conservent leur niveau de classe.
+ */
+export const X47_EXTENSION = buildExtensionV47(PRE_V47_LEVELED, SUBJECTS);
+
+const RAW_CHAPTERS = [...PRE_V47_CHAPTERS, ...X47_EXTENSION.chapters];
 
 export const CHAPTERS = RAW_CHAPTERS.map((ch) => {
   const classLevel =
@@ -912,6 +928,8 @@ export const COURSES = [
   ...X30_EXTENSION.courses,
   ...X32_EXTENSION.courses,
   ...X44_EXTENSION.courses,
+  // v47.0 — vingt chapitres de gestes d’examen par matière
+  ...X47_EXTENSION.courses,
 ].map((crs) => {
   const chapterDiagram = getChapterIllustration(SUBJECT_BY_ID.get(crs.subjectId), crs.chapterId);
   return {
@@ -971,6 +989,7 @@ export const FICHES = [
   ...X30_EXTENSION.fiches,
   ...X32_EXTENSION.fiches,
   ...X44_EXTENSION.fiches,
+  ...X47_EXTENSION.fiches,
 ].map((fic) => {
   const classLevel =
     fic.classLevel ?? CHAPTER_CLASS_MAP[fic.chapterId] ?? getSubjectClassLevels(fic.subjectId)[0];
@@ -1025,6 +1044,7 @@ const CORE_AND_MEGA_QUESTIONS = [
   ...X30_EXTENSION.questions,
   ...X32_EXTENSION.questions,
   ...X44_EXTENSION.questions,
+  ...X47_EXTENSION.questions,
 ];
 
 const SUBJECT_META_MAP: Record<string, { name: string; examIds: string[] }> = Object.fromEntries(
@@ -1098,6 +1118,8 @@ export const ANNALES = [
   ...X32_EXTENSION.annales,
   // v44.0 — une annale d’approfondissement par matière (200 sujets)
   ...X44_EXTENSION.annales,
+  // v47.0 — un sujet d’examen de synthèse (session 2019) par matière
+  ...X47_EXTENSION.annales,
   // v22.0 — 24 annales inédites (6 nouveaux parcours × 4 sessions)
   ...buildAnnalesV22(QUESTIONS),
   // v38.0 — 40 annales inédites (10 nouveaux parcours × 4 sessions)
@@ -1166,6 +1188,7 @@ export const FLASHCARDS = [
   ...X30_EXTENSION.flashcards,
   ...X32_EXTENSION.flashcards,
   ...X44_EXTENSION.flashcards,
+  ...X47_EXTENSION.flashcards,
 ].map((fc) => {
   const subjectId = CHAPTER_SUBJECT_ID[fc.chapterId] ?? (fc as { subjectId?: string }).subjectId;
   const isPremium = Boolean(fc.isPremium) || FULLY_PREMIUM_SUBJECT_IDS.has(subjectId ?? '');
