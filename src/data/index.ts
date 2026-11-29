@@ -200,6 +200,8 @@ import { NEW_SUBJECTS_V27 } from './newSubjectsV27/subjects';
 import { buildBoostV29 } from './extensionV29/builder';
 import { buildNewSubjectsV31 } from './extensionV31/builder';
 import { NEW_SUBJECTS_V31 } from './newSubjectsV31/subjects';
+import { buildNewSubjectsV36 } from './extensionV36/builder';
+import { NEW_SUBJECTS_V36 } from './newSubjectsV36/subjects';
 import { buildBoostV30 } from './extensionV30/builder';
 import { buildBoostV32 } from './extensionV32/builder';
 import {
@@ -528,6 +530,8 @@ export const SUBJECTS = [
   ...NEW_SUBJECTS_V27,
   // v31.0 — neuf nouvelles matières professionnelles (120 chapitres chacune)
   ...NEW_SUBJECTS_V31,
+  // v36.0 — cinquante nouvelles matières (150 → 200)
+  ...NEW_SUBJECTS_V36,
 ].map((s) => ({
   ...s,
   classLevels:
@@ -553,13 +557,15 @@ const NEW_SUBJECT_IDS_V25 = new Set(NEW_SUBJECTS_V25.map((s) => s.id));
 const NEW_SUBJECT_IDS_V26 = new Set(NEW_SUBJECTS_V26.map((s) => s.id));
 const NEW_SUBJECT_IDS_V27 = new Set(NEW_SUBJECTS_V27.map((s) => s.id));
 const NEW_SUBJECT_IDS_V31 = new Set(NEW_SUBJECTS_V31.map((s) => s.id));
+const NEW_SUBJECT_IDS_V36 = new Set(NEW_SUBJECTS_V36.map((s) => s.id));
 const LEGACY_SUBJECTS = SUBJECTS.filter(
   (s) =>
     !NEW_SUBJECT_IDS_V24.has(s.id) &&
     !NEW_SUBJECT_IDS_V25.has(s.id) &&
     !NEW_SUBJECT_IDS_V26.has(s.id) &&
     !NEW_SUBJECT_IDS_V27.has(s.id) &&
-    !NEW_SUBJECT_IDS_V31.has(s.id)
+    !NEW_SUBJECT_IDS_V31.has(s.id) &&
+    !NEW_SUBJECT_IDS_V36.has(s.id)
 );
 /** Les 117 matières présentes avant v25.0 (vagues v19.0 à v24.0 incluses). */
 const SUBJECTS_V24 = SUBJECTS.filter(
@@ -567,16 +573,28 @@ const SUBJECTS_V24 = SUBJECTS.filter(
     !NEW_SUBJECT_IDS_V25.has(s.id) &&
     !NEW_SUBJECT_IDS_V26.has(s.id) &&
     !NEW_SUBJECT_IDS_V27.has(s.id) &&
-    !NEW_SUBJECT_IDS_V31.has(s.id)
+    !NEW_SUBJECT_IDS_V31.has(s.id) &&
+    !NEW_SUBJECT_IDS_V36.has(s.id)
 );
 /** Les 125 matières présentes avant v26.0 (vagues v19.0 à v25.0 incluses). */
 const SUBJECTS_V25 = SUBJECTS.filter(
-  (s) => !NEW_SUBJECT_IDS_V26.has(s.id) && !NEW_SUBJECT_IDS_V27.has(s.id) && !NEW_SUBJECT_IDS_V31.has(s.id)
+  (s) =>
+    !NEW_SUBJECT_IDS_V26.has(s.id) &&
+    !NEW_SUBJECT_IDS_V27.has(s.id) &&
+    !NEW_SUBJECT_IDS_V31.has(s.id) &&
+    !NEW_SUBJECT_IDS_V36.has(s.id)
 );
 /** Les 133 matières présentes avant v27.0 (vagues v19.0 à v26.0 incluses). */
-const SUBJECTS_V26 = SUBJECTS.filter((s) => !NEW_SUBJECT_IDS_V27.has(s.id) && !NEW_SUBJECT_IDS_V31.has(s.id));
+const SUBJECTS_V26 = SUBJECTS.filter(
+  (s) =>
+    !NEW_SUBJECT_IDS_V27.has(s.id) &&
+    !NEW_SUBJECT_IDS_V31.has(s.id) &&
+    !NEW_SUBJECT_IDS_V36.has(s.id)
+);
 /** Les 141 matières présentes avant v31.0 (vagues v19.0 à v30.0 incluses). */
-const SUBJECTS_V27 = SUBJECTS.filter((s) => !NEW_SUBJECT_IDS_V31.has(s.id));
+const SUBJECTS_V27 = SUBJECTS.filter(
+  (s) => !NEW_SUBJECT_IDS_V31.has(s.id) && !NEW_SUBJECT_IDS_V36.has(s.id)
+);
 
 const RAW_CHAPTERS_BASE = [
   ...BASE_CHAPTERS,
@@ -692,16 +710,34 @@ const RAW_CHAPTERS_WITH_V31_SUBJECTS = [
   ...X31_NEW_SUBJECTS_EXTENSION.chapters,
 ];
 
-/** v29.0 — deux modules inédits par matière : 20 chapitres de plus dans les 150 matières. */
-export const X29_EXTENSION = buildBoostV29(RAW_CHAPTERS_WITH_V31_SUBJECTS, SUBJECTS);
+/** v36.0 — cinquante nouvelles matières ancrées dans le métier, 120 chapitres chacune. */
+export const X36_NEW_SUBJECTS_EXTENSION = buildNewSubjectsV36(
+  RAW_CHAPTERS_WITH_V31_SUBJECTS,
+  NEW_SUBJECTS_V36
+);
+
+const RAW_CHAPTERS_WITH_V36_SUBJECTS = [
+  ...RAW_CHAPTERS_WITH_V31_SUBJECTS,
+  ...X36_NEW_SUBJECTS_EXTENSION.chapters,
+];
+
+/**
+ * Les vagues v29.0, v30.0 et v32.0 complètent les matières déjà installées ;
+ * les cinquante matières v36.0 suivent leur propre programme de 120 chapitres,
+ * entièrement rédigé pour elles (aucun module recyclé).
+ */
+const SUBJECTS_FOR_BOOST = SUBJECTS.filter((s) => !NEW_SUBJECT_IDS_V36.has(s.id));
+
+/** v29.0 — deux modules inédits par matière : 20 chapitres de plus dans les 150 matières historiques. */
+export const X29_EXTENSION = buildBoostV29(RAW_CHAPTERS_WITH_V36_SUBJECTS, SUBJECTS_FOR_BOOST);
 
 /** v30.0 — deux modules « méthode et pratique » inédits par matière : 20 chapitres de plus. */
-export const X30_EXTENSION = buildBoostV30([...RAW_CHAPTERS_WITH_V31_SUBJECTS, ...X29_EXTENSION.chapters], SUBJECTS);
+export const X30_EXTENSION = buildBoostV30([...RAW_CHAPTERS_WITH_V36_SUBJECTS, ...X29_EXTENSION.chapters], SUBJECTS_FOR_BOOST);
 
 /** v32.0 — deux modules « raisonnement et transfert » inédits par matière : 20 chapitres de plus. */
-export const X32_EXTENSION = buildBoostV32([...RAW_CHAPTERS_WITH_V31_SUBJECTS, ...X29_EXTENSION.chapters, ...X30_EXTENSION.chapters], SUBJECTS);
+export const X32_EXTENSION = buildBoostV32([...RAW_CHAPTERS_WITH_V36_SUBJECTS, ...X29_EXTENSION.chapters, ...X30_EXTENSION.chapters], SUBJECTS_FOR_BOOST);
 
-const RAW_CHAPTERS = [...RAW_CHAPTERS_WITH_V31_SUBJECTS, ...X29_EXTENSION.chapters, ...X30_EXTENSION.chapters, ...X32_EXTENSION.chapters];
+const RAW_CHAPTERS = [...RAW_CHAPTERS_WITH_V36_SUBJECTS, ...X29_EXTENSION.chapters, ...X30_EXTENSION.chapters, ...X32_EXTENSION.chapters];
 
 // Attribuer un niveau de classe (6e → Master) à 100% des chapitres sans écraser les attributions explicites
 const UNASSIGNED_BY_SUBJECT: Record<string, string[]> = {};
@@ -785,6 +821,7 @@ export const COURSES = [
   ...X27_NEW_SUBJECTS_EXTENSION.courses,
   ...X27_EXTENSION.courses,
   ...X31_NEW_SUBJECTS_EXTENSION.courses,
+  ...X36_NEW_SUBJECTS_EXTENSION.courses,
   ...X29_EXTENSION.courses,
   ...X30_EXTENSION.courses,
   ...X32_EXTENSION.courses,
@@ -836,6 +873,7 @@ export const FICHES = [
   ...X27_NEW_SUBJECTS_EXTENSION.fiches,
   ...X27_EXTENSION.fiches,
   ...X31_NEW_SUBJECTS_EXTENSION.fiches,
+  ...X36_NEW_SUBJECTS_EXTENSION.fiches,
   ...X29_EXTENSION.fiches,
   ...X30_EXTENSION.fiches,
   ...X32_EXTENSION.fiches,
@@ -880,6 +918,7 @@ const CORE_AND_MEGA_QUESTIONS = [
   ...X27_NEW_SUBJECTS_EXTENSION.questions,
   ...X27_EXTENSION.questions,
   ...X31_NEW_SUBJECTS_EXTENSION.questions,
+  ...X36_NEW_SUBJECTS_EXTENSION.questions,
   ...X29_EXTENSION.questions,
   ...X30_EXTENSION.questions,
   ...X32_EXTENSION.questions,
@@ -942,6 +981,7 @@ export const ANNALES = [
   ...X27_NEW_SUBJECTS_EXTENSION.annales,
   ...X27_EXTENSION.annales,
   ...X31_NEW_SUBJECTS_EXTENSION.annales,
+  ...X36_NEW_SUBJECTS_EXTENSION.annales,
   ...X29_EXTENSION.annales,
   ...X30_EXTENSION.annales,
   ...X32_EXTENSION.annales,
@@ -996,6 +1036,7 @@ export const FLASHCARDS = [
   ...X27_NEW_SUBJECTS_EXTENSION.flashcards,
   ...X27_EXTENSION.flashcards,
   ...X31_NEW_SUBJECTS_EXTENSION.flashcards,
+  ...X36_NEW_SUBJECTS_EXTENSION.flashcards,
   ...X29_EXTENSION.flashcards,
   ...X30_EXTENSION.flashcards,
   ...X32_EXTENSION.flashcards,

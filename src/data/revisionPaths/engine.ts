@@ -30,7 +30,7 @@ const BASE_MINUTES: Record<RevisionStepKind, number> = {
   bilan: 20,
 };
 
-/** Prépare les index nécessaires aux 150 parcours (calculé une seule fois). */
+/** Prépare les index nécessaires aux 200 parcours (calculé une seule fois). */
 export function createRevisionEngine(sources: RevisionPathSources): RevisionEngine {
   const chaptersById = new Map(sources.chapters.map((c) => [c.id, c]));
   const fichesById = new Map(sources.fiches.map((f) => [f.id, f]));
