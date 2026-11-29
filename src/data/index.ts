@@ -203,6 +203,7 @@ import { NEW_SUBJECTS_V31 } from './newSubjectsV31/subjects';
 import { buildBoostV37 } from './extensionV37/builder';
 import { buildAtelierV40 } from './extensionV40';
 import { buildExtensionV44 } from './extensionV44';
+import { buildLyceePapersV45 } from './extensionV45';
 import { buildNewSubjectsV36 } from './extensionV36/builder';
 import { NEW_SUBJECTS_V36 } from './newSubjectsV36/subjects';
 import { buildBoostV30 } from './extensionV30/builder';
@@ -1101,6 +1102,8 @@ export const ANNALES = [
   // v38.0 — 40 annales inédites (10 nouveaux parcours × 4 sessions)
   ...buildAnnalesV38(QUESTIONS),
   ...buildAnnalesV39(QUESTIONS),
+  // v45.0 — trois sujets d’examen lycée (Seconde, Première, Terminale) par matière
+  ...buildLyceePapersV45(SUBJECTS, QUESTIONS, EXAMS),
 ].map((a) => {
   const examClasses = EXAM_CLASS_MAP[a.examId];
   const subjectClasses = getSubjectClassLevels(a.subjectId);
