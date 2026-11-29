@@ -200,6 +200,7 @@ import { NEW_SUBJECTS_V27 } from './newSubjectsV27/subjects';
 import { buildBoostV29 } from './extensionV29/builder';
 import { buildNewSubjectsV31 } from './extensionV31/builder';
 import { NEW_SUBJECTS_V31 } from './newSubjectsV31/subjects';
+import { buildBoostV37 } from './extensionV37/builder';
 import { buildNewSubjectsV36 } from './extensionV36/builder';
 import { NEW_SUBJECTS_V36 } from './newSubjectsV36/subjects';
 import { buildBoostV30 } from './extensionV30/builder';
@@ -506,6 +507,9 @@ for (const exam of [
   }
 }
 
+/** v37.0 — seuls les examens réellement présents au catalogue sont référencés par une matière. */
+const EXAM_ID_SET = new Set(EXAMS.map((e) => e.id));
+
 export const SUBJECTS = [
   ...BASE_SUBJECTS,
   ...EXTRA_SUBJECTS,
@@ -545,7 +549,7 @@ export const SUBJECTS = [
       ...(V22_EXAM_LINKS[s.id] ?? []),
       ...(DYNAMIC_EXAM_LINKS_BY_SUBJECT[s.id] ?? []),
     ])
-  ),
+  ).filter((examId) => EXAM_ID_SET.has(examId)),
 }));
 
 /**
@@ -737,7 +741,24 @@ export const X30_EXTENSION = buildBoostV30([...RAW_CHAPTERS_WITH_V36_SUBJECTS, .
 /** v32.0 — deux modules « raisonnement et transfert » inédits par matière : 20 chapitres de plus. */
 export const X32_EXTENSION = buildBoostV32([...RAW_CHAPTERS_WITH_V36_SUBJECTS, ...X29_EXTENSION.chapters, ...X30_EXTENSION.chapters], SUBJECTS_FOR_BOOST);
 
-const RAW_CHAPTERS = [...RAW_CHAPTERS_WITH_V36_SUBJECTS, ...X29_EXTENSION.chapters, ...X30_EXTENSION.chapters, ...X32_EXTENSION.chapters];
+/** v37.0 — deux modules de consolidation « par la preuve » : 20 chapitres de plus dans chacune des 200 matières. */
+export const X37_EXTENSION = buildBoostV37(
+  [
+    ...RAW_CHAPTERS_WITH_V36_SUBJECTS,
+    ...X29_EXTENSION.chapters,
+    ...X30_EXTENSION.chapters,
+    ...X32_EXTENSION.chapters,
+  ],
+  SUBJECTS
+);
+
+const RAW_CHAPTERS = [
+  ...RAW_CHAPTERS_WITH_V36_SUBJECTS,
+  ...X29_EXTENSION.chapters,
+  ...X30_EXTENSION.chapters,
+  ...X32_EXTENSION.chapters,
+  ...X37_EXTENSION.chapters,
+];
 
 // Attribuer un niveau de classe (6e → Master) à 100% des chapitres sans écraser les attributions explicites
 const UNASSIGNED_BY_SUBJECT: Record<string, string[]> = {};
@@ -822,6 +843,7 @@ export const COURSES = [
   ...X27_EXTENSION.courses,
   ...X31_NEW_SUBJECTS_EXTENSION.courses,
   ...X36_NEW_SUBJECTS_EXTENSION.courses,
+  ...X37_EXTENSION.courses,
   ...X29_EXTENSION.courses,
   ...X30_EXTENSION.courses,
   ...X32_EXTENSION.courses,
@@ -874,6 +896,7 @@ export const FICHES = [
   ...X27_EXTENSION.fiches,
   ...X31_NEW_SUBJECTS_EXTENSION.fiches,
   ...X36_NEW_SUBJECTS_EXTENSION.fiches,
+  ...X37_EXTENSION.fiches,
   ...X29_EXTENSION.fiches,
   ...X30_EXTENSION.fiches,
   ...X32_EXTENSION.fiches,
@@ -919,6 +942,7 @@ const CORE_AND_MEGA_QUESTIONS = [
   ...X27_EXTENSION.questions,
   ...X31_NEW_SUBJECTS_EXTENSION.questions,
   ...X36_NEW_SUBJECTS_EXTENSION.questions,
+  ...X37_EXTENSION.questions,
   ...X29_EXTENSION.questions,
   ...X30_EXTENSION.questions,
   ...X32_EXTENSION.questions,
@@ -982,6 +1006,7 @@ export const ANNALES = [
   ...X27_EXTENSION.annales,
   ...X31_NEW_SUBJECTS_EXTENSION.annales,
   ...X36_NEW_SUBJECTS_EXTENSION.annales,
+  ...X37_EXTENSION.annales,
   ...X29_EXTENSION.annales,
   ...X30_EXTENSION.annales,
   ...X32_EXTENSION.annales,
@@ -1037,6 +1062,7 @@ export const FLASHCARDS = [
   ...X27_EXTENSION.flashcards,
   ...X31_NEW_SUBJECTS_EXTENSION.flashcards,
   ...X36_NEW_SUBJECTS_EXTENSION.flashcards,
+  ...X37_EXTENSION.flashcards,
   ...X29_EXTENSION.flashcards,
   ...X30_EXTENSION.flashcards,
   ...X32_EXTENSION.flashcards,
