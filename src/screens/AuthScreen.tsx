@@ -380,9 +380,9 @@ export const AuthScreen: React.FC = () => {
               <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 text-[11px] leading-relaxed text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200">
                 <span className="inline-flex items-center gap-1 font-bold">
                   <Cloud className="h-3.5 w-3.5 text-emerald-600" />
-                  Enregistrement Cloud automatique activé :
+                  Sauvegarde Cloud automatique et vérifiée :
                 </span>{' '}
-                chaque nouveau compte créé est automatiquement enregistré sur le Cloud Supabase (ou dès le retour d’Internet si tu es hors ligne) afin d’être accessible sur tous tes appareils.
+                chaque nouveau compte créé est envoyé au Cloud Supabase puis relu pour confirmation (ou mis en file et envoyé automatiquement dès le retour d’Internet), afin d’être accessible sur tous tes appareils. L’écran de synchronisation montre l’état réel de chaque compte.
               </div>
             )}
 

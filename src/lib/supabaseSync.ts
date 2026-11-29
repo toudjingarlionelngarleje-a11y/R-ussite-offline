@@ -897,6 +897,22 @@ export async function registerProfileToCloudWithRetry(
 }
 
 /**
+ * v41.0 — Vérifie qu’un compte existe réellement dans le Cloud après envoi.
+ * L’écriture seule ne suffit pas : on relit la ligne pour confirmer la sauvegarde.
+ */
+export async function verifyProfileInCloud(email: string): Promise<{ present: boolean; id?: string; error?: string }> {
+  const sb = getSupabaseClient();
+  const normalized = (email ?? '').trim().toLowerCase();
+  if (!sb || !normalized) return { present: false, error: 'Cloud non configuré.' };
+  try {
+    const existing = await findExistingCloudRowByEmail(sb, normalized);
+    return { present: Boolean(existing?.id), id: existing?.id ? String(existing.id) : undefined };
+  } catch (err) {
+    return { present: false, error: err instanceof Error ? err.message : 'Vérification Cloud impossible.' };
+  }
+}
+
+/**
  * Automatically connects ALL locally saved profiles (including legacy accounts created before v17
  * and the Owner account) to Supabase Cloud so they can be recovered from any device.
  */
@@ -904,10 +920,17 @@ export async function syncAllLocalProfilesToCloud(
   profiles: UserProfile[],
   activeProfileId: string | null,
   state: AppState
-): Promise<{ syncedCount: number; canonicalIdMap: Record<string, string> }> {
+): Promise<{
+  syncedCount: number;
+  canonicalIdMap: Record<string, string>;
+  syncedEmails: string[];
+  failed: { email: string; error: string }[];
+}> {
   const sb = getSupabaseClient();
   const canonicalIdMap: Record<string, string> = {};
-  if (!sb || !profiles.length) return { syncedCount: 0, canonicalIdMap };
+  const syncedEmails: string[] = [];
+  const failed: { email: string; error: string }[] = [];
+  if (!sb || !profiles.length) return { syncedCount: 0, canonicalIdMap, syncedEmails, failed };
 
   let syncedCount = 0;
   const snapshot = buildPortableCloudSnapshot(state);
@@ -922,12 +945,15 @@ export async function syncAllLocalProfilesToCloud(
     );
     if (res.ok) {
       syncedCount += 1;
+      syncedEmails.push(prof.email.toLowerCase());
       if (res.canonicalId && res.canonicalId !== prof.id) {
         canonicalIdMap[prof.id] = res.canonicalId;
       }
+    } else {
+      failed.push({ email: prof.email.toLowerCase(), error: res.error ?? 'Échec Cloud inconnu.' });
     }
   }
-  return { syncedCount, canonicalIdMap };
+  return { syncedCount, canonicalIdMap, syncedEmails, failed };
 }
 
 function hydrateProfileFromCloudRow(data: Record<string, unknown>): UserProfile {

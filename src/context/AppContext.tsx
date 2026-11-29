@@ -68,11 +68,24 @@ import {
   publishOwnerCloudQuestion,
   registerProfileToCloudWithRetry,
   saveOwnerGlobalSettingsToCloud,
-  syncAllLocalProfilesToCloud,
   syncStateWithSupabase,
   syncTwoFactorConfigToCloud,
   upsertProfileToCloud,
+  verifyProfileInCloud,
 } from '../lib/supabaseSync';
+import {
+  applyCanonicalIds,
+  buildCloudAccountReport,
+  CloudAccountEntry,
+  CloudAccountReport,
+  markAccountAttempt,
+  markAccountFailure,
+  markAccountSaved,
+  readCloudAccountLedger,
+  selectAccountsToSave,
+  upsertProfilesIntoLedger,
+  writeCloudAccountLedger,
+} from '../lib/cloudAccountLedger';
 import {
   clearTwoFactorSessionVerification,
   generateRecoveryCodes,
@@ -598,6 +611,15 @@ interface AppContextValue {
   toggleSimulatedOffline: () => void;
   toggleSimulateSyncError: () => void;
   syncNow: () => Promise<void>;
+  /** v41.0 — état réel de la sauvegarde Cloud de chaque compte de l’appareil. */
+  cloudAccounts: CloudAccountReport;
+  /** v41.0 — sauvegarde (ou reprise) de tous les comptes du registre Cloud. */
+  saveAllAccountsToCloud: (options?: { force?: boolean; silent?: boolean }) => Promise<{
+    ok: boolean;
+    saved: number;
+    failed: number;
+    pending: number;
+  }>;
 
   // Auth & Profile (real accounts only — no demo account)
   registerAccount: (input: {
@@ -745,6 +767,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
   const [downloadingIds, setDownloadingIds] = useState<Record<string, number>>({});
   const [syncingNow, setSyncingNow] = useState(false);
+  // v41.0 — registre de sauvegarde des comptes dans le Cloud (état réel, vérifié)
+  const [cloudLedger, setCloudLedger] = useState<CloudAccountEntry[]>(() => readCloudAccountLedger());
+  const cloudLedgerRef = useRef<CloudAccountEntry[]>(cloudLedger);
+  const cloudSaveInFlightRef = useRef(false);
   const [syncFailed, setSyncFailed] = useState(false);
   const [twoFactorVerifiedProfileId, setTwoFactorVerifiedProfileId] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -1017,45 +1043,196 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [hydrated, activeProfile?.id, activeProfile?.email, isOnline, twoFactorMandatory, twoFactorConfigured]);
 
-  // Automatically connect ALL locally saved legacy accounts + Owner account to Supabase Cloud whenever online
-  const autoCloudLinkedSignatureRef = useRef<string>('');
+  // ——— v41.0 — Sauvegarde de TOUS les comptes dans le Cloud, avec registre et nouvelle tentative automatique
+  const cloudAccounts = useMemo(
+    () => buildCloudAccountReport(cloudLedger, state.profiles),
+    [cloudLedger, state.profiles]
+  );
+
+  const persistCloudLedger = useCallback((entries: CloudAccountEntry[]) => {
+    const clean = writeCloudAccountLedger(entries);
+    cloudLedgerRef.current = clean;
+    setCloudLedger(clean);
+    return clean;
+  }, []);
+
+  const saveAllAccountsToCloud = useCallback(
+    async (options?: { force?: boolean; silent?: boolean }) => {
+      const force = options?.force ?? false;
+      const silent = options?.silent ?? false;
+      let entries = persistCloudLedger(upsertProfilesIntoLedger(cloudLedgerRef.current, state.profiles));
+
+      if (state.profiles.length === 0) {
+        if (!silent) notify('Aucun compte à sauvegarder sur le Cloud pour le moment.', 'info');
+        return { ok: true, saved: 0, failed: 0, pending: 0 };
+      }
+      if (!isSupabaseConfigured) {
+        const pending = buildCloudAccountReport(entries, state.profiles).pending;
+        if (!silent) {
+          notify(
+            `Cloud non configuré sur cette installation : ${state.profiles.length} compte(s) conservé(s) sur l’appareil et en attente d’envoi.`,
+            'warning'
+          );
+        }
+        return { ok: false, saved: 0, failed: 0, pending };
+      }
+      if (!isOnline) {
+        const pending = buildCloudAccountReport(entries, state.profiles).pending;
+        if (!silent) {
+          notify(
+            `Hors ligne : ${pending || state.profiles.length} compte(s) seront sauvegardés automatiquement dès le retour d’Internet.`,
+            'warning'
+          );
+        }
+        return { ok: false, saved: 0, failed: 0, pending };
+      }
+      if (cloudSaveInFlightRef.current) {
+        const pending = buildCloudAccountReport(entries, state.profiles).pending;
+        return { ok: false, saved: 0, failed: 0, pending };
+      }
+
+      const due = selectAccountsToSave(entries, state.profiles, new Date().toISOString(), force);
+      if (due.length === 0) {
+        if (!silent) {
+          notify(`Tous les comptes (${state.profiles.length}) sont déjà confirmés dans le Cloud.`, 'success');
+        }
+        return { ok: true, saved: 0, failed: 0, pending: 0 };
+      }
+
+      cloudSaveInFlightRef.current = true;
+      const snapshot = buildPortableCloudSnapshot(state);
+      let saved = 0;
+      const failures: { email: string; error: string }[] = [];
+      const canonicalIdMap: Record<string, string> = {};
+
+      try {
+        for (const account of due) {
+          const profile = state.profiles.find(
+            (p) => p.email.trim().toLowerCase() === account.email
+          );
+          if (!profile) continue;
+          const now = new Date().toISOString();
+          entries = persistCloudLedger(markAccountAttempt(entries, account.email, now));
+          const isActive = profile.id === state.activeProfileId;
+          const res = await upsertProfileToCloud(
+            profile,
+            isActive ? snapshot : undefined,
+            isActive ? state.streakDays : undefined
+          );
+          if (!res.ok) {
+            failures.push({ email: account.email, error: res.error ?? 'Échec Cloud inconnu.' });
+            entries = persistCloudLedger(
+              markAccountFailure(entries, account.email, res.error ?? 'Échec Cloud inconnu.', new Date().toISOString())
+            );
+            continue;
+          }
+          // Écriture + relecture : un compte n’est déclaré sauvegardé que s’il est réellement relu dans le Cloud.
+          const verification = await verifyProfileInCloud(account.email);
+          if (!verification.present) {
+            const reason = verification.error ?? 'Vérification Cloud négative.';
+            failures.push({ email: account.email, error: reason });
+            entries = persistCloudLedger(
+              markAccountFailure(entries, account.email, reason, new Date().toISOString())
+            );
+            continue;
+          }
+          const cloudId = verification.id ?? res.canonicalId ?? profile.id;
+          if (cloudId && cloudId !== profile.id) canonicalIdMap[profile.id] = cloudId;
+          saved += 1;
+          entries = persistCloudLedger(
+            markAccountSaved(entries, account.email, cloudId, new Date().toISOString())
+          );
+        }
+      } finally {
+        cloudSaveInFlightRef.current = false;
+      }
+
+      const idEntries = Object.entries(canonicalIdMap);
+      if (idEntries.length > 0) {
+        setState((prev) => {
+          const mapped = applyCanonicalIds(prev.profiles, cloudLedgerRef.current);
+          return {
+            ...prev,
+            profiles: mapped.profiles,
+            activeProfileId:
+              prev.activeProfileId && mapped.activeIdMap[prev.activeProfileId]
+                ? mapped.activeIdMap[prev.activeProfileId]
+                : prev.activeProfileId,
+          };
+        });
+      }
+      if (saved > 0) {
+        setState((prev) => ({ ...prev, lastSyncAt: new Date().toISOString() }));
+      }
+
+      const report = buildCloudAccountReport(entries, state.profiles);
+      if (!silent) {
+        if (failures.length === 0) {
+          notify(
+            `${saved} compte(s) sauvegardé(s) et vérifié(s) dans le Cloud — ${report.savedInCloud}/${report.totalAccounts} comptes en ligne.`,
+            'success'
+          );
+        } else if (saved > 0) {
+          notify(
+            `${saved} compte(s) sauvegardé(s) dans le Cloud, ${failures.length} en échec : nouvelle tentative automatique dans quelques instants.`,
+            'warning'
+          );
+        } else {
+          notify(
+            `Enregistrement Cloud impossible pour le moment (${failures[0]?.error ?? 'réseau'}). Les comptes restent sur l’appareil et l’essai sera repris automatiquement.`,
+            'error'
+          );
+        }
+      }
+      return { ok: failures.length === 0, saved, failed: failures.length, pending: report.pending };
+    },
+    [state, isOnline, notify, persistCloudLedger]
+  );
+
+  // Reprise automatique : tout compte non confirmé est renvoyé dès que possible.
+  const unsavedAccountsSignature = useMemo(
+    () =>
+      cloudAccounts.entries
+        .filter((entry) => entry.status !== 'synced')
+        .map((entry) => `${entry.email}:${entry.attempts}`)
+        .join('|'),
+    [cloudAccounts]
+  );
+
   useEffect(() => {
     if (!hydrated || !isOnline || !isSupabaseConfigured) return;
-    if (state.profiles.length === 0) return;
+    if (!unsavedAccountsSignature) return;
+    const timer = window.setTimeout(() => {
+      void saveAllAccountsToCloud({ silent: true });
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [hydrated, isOnline, unsavedAccountsSignature, saveAllAccountsToCloud]);
 
-    const sig = `${state.activeProfileId ?? 'none'}|${state.profiles
-      .map((p) => `${p.id}:${p.email}:${Boolean(p.passwordHash)}:${Boolean(p.twoFactor?.enabled)}`)
-      .join(',')}`;
-    if (autoCloudLinkedSignatureRef.current === sig) return;
-    autoCloudLinkedSignatureRef.current = sig;
-
-    let cancelled = false;
-    syncAllLocalProfilesToCloud(state.profiles, state.activeProfileId, state)
-      .then(({ canonicalIdMap }) => {
-        if (cancelled) return;
-        const mapEntries = Object.entries(canonicalIdMap);
-        if (mapEntries.length > 0) {
-          setState((prev) => ({
-            ...prev,
-            profiles: prev.profiles.map((p) =>
-              canonicalIdMap[p.id] ? { ...p, id: canonicalIdMap[p.id] } : p
-            ),
-            activeProfileId:
-              prev.activeProfileId && canonicalIdMap[prev.activeProfileId]
-                ? canonicalIdMap[prev.activeProfileId]
-                : prev.activeProfileId,
-          }));
-        }
-      })
-      .catch(() => {
-        // Silent retry on next online cycle
-        autoCloudLinkedSignatureRef.current = '';
-      });
-
-    return () => {
-      cancelled = true;
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const handleOnline = () => {
+      void saveAllAccountsToCloud({ force: true });
     };
-  }, [hydrated, isOnline, state.profiles, state.activeProfileId]);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') void saveAllAccountsToCloud({ silent: true });
+    };
+    window.addEventListener('online', handleOnline);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [saveAllAccountsToCloud]);
+
+  useEffect(() => {
+    if (!hydrated) return undefined;
+    const timer = window.setInterval(() => {
+      if (!isOnline || !isSupabaseConfigured) return;
+      if (!cloudLedgerRef.current.some((entry) => entry.status !== 'synced')) return;
+      void saveAllAccountsToCloud({ silent: true });
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [hydrated, isOnline, saveAllAccountsToCloud]);
 
   const allQuestions = useMemo(
     () => [...QUESTIONS, ...state.customQuestions],
@@ -1564,15 +1741,48 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       let finalProfile: UserProfile = newProfile;
       let registeredOnCloud = false;
 
-      // Guarantee automatic Cloud registration on Supabase for every newly created account
+      // v41.0 — tout nouveau compte entre IMMÉDIATEMENT dans le registre de sauvegarde Cloud
+      // (il reste « en attente » tant que le Cloud ne l’a pas relu et confirmé).
+      persistCloudLedger(upsertProfilesIntoLedger(cloudLedgerRef.current, [...state.profiles, newProfile]));
+
       if (isOnline && isSupabaseConfigured) {
+        persistCloudLedger(markAccountAttempt(cloudLedgerRef.current, newProfile.email, new Date().toISOString()));
         const initialSnapshot = buildPortableCloudSnapshot(state);
         const cloudRes = await registerProfileToCloudWithRetry(newProfile, initialSnapshot, 3);
         if (cloudRes.ok) {
-          registeredOnCloud = true;
-          if (cloudRes.canonicalId && cloudRes.canonicalId !== newProfile.id) {
-            finalProfile = { ...newProfile, id: cloudRes.canonicalId };
+          const verification = await verifyProfileInCloud(newProfile.email);
+          if (verification.present) {
+            registeredOnCloud = true;
+            if (verification.id && verification.id !== newProfile.id) {
+              finalProfile = { ...newProfile, id: verification.id };
+            }
+            persistCloudLedger(
+              markAccountSaved(
+                cloudLedgerRef.current,
+                newProfile.email,
+                finalProfile.id,
+                new Date().toISOString()
+              )
+            );
+          } else {
+            persistCloudLedger(
+              markAccountFailure(
+                cloudLedgerRef.current,
+                newProfile.email,
+                verification.error ?? 'Vérification Cloud négative',
+                new Date().toISOString()
+              )
+            );
           }
+        } else {
+          persistCloudLedger(
+            markAccountFailure(
+              cloudLedgerRef.current,
+              newProfile.email,
+              cloudRes.error ?? 'Cloud indisponible',
+              new Date().toISOString()
+            )
+          );
         }
       }
 
@@ -1595,13 +1805,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setScreen('onboarding-exam');
       notify(
         registeredOnCloud
-          ? `Compte créé pour ${finalProfile.name} et enregistré automatiquement sur le Cloud !`
-          : `Compte créé hors ligne pour ${finalProfile.name} — enregistrement automatique sur le Cloud dès le retour d’Internet.`,
+          ? `Compte créé pour ${finalProfile.name} : présent dans le Cloud et vérifié par relecture !`
+          : isOnline && isSupabaseConfigured
+            ? `Compte créé pour ${finalProfile.name} — enregistrement Cloud en cours de reprise automatique.`
+            : `Compte créé hors ligne pour ${finalProfile.name} — enregistrement automatique sur le Cloud dès le retour d’Internet.`,
         'success'
       );
       return { ok: true };
     },
-    [state, isOnline, guardInput, logSecurityEvent, enqueueSync, notify]
+    [state, isOnline, guardInput, logSecurityEvent, enqueueSync, notify, persistCloudLedger]
   );
 
   const loginAccount = useCallback(
@@ -1986,39 +2198,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const connectAllAccountsToCloud = useCallback(async () => {
-    if (!isOnline || !isSupabaseConfigured) {
-      notify('Connecte-toi à Internet pour lier tes comptes au Cloud.', 'warning');
-      return { ok: false, syncedCount: 0 };
-    }
-    const { syncedCount, canonicalIdMap } = await syncAllLocalProfilesToCloud(
-      state.profiles,
-      state.activeProfileId,
-      state
-    );
-    const mapEntries = Object.entries(canonicalIdMap);
-    if (mapEntries.length > 0) {
-      setState((prev) => ({
-        ...prev,
-        profiles: prev.profiles.map((p) =>
-          canonicalIdMap[p.id] ? { ...p, id: canonicalIdMap[p.id] } : p
-        ),
-        activeProfileId:
-          prev.activeProfileId && canonicalIdMap[prev.activeProfileId]
-            ? canonicalIdMap[prev.activeProfileId]
-            : prev.activeProfileId,
-        lastSyncAt: new Date().toISOString(),
-      }));
-    } else if (syncedCount > 0) {
-      setState((prev) => ({ ...prev, lastSyncAt: new Date().toISOString() }));
-    }
-    notify(
-      syncedCount > 0
-        ? `${syncedCount} compte(s) (incluant progression et sécurité) connecté(s) et sauvegardé(s) sur le Cloud !`
-        : 'Aucun compte local à synchroniser pour le moment.',
-      syncedCount > 0 ? 'success' : 'info'
-    );
-    return { ok: syncedCount > 0, syncedCount };
-  }, [isOnline, state, notify]);
+    const res = await saveAllAccountsToCloud({ force: true });
+    return { ok: res.ok || res.saved > 0, syncedCount: res.saved };
+  }, [saveAllAccountsToCloud]);
 
   const switchProfile = useCallback(
     (profileId: string) => {
@@ -3261,7 +3443,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const backup = {
       exportedAt: new Date().toISOString(),
       owner: activeProfile?.email,
-      appVersion: `Réussite Offline v40.0 — ${EXAMS.length} examens & concours, ${SUBJECTS.length} matières et ${CHAPTERS.length} chapitres illustrés, Coach IA ${COACH_KNOWLEDGE_STATS.notions} notions & ${COACH_KNOWLEDGE_STATS.methods} méthodes hors ligne + Bouclier 36 + Console Propriétaire`,
+      appVersion: `Réussite Offline v41.0 — ${EXAMS.length} examens & concours, ${SUBJECTS.length} matières et ${CHAPTERS.length} chapitres illustrés, Coach IA ${COACH_KNOWLEDGE_STATS.notions} notions & ${COACH_KNOWLEDGE_STATS.methods} méthodes hors ligne + Bouclier 36 + Console Propriétaire`,
       catalogSummary: {
         exams: EXAMS.length,
         subjects: SUBJECTS.length,
@@ -3823,6 +4005,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     toggleSimulatedOffline,
     toggleSimulateSyncError,
     syncNow,
+    cloudAccounts,
+    saveAllAccountsToCloud,
     registerAccount,
     loginAccount,
     activateLegacyCloudAccount,

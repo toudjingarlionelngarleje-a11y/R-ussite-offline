@@ -27,7 +27,8 @@ export const StorageSyncScreen: React.FC = () => {
     toggleSimulatedOffline,
     toggleSimulateSyncError,
     syncNow,
-    connectAllAccountsToCloud,
+    cloudAccounts,
+    saveAllAccountsToCloud,
     removeDownloadedItem,
     clearAllDownloads,
     updateAccessibility,
@@ -37,7 +38,7 @@ export const StorageSyncScreen: React.FC = () => {
 
   const handleLinkAllAccounts = async () => {
     setLinkingCloud(true);
-    await connectAllAccountsToCloud();
+    await saveAllAccountsToCloud({ force: true });
     setLinkingCloud(false);
   };
 
@@ -211,7 +212,7 @@ export const StorageSyncScreen: React.FC = () => {
               className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
               <Cloud className="h-4 w-4" />
-              {linkingCloud ? 'Connexion Cloud...' : 'Lier tous mes comptes au Cloud'}
+              {linkingCloud ? 'Sauvegarde Cloud...' : 'Sauvegarder tous les comptes'}
             </button>
             <button
               type="button"
@@ -224,21 +225,39 @@ export const StorageSyncScreen: React.FC = () => {
           </div>
         </div>
 
-        {/* Cloud-Linked Accounts & Multi-Device Recovery Status */}
+        {/* v41.0 — Sauvegarde réelle et vérifiée de tous les comptes dans le Cloud */}
         {state.profiles.length > 0 && (
           <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-950 dark:text-emerald-100">
                 <Cloud className="h-4 w-4 text-emerald-600" />
-                Comptes connectés au Cloud ({state.profiles.length}) — Récupérables sur tout appareil
+                Comptes sauvegardés dans le Cloud ({cloudAccounts.savedInCloud} / {cloudAccounts.totalAccounts})
               </p>
-              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">
-                Profil + Progression + Notes + 2FA
+              <span
+                className={
+                  cloudAccounts.savedInCloud === cloudAccounts.totalAccounts
+                    ? 'rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200'
+                    : 'rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'
+                }
+              >
+                {cloudAccounts.savedInCloud === cloudAccounts.totalAccounts
+                  ? 'Tous les comptes sont confirmés'
+                  : `${cloudAccounts.pending + cloudAccounts.failed} en attente — reprise automatique`}
               </span>
             </div>
+            <p className="mt-1 text-[11px] text-emerald-900/80 dark:text-emerald-200/80">
+              {cloudAccounts.lastSavedAt
+                ? `Dernière sauvegarde confirmée : ${new Date(cloudAccounts.lastSavedAt).toLocaleString('fr-FR')}`
+                : 'Aucune sauvegarde confirmée pour le moment — l’envoi démarre automatiquement dès que le réseau le permet.'}
+            </p>
             <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
               {state.profiles.map((prof) => {
                 const owner = isOwnerProfile(prof);
+                const entry = cloudAccounts.entries.find(
+                  (item) => item.email === prof.email.trim().toLowerCase()
+                );
+                const synced = entry?.status === 'synced';
+                const failed = entry?.status === 'error';
                 return (
                   <div
                     key={prof.id}
@@ -255,15 +274,46 @@ export const StorageSyncScreen: React.FC = () => {
                         )}
                       </p>
                       <p className="text-[11px] text-slate-500">{prof.email}</p>
+                      {failed && entry?.lastError && (
+                        <p className="text-[10px] font-semibold text-rose-600 dark:text-rose-400">
+                          {entry.lastError}
+                        </p>
+                      )}
                     </div>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Cloud
+                    <span
+                      className={
+                        synced
+                          ? 'inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400'
+                          : failed
+                            ? 'inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 dark:text-rose-400'
+                            : 'inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-400'
+                      }
+                    >
+                      {synced ? (
+                        <>
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Confirmé
+                        </>
+                      ) : failed ? (
+                        <>
+                          <AlertTriangle className="h-3.5 w-3.5" />
+                          Échec
+                        </>
+                      ) : (
+                        <>
+                          <Clock className="h-3.5 w-3.5" />
+                          En attente
+                        </>
+                      )}
                     </span>
                   </div>
                 );
               })}
             </div>
+            <p className="mt-2.5 text-[11px] text-emerald-900/80 dark:text-emerald-200/80">
+              Chaque nouveau compte est enregistré automatiquement et confirmé par relecture dans le Cloud.
+              Hors ligne, il est mis en file et envoyé dès le retour du réseau — sans aucune action de ta part.
+            </p>
           </div>
         )}
 
