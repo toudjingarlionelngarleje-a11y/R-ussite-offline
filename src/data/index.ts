@@ -216,6 +216,7 @@ import {
   ALL_X23_MODULES,
 } from './extensionV23';
 import { V22_EXAMS, V22_EXAM_LINKS, buildAnnalesV22 } from './extensionV22';
+import { V38_EXAMS, V38_EXAM_LINKS, buildAnnalesV38 } from './extensionV38';
 import {
   TRADING_ANNALES,
   TRADING_CHAPTERS,
@@ -356,6 +357,8 @@ export const EXAMS: ExamTrack[] = [
   ...LYCEE_NEW_EXAMS,
   // v22.0 — 6 nouveaux parcours d’examen inédits
   ...V22_EXAMS,
+  // v38.0 — 10 nouveaux parcours d’examen (77 → 87)
+  ...V38_EXAMS,
 ].map((exam) => ({
   ...exam,
   classLevels: inferExamClassLevels(exam),
@@ -547,6 +550,7 @@ export const SUBJECTS = [
       ...s.examIds,
       ...(EXTRA_EXAM_LINKS[s.id] ?? []),
       ...(V22_EXAM_LINKS[s.id] ?? []),
+      ...(V38_EXAM_LINKS[s.id] ?? []),
       ...(DYNAMIC_EXAM_LINKS_BY_SUBJECT[s.id] ?? []),
     ])
   ).filter((examId) => EXAM_ID_SET.has(examId)),
@@ -1012,6 +1016,8 @@ export const ANNALES = [
   ...X32_EXTENSION.annales,
   // v22.0 — 24 annales inédites (6 nouveaux parcours × 4 sessions)
   ...buildAnnalesV22(QUESTIONS),
+  // v38.0 — 40 annales inédites (10 nouveaux parcours × 4 sessions)
+  ...buildAnnalesV38(QUESTIONS),
 ].map((a) => {
   const examClasses = EXAM_CLASS_MAP[a.examId];
   const subjectClasses = getSubjectClassLevels(a.subjectId);

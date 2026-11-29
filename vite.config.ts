@@ -53,6 +53,7 @@ export default defineConfig({
           if (id.includes('/extensionV32/')) return 'data-x32';
           if (id.includes('/extensionV36/')) return 'data-x36';
           if (id.includes('/extensionV37/')) return 'data-x37';
+          if (id.includes('/extensionV38/')) return 'data-x38';
           if (id.includes('/newSubjectsV36/')) return 'data-x36';
           if (id.includes('/revisionPaths/')) return 'data-paths';
         },
