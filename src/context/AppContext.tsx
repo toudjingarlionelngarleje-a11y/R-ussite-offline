@@ -3261,7 +3261,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const backup = {
       exportedAt: new Date().toISOString(),
       owner: activeProfile?.email,
-      appVersion: `Réussite Offline v38.0 — ${EXAMS.length} examens & concours, ${SUBJECTS.length} matières et ${CHAPTERS.length} chapitres illustrés, Coach IA ${COACH_KNOWLEDGE_STATS.notions} notions & ${COACH_KNOWLEDGE_STATS.methods} méthodes hors ligne + Bouclier 36 + Console Propriétaire`,
+      appVersion: `Réussite Offline v39.0 — ${EXAMS.length} examens & concours, ${SUBJECTS.length} matières et ${CHAPTERS.length} chapitres illustrés, Coach IA ${COACH_KNOWLEDGE_STATS.notions} notions & ${COACH_KNOWLEDGE_STATS.methods} méthodes hors ligne + Bouclier 36 + Console Propriétaire`,
       catalogSummary: {
         exams: EXAMS.length,
         subjects: SUBJECTS.length,
