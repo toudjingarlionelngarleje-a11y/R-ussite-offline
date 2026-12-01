@@ -987,3 +987,117 @@ export interface ChapterDeepDive {
     questionsDefi: number;
   };
 }
+
+/* ------------------------------------------------------------------ */
+/* v53.0 — Fiche de données structurées de chapitre : chiffres clés,   */
+/* formulaire, chronologie, tableaux, banque de questions, carte       */
+/* mentale, statistiques réelles, calendrier de révision et sources.    */
+/* ------------------------------------------------------------------ */
+
+export type DataPointSource = 'cours' | 'fiche' | 'qcm' | 'calcule';
+
+/** Donnée chiffrée extraite du chapitre ou calculée sur le chapitre. */
+export interface ChapterDataPoint {
+  id: string;
+  valeur: string;
+  unite?: string;
+  libelle: string;
+  /** Phrase d’origine (preuve) ou explication du calcul. */
+  contexte: string;
+  source: DataPointSource;
+}
+
+export interface ChapterFormulaEntry {
+  id: string;
+  label: string;
+  formule: string;
+  unite?: string;
+  /** Variables repérées et leur signification. */
+  variables: { symbole: string; sens: string }[];
+  /** Contrôle à faire avant d’utiliser la formule. */
+  verifier: string;
+  source: 'fiche' | 'cours';
+}
+
+export interface ChapterTimelineEntry {
+  id: string;
+  date: string;
+  annee?: number;
+  evenement: string;
+  source: 'fiche' | 'cours';
+}
+
+export interface ChapterDataTable {
+  id: string;
+  titre: string;
+  headers: [string, string, string];
+  rows: { critere: string; elementA: string; elementB: string }[];
+  source: 'fiche' | 'calcule';
+}
+
+export interface ChapterMindMapNode {
+  id: string;
+  label: string;
+  kind: 'centre' | 'branche' | 'feuille';
+  parentId?: string;
+}
+
+export interface ChapterQuestionDigest {
+  id: string;
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  notion: string;
+  difficulty: Difficulty;
+  seconds: number;
+  steps: string[];
+}
+
+export interface ChapterDataStats {
+  ordre: number;
+  totalChapitresMatiere: number;
+  positionPourcent: number;
+  niveau: string;
+  difficulte: Difficulty;
+  minutes: number;
+  sections: number;
+  motsCours: number;
+  qcm: number;
+  flashcards: number;
+  annales: number;
+  premium: boolean;
+}
+
+export interface ChapterRevisionSlot {
+  intervalleJours: number;
+  libelle: string;
+  dateLabel: string;
+  chargeMinutes: number;
+  objectif: string;
+}
+
+/** Fiche de données complète d’un chapitre. */
+export interface ChapterDataSheet {
+  chapterId: string;
+  subjectId: string;
+  title: string;
+  subjectName: string;
+  classLabel: string;
+  chiffresCles: ChapterDataPoint[];
+  formulaire: ChapterFormulaEntry[];
+  chronologie: ChapterTimelineEntry[];
+  tableaux: ChapterDataTable[];
+  banqueQuestions: ChapterQuestionDigest[];
+  carteMentale: { nodes: ChapterMindMapNode[]; edges: { from: string; to: string }[] };
+  statistiques: ChapterDataStats;
+  calendrier: ChapterRevisionSlot[];
+  sources: {
+    courseId: string;
+    ficheId?: string;
+    questionIds: string[];
+    annaleIds: string[];
+    voisinsIds: string[];
+  };
+  exportTexte: string;
+}

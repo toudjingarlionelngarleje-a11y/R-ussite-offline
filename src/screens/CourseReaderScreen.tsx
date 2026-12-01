@@ -12,6 +12,7 @@ import {
   ChevronUp,
   ClipboardCheck,
   ClipboardList,
+  Database,
   Eye,
   EyeOff,
   GraduationCap,
@@ -34,15 +35,17 @@ import { PedagogicalDiagram } from '../components/PedagogicalDiagram';
 import { ChapterPracticeCard } from '../components/ChapterPracticeCard';
 import { PremiumGate } from '../components/PremiumGate';
 import { ChapterDeepDivePanel } from '../components/ChapterDeepDivePanel';
+import { ChapterDataPanel } from '../components/ChapterDataPanel';
 import { CHAPTERS, COURSES, SUBJECTS, useApp } from '../context/AppContext';
 import { generateOfflineCourseSummary } from '../lib/aiHelper';
 import { buildDetailedCourseExperience } from '../lib/courseEnricher';
 import { buildChapterDeepDive, DEEP_DIVE_EXERCISES_PER_CHAPTER } from '../lib/chapterDeepDive';
+import { buildChapterDataSheet } from '../lib/chapterDataSheet';
 import { getDiagramMeta } from '../lib/subjectDiagrams';
 import { isSpeechSupported, speakFrench, stopSpeaking } from '../lib/speech';
-import { getClassLevelMeta } from '../data';
+import { ANNALES, getClassLevelMeta } from '../data';
 
-type ReaderViewMode = 'all' | 'course' | 'case' | 'exercises' | 'deep' | 'diagrams' | 'notes';
+type ReaderViewMode = 'all' | 'course' | 'case' | 'exercises' | 'deep' | 'data' | 'diagrams' | 'notes';
 type ExerciseStatus = 'none' | 'done' | 'review';
 
 const PRACTICAL_STORAGE_KEY = 'reussite_offline_practical_progress_v1';
@@ -158,30 +161,70 @@ export const CourseReaderScreen: React.FC = () => {
     [course, chapter, subject, chapterFiche, chapterQuestions, chapterFlashcards]
   );
 
+  // Chapitres voisins (ordre du programme) réutilisés par v52.0 et v53.0.
+  const neighborCourses = useMemo(
+    () =>
+      subjectCourses
+        .filter((item) => item.id !== course.id)
+        .sort((a, b) => {
+          const orderA = CHAPTERS.find((ch) => ch.id === a.chapterId)?.order ?? 0;
+          const orderB = CHAPTERS.find((ch) => ch.id === b.chapterId)?.order ?? 0;
+          return Math.abs(orderA - (chapter?.order ?? 0)) - Math.abs(orderB - (chapter?.order ?? 0));
+        })
+        .slice(0, 2),
+    [subjectCourses, course.id, chapter?.order]
+  );
+
   // v52.0 — dossier d’approfondissement : explications longues, 6 exercices
   // corrigés, FAQ, méthode, auto-évaluation, plan J0 → J+7 et défi chronométré.
   const deepDive = useMemo(
     () =>
       chapter
         ? buildChapterDeepDive({
-        chapter,
-        course,
-        fiche: chapterFiche,
-        questions: chapterQuestions,
-        subject,
-        neighbors: subjectCourses
-          .filter((item) => item.id !== course.id)
-          .sort((a, b) => {
-            const orderA = CHAPTERS.find((ch) => ch.id === a.chapterId)?.order ?? 0;
-            const orderB = CHAPTERS.find((ch) => ch.id === b.chapterId)?.order ?? 0;
-            return Math.abs(orderA - (chapter?.order ?? 0)) - Math.abs(orderB - (chapter?.order ?? 0));
-          })
-          .slice(0, 2)
-          .map((item) => ({ id: item.chapterId, title: item.title })),
+            chapter,
+            course,
+            fiche: chapterFiche,
+            questions: chapterQuestions,
+            subject,
+            neighbors: neighborCourses.map((item) => ({ id: item.chapterId, title: item.title })),
           })
         : null,
-    [chapter, course, chapterFiche, chapterQuestions, subject, subjectCourses]
+    [chapter, course, chapterFiche, chapterQuestions, subject, neighborCourses]
   );
+
+  // v53.0 — fiche de données : chiffres clés traçables, formulaire, chronologie,
+  // tableaux, banque de questions, carte mentale, statistiques et calendrier.
+  const dataSheet = useMemo(() => {
+    if (!chapter) return null;
+    const levelCounts = new Map<string, number>();
+    for (const item of subjectCourses) {
+      const level = CHAPTERS.find((ch) => ch.id === item.chapterId)?.classLevel ?? 'non précisé';
+      levelCounts.set(level, (levelCounts.get(level) ?? 0) + 1);
+    }
+    const chapterAnnales = ANNALES.filter((annale) => annale.chapterIds.includes(chapter.id));
+    return buildChapterDataSheet({
+      chapter,
+      course,
+      fiche: chapterFiche,
+      questions: chapterQuestions,
+      flashcards: chapterFlashcards,
+      subject,
+      neighbors: neighborCourses.map((item) => ({
+        id: item.chapterId,
+        title: item.title,
+        order: CHAPTERS.find((ch) => ch.id === item.chapterId)?.order ?? 0,
+        classLevel: CHAPTERS.find((ch) => ch.id === item.chapterId)?.classLevel,
+      })),
+      annales: chapterAnnales.map((annale) => ({
+        id: annale.id,
+        title: annale.title,
+        year: annale.year,
+        examId: annale.examId,
+      })),
+      subjectChapterCount: subjectCourses.length,
+      levelDistribution: Array.from(levelCounts.entries()).map(([level, count]) => ({ level, count })),
+    });
+  }, [chapter, course, chapterFiche, chapterQuestions, chapterFlashcards, subject, subjectCourses, neighborCourses]);
 
   const isCompleted = state.completedCourseIds.includes(course.id);
   const isFav = state.favorites.courses.includes(course.id);
@@ -435,6 +478,11 @@ export const CourseReaderScreen: React.FC = () => {
                 id: 'deep',
                 label: `Approfondissement (${DEEP_DIVE_EXERCISES_PER_CHAPTER} ex. corrigés)`,
                 icon: ClipboardList,
+              },
+              {
+                id: 'data',
+                label: `Données (${dataSheet?.chiffresCles.length ?? 0})`,
+                icon: Database,
               },
               ...(detailed.diagramGallery.length > 0
                 ? [
@@ -691,6 +739,51 @@ export const CourseReaderScreen: React.FC = () => {
         {(viewMode === 'all' || viewMode === 'deep') && deepDive && (
           <div className="mt-6">
             <ChapterDeepDivePanel dive={deepDive} />
+          </div>
+        )}
+
+        {viewMode === 'all' && dataSheet && (
+          <div
+            data-testid="datasheet-teaser"
+            className="mt-6 rounded-2xl border-2 border-cyan-200 bg-gradient-to-br from-cyan-50/80 to-white p-5 dark:border-cyan-900/60 dark:from-cyan-950/30 dark:to-slate-900"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-sm font-extrabold text-cyan-950 dark:text-cyan-100">
+                <Database className="h-4 w-4 text-cyan-700 dark:text-cyan-400" />
+                Fiche de données — {dataSheet.chiffresCles.length} chiffres clés, {dataSheet.tableaux.length} tableau(x), {dataSheet.banqueQuestions.length} QCM corrigés
+              </h2>
+              <button
+                type="button"
+                data-testid="datasheet-open"
+                onClick={() => setViewMode('data')}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-cyan-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-cyan-800"
+              >
+                Ouvrir la fiche de données
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-2 grid gap-1.5 text-[11px] sm:grid-cols-2">
+              {dataSheet.chiffresCles.slice(0, 4).map((point) => (
+                <p key={point.id} className="text-cyan-950/90 dark:text-cyan-200/90">
+                  <span className="font-extrabold">
+                    {point.valeur}
+                    {point.unite ? ` ${point.unite}` : ''}
+                  </span>{' '}
+                  — {point.libelle}
+                </p>
+              ))}
+            </div>
+            <p className="mt-2 text-[11px] text-cyan-900/70 dark:text-cyan-300/70">
+              Formulaire ({dataSheet.formulaire.length}), {dataSheet.chronologie.length} repères datés,
+              carte mentale de {dataSheet.carteMentale.nodes.length} nœuds, calendrier de révision
+              J+1 → J+21 et export texte.
+            </p>
+          </div>
+        )}
+
+        {viewMode === 'data' && dataSheet && (
+          <div className="mt-6">
+            <ChapterDataPanel data={dataSheet} />
           </div>
         )}
 
