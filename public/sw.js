@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reussite-offline-secure-v50-1';
+const CACHE_NAME = 'reussite-offline-secure-v50-2';
 const STATIC_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apk/icon-192.png'];
 const MAX_CACHE_ENTRIES = 400;
 

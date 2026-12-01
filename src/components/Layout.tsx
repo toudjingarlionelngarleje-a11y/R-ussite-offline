@@ -450,7 +450,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         )}
 
         {/* Main Content Area */}
-        <main className={`min-w-0 flex-1 px-3 py-5 sm:px-6 ${!isFocusLocked ? 'pb-24 lg:pb-10' : 'pb-8'}`}>
+        <main className={`min-w-0 flex-1 px-3 py-5 sm:px-6 ${!isFocusLocked ? 'pb-28 lg:pb-10' : 'pb-8'}`}>
           {children}
         </main>
       </div>
@@ -460,9 +460,17 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         <nav
           aria-label="Navigation rapide mobile"
           data-testid="bottom-nav"
-          className="no-print fixed bottom-0 left-0 right-0 z-30 w-full max-w-full border-t border-slate-200 bg-white/95 backdrop-blur lg:hidden dark:border-slate-800 dark:bg-slate-900/95"
+          className="no-print pointer-events-none fixed inset-x-0 bottom-0 z-30 w-full max-w-full lg:hidden"
         >
-          <div data-testid="bottom-nav-inner" className="mx-auto grid w-full max-w-7xl grid-cols-5 pb-[env(safe-area-inset-bottom,0px)]">
+          {/* Même grille que la page : px-3 / sm:px-6, largeur max-w-7xl */}
+          <div
+            data-testid="bottom-nav-inner"
+            className="pointer-events-auto mx-auto w-full max-w-7xl px-3 pb-[calc(env(safe-area-inset-bottom,0px)+8px)] sm:px-6"
+          >
+            <div
+              data-testid="bottom-nav-bar"
+              className="grid grid-cols-5 overflow-hidden rounded-2xl border border-slate-200 bg-white/95 shadow-lg shadow-slate-900/10 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95"
+            >
             {[
               { id: 'dashboard' as ScreenId, label: 'Accueil', icon: Home },
               { id: 'library' as ScreenId, label: 'Cours', icon: BookOpen },
@@ -495,6 +503,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               <LayoutGrid className="h-5 w-5" />
               <span>Plus</span>
             </button>
+            </div>
           </div>
         </nav>
       )}
