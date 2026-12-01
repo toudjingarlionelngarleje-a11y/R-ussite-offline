@@ -43,11 +43,13 @@ import { SyncBadge } from './SyncBadge';
 import { NotificationBell } from './NotificationCenter';
 import { InstallAppButton } from './InstallAppButton';
 import { PermissionsDialog } from './PermissionsDialog';
+import { MobileDownloadBanner } from './MobileDownloadBanner';
 import {
   PERMISSIONS_DIALOG_EVENT,
   hasAskedPermissions,
   markPermissionsAsked,
 } from '../lib/permissions';
+import { openInstallApp } from '../lib/pwaInstall';
 
 interface NavGroup {
   label: string;
@@ -451,6 +453,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
         {/* Main Content Area */}
         <main className={`min-w-0 flex-1 px-3 py-5 sm:px-6 ${!isFocusLocked ? 'pb-28 lg:pb-10' : 'pb-8'}`}>
+          {!isFocusLocked && <MobileDownloadBanner />}
           {children}
         </main>
       </div>
@@ -573,6 +576,18 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 Réglages rapides
               </p>
               <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    openInstallApp();
+                  }}
+                  className="flex min-h-[44px] items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200"
+                  data-testid="drawer-download"
+                >
+                  <Download className="h-4 w-4 shrink-0" />
+                  Télécharger l’app
+                </button>
                 <button
                   type="button"
                   onClick={() => {

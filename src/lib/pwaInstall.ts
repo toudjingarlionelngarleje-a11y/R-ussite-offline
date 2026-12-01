@@ -167,3 +167,92 @@ export function installPlatformLabel(platform: InstallPlatform): string {
       return 'Téléphone ou tablette';
   }
 }
+
+/* ------------------------------------------------------------------ *
+ * v50.2 — Téléchargement sur mobile « comme VendiAI »
+ *
+ * • `defaultInstallTab` ouvre directement le bon volet : APK sur Android
+ *   (fichier installable, utilisable hors ligne), PWA sur iPhone / iPad.
+ * • `openInstallApp` permet à n’importe quel bouton de l’application
+ *   (bandeau mobile, panneau APK…) d’ouvrir la fenêtre de téléchargement.
+ * • `installBannerVisible` / `dismissInstallBanner` gèrent la proposition
+ *   faite sur mobile : visible tant que l’utilisateur n’a pas installé ni
+ *   dit « plus tard », puis revient après sept jours.
+ * ------------------------------------------------------------------ */
+
+export type InstallTab = 'pwa' | 'apk';
+
+export const INSTALL_APP_EVENT = 'reussite:install-app';
+export const INSTALL_BANNER_KEY = 'reussite-offline-install-banner-v1';
+export const INSTALL_BANNER_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Volet ouvert par défaut selon la plateforme. */
+export function defaultInstallTab(platform: InstallPlatform): InstallTab {
+  return platform === 'android' ? 'apk' : 'pwa';
+}
+
+/** Ouvre la fenêtre « Télécharger l’application » depuis n’importe quel écran. */
+export function openInstallApp(tab?: InstallTab): void {
+  if (typeof window === 'undefined') return;
+  const EventCtor = (window as unknown as { CustomEvent?: typeof CustomEvent }).CustomEvent ?? CustomEvent;
+  window.dispatchEvent(new EventCtor(INSTALL_APP_EVENT, { detail: { tab } }));
+}
+
+interface StorageLike {
+  getItem: (key: string) => string | null;
+  setItem: (key: string, value: string) => void;
+  removeItem?: (key: string) => void;
+}
+
+function safeStorage(storage?: StorageLike | null): StorageLike | null {
+  if (storage) return storage;
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+/** L’utilisateur a-t-il repoussé la proposition d’installation récemment ? */
+export function isInstallBannerSnoozed(
+  storage?: StorageLike | null,
+  now: number = Date.now()
+): boolean {
+  const store = safeStorage(storage);
+  if (!store) return false;
+  try {
+    const raw = store.getItem(INSTALL_BANNER_KEY);
+    if (!raw) return false;
+    const at = Number(raw);
+    if (!Number.isFinite(at) || at <= 0) return true;
+    return now - at < INSTALL_BANNER_SNOOZE_MS;
+  } catch {
+    return false;
+  }
+}
+
+/** « Plus tard » : la proposition revient au bout d’une semaine. */
+export function dismissInstallBanner(
+  storage?: StorageLike | null,
+  now: number = Date.now()
+): void {
+  const store = safeStorage(storage);
+  if (!store) return;
+  try {
+    store.setItem(INSTALL_BANNER_KEY, String(now));
+  } catch {
+    /* stockage plein ou bloqué : la proposition reste visible */
+  }
+}
+
+/** La proposition doit-elle être affichée ? */
+export function shouldShowInstallBanner(options: {
+  platform: InstallPlatform;
+  installed: boolean;
+  storage?: StorageLike | null;
+  now?: number;
+}): boolean {
+  if (options.installed) return false;
+  if (options.platform === 'desktop') return false;
+  return !isInstallBannerSnoozed(options.storage, options.now ?? Date.now());
+}

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Download, Fingerprint, ShieldCheck, Smartphone } from 'lucide-react';
+import React, { useCallback, useState } from 'react';
+import { Check, Download, Fingerprint, Share2, ShieldCheck, Smartphone } from 'lucide-react';
 import { openPermissionsDialog, APK_PERMISSIONS } from '../lib/permissions';
 
 export const APK_VERSION = '50.0';
@@ -16,8 +16,39 @@ export const formatApkSize = (bytes: number = APK_SIZE_BYTES): string =>
  * L’APK est servi directement par l’application (`/downloads/…apk`), signé
  * v2 + v3, avec sa propre icône et les demandes d’autorisation intégrées.
  */
+export const APK_FILE_NAME = 'reussite-offline-50.apk';
+
 export const ApkDownloadPanel: React.FC = () => {
   const [showHash, setShowHash] = useState(false);
+  const [shareState, setShareState] = useState<'idle' | 'copied' | 'shared' | 'error'>('idle');
+
+  // v50.2 — envoyer le fichier sur son téléphone depuis un ordinateur.
+  const shareDownload = useCallback(async () => {
+    const url =
+      typeof window !== 'undefined' && window.location?.origin
+        ? `${window.location.origin}${APK_FILE}`
+        : APK_FILE;
+    const nav = typeof navigator !== 'undefined' ? navigator : undefined;
+    try {
+      if (nav?.share) {
+        await nav.share({
+          title: 'Réussite Offline — application Android',
+          text: `Télécharge l’application Réussite Offline (APK ${formatApkSize()}, Android 7+) :`,
+          url,
+        });
+        setShareState('shared');
+        return;
+      }
+      if (nav?.clipboard?.writeText) {
+        await nav.clipboard.writeText(url);
+        setShareState('copied');
+        return;
+      }
+      setShareState('error');
+    } catch {
+      setShareState('error');
+    }
+  }, []);
 
   return (
     <div data-testid="apk-panel">
@@ -44,12 +75,39 @@ export const ApkDownloadPanel: React.FC = () => {
 
       <a
         href={APK_FILE}
-        download="reussite-offline-50.apk"
-        className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-extrabold text-white shadow-md transition hover:bg-emerald-700"
+        download={APK_FILE_NAME}
+        type="application/vnd.android.package-archive"
+        rel="noopener"
+        className="mt-3 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-extrabold text-white shadow-md transition hover:bg-emerald-700"
         data-testid="apk-download-link"
       >
         <Download className="h-4 w-4" /> Télécharger l’APK ({formatApkSize()})
       </a>
+
+      <div className="mt-1.5 flex items-center justify-between gap-2">
+        <p className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
+          Fichier {APK_FILE_NAME} · {formatApkSize()} · Android 7.0+
+        </p>
+        <button
+          type="button"
+          onClick={() => void shareDownload()}
+          className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold text-blue-700 underline-offset-2 hover:underline dark:text-blue-300"
+          data-testid="apk-share-link"
+        >
+          {shareState === 'copied' || shareState === 'shared' ? (
+            <Check className="h-3 w-3 text-emerald-600" />
+          ) : (
+            <Share2 className="h-3 w-3" />
+          )}
+          {shareState === 'copied'
+            ? 'Lien copié'
+            : shareState === 'shared'
+            ? 'Lien partagé'
+            : shareState === 'error'
+            ? 'Copie impossible'
+            : 'Envoyer sur mon téléphone'}
+        </button>
+      </div>
 
       <ol className="mt-3 space-y-2">
         {[

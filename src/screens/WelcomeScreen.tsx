@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { CHAPTERS, COURSES, EXAMS, SUBJECTS, useApp } from '../context/AppContext';
 import { InstallAppButton } from '../components/InstallAppButton';
+import { APK_FILE, formatApkSize } from '../components/ApkDownloadPanel';
+import { isAndroid } from '../lib/pwaInstall';
 
 export const WelcomeScreen: React.FC = () => {
   const { state, navigate, switchProfile, setShowPlanModal } = useApp();
@@ -101,6 +103,17 @@ export const WelcomeScreen: React.FC = () => {
                     Une icône sur l’écran d’accueil, pas de lien à retenir, et tes cours restent accessibles{' '}
                     <strong>sans Internet</strong> après le premier chargement.
                   </p>
+                  {isAndroid() && (
+                    <a
+                      href={APK_FILE}
+                      download="reussite-offline-50.apk"
+                      type="application/vnd.android.package-archive"
+                      className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
+                      data-testid="welcome-apk-link"
+                    >
+                      Android : télécharger l’APK ({formatApkSize()}) directement
+                    </a>
+                  )}
                 </div>
                 <InstallAppButton variant="hero" className="shrink-0 justify-center" />
               </div>

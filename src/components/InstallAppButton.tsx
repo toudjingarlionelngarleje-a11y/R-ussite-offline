@@ -4,6 +4,9 @@ import { ApkDownloadPanel } from './ApkDownloadPanel';
 import { openPermissionsDialog } from '../lib/permissions';
 import {
   BeforeInstallPromptEvent,
+  INSTALL_APP_EVENT,
+  InstallTab,
+  defaultInstallTab,
   detectInstallPlatform,
   getInstallHint,
   getInstallSteps,
@@ -34,7 +37,7 @@ export const InstallAppButton: React.FC<Props> = ({ variant = 'header', classNam
   const [installed, setInstalled] = useState(false);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<'pwa' | 'apk'>('pwa');
+  const [tab, setTab] = useState<InstallTab>(() => defaultInstallTab(detectInstallPlatform()));
 
   const platform = useMemo(() => detectInstallPlatform(), []);
   const steps = useMemo(() => getInstallSteps(platform), [platform]);
@@ -63,6 +66,17 @@ export const InstallAppButton: React.FC<Props> = ({ variant = 'header', classNam
   }, [notify]);
 
   const close = useCallback(() => setOpen(false), []);
+
+  // v50.2 — n’importe quel écran peut demander l’ouverture de cette fenêtre.
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      const detail = (event as CustomEvent<{ tab?: InstallTab }>).detail;
+      setTab(detail?.tab ?? defaultInstallTab(detectInstallPlatform()));
+      setOpen(true);
+    };
+    window.addEventListener(INSTALL_APP_EVENT, onOpen);
+    return () => window.removeEventListener(INSTALL_APP_EVENT, onOpen);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
