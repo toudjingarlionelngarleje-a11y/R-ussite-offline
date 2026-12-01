@@ -555,3 +555,32 @@ export const TERMINALE_LITTERAIRE_SUBJECT_IDS: string[] = [
   'bureautique_secretariat',
 
 ];
+
+
+/**
+ * v51.0 — Les douze langues vivantes créées en v51.0 sont enseignées dans les
+ * deux filières de Seconde et de Première (scientifique et littéraire) : elles
+ * apparaissent donc dans les sélecteurs de niveau `2nde-s`, `2nde-l`, `1ere-s`
+ * et `1ere-l`, sans jamais devenir Premium (leur cursus s’arrête à la Première).
+ */
+export const LANGUAGE_STREAM_SUBJECT_IDS_V51: string[] = [
+  'lang_japonais',
+  'lang_coreen',
+  'lang_turc',
+  'lang_hindi',
+  'lang_neerlandais',
+  'lang_yoruba',
+  'lang_bambara',
+  'lang_peul',
+  'lang_tamazight',
+  'lang_zoulou',
+  'lang_vietnamien',
+  'lang_amharique',
+];
+
+for (const languageId of LANGUAGE_STREAM_SUBJECT_IDS_V51) {
+  if (!SECONDE_SCIENCE_SUBJECT_IDS.includes(languageId)) SECONDE_SCIENCE_SUBJECT_IDS.push(languageId);
+  if (!SECONDE_LITTERAIRE_SUBJECT_IDS.includes(languageId)) SECONDE_LITTERAIRE_SUBJECT_IDS.push(languageId);
+  if (!PREMIERE_SCIENCE_SUBJECT_IDS.includes(languageId)) PREMIERE_SCIENCE_SUBJECT_IDS.push(languageId);
+  if (!PREMIERE_LITTERAIRE_SUBJECT_IDS.includes(languageId)) PREMIERE_LITTERAIRE_SUBJECT_IDS.push(languageId);
+}

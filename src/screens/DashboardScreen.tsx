@@ -12,6 +12,7 @@ import {
   DownloadCloud,
   Flame,
   GraduationCap,
+  Languages,
   Layers,
   Play,
   Sparkles,
@@ -24,6 +25,11 @@ import { daysUntil, formatIsoDate } from '../lib/planner';
 import { computeStreak, hasStudiedToday, nextMilestone, STREAK_MILESTONES } from '../lib/notifications';
 import { isCardDue } from '../lib/sm2';
 import { FLASHCARDS, REVISION_EXPRESS_PATHS, REVISION_PATHS } from '../data';
+import {
+  LANGUAGE_CATALOG,
+  LANGUAGE_SUBJECT_COUNT,
+  NEW_LANGUAGE_COUNT,
+} from '../lib/languages';
 
 export const DashboardScreen: React.FC = () => {
   const {
@@ -527,6 +533,52 @@ export const DashboardScreen: React.FC = () => {
             >
               {dailyDone ? <CheckCircle2 className="h-4 w-4" /> : <Play className="h-4 w-4" />}
               {dailyDone ? 'Rejouer le défi' : 'Lancer le défi (5 q.)'}
+            </button>
+          </div>
+
+          {/* v51.0 — Langues à apprendre */}
+          <div
+            data-testid="dashboard-languages"
+            className="hc-card rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/70 to-white p-5 shadow-sm dark:border-emerald-900/60 dark:from-emerald-950/30 dark:to-slate-900"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Languages className="h-5 w-5 text-emerald-700 dark:text-emerald-400" />
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  Langues à apprendre
+                </h2>
+              </div>
+              <span className="rounded-full bg-emerald-700 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                {LANGUAGE_SUBJECT_COUNT} langues · {NEW_LANGUAGE_COUNT} nouvelles
+              </span>
+            </div>
+            <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300">
+              Saluer, se présenter, négocier au marché, tenir un entretien ou passer un oral :
+              chaque langue est une matière complète de 520 chapitres, du collège à la Première,
+              gratuite et disponible hors ligne.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {LANGUAGE_CATALOG.map((lang) => (
+                <span
+                  key={lang.subjectId}
+                  title={`${lang.nativeName} · ${lang.reference}`}
+                  className={`flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold ${
+                    lang.isNew
+                      ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-100'
+                      : 'bg-white text-slate-700 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700'
+                  }`}
+                >
+                  <span aria-hidden="true">{lang.flag}</span>
+                  {lang.label}
+                </span>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('library')}
+              className="mt-3 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800"
+            >
+              Explorer les {LANGUAGE_SUBJECT_COUNT} langues <ArrowRight className="h-4 w-4" />
             </button>
           </div>
 

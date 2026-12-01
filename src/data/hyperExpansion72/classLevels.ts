@@ -198,6 +198,8 @@ export const SCHOOL_CYCLES: {
   },
 ];
 
+/** v51.0 — les langues vivantes restent gratuites du collège à la Première. */
+const COLLEGE_TO_PREMIERE: ClassLevelId[] = ['6e', '5e', '4e', '3e', '2nde', '1ere'];
 const ALL_CLASSES: ClassLevelId[] = [
   '6e',
   '5e',
@@ -239,6 +241,19 @@ export const SUBJECT_CLASS_PROFILES: Record<string, ClassLevelId[]> = {
   // Collège (5e/4e/3e) → Université
   physique: FROM_5E,
   espagnol: FROM_4E,
+  // v51.0 — douze langues vivantes à apprendre (gratuites jusqu’en Première)
+  lang_japonais: COLLEGE_TO_PREMIERE,
+  lang_coreen: COLLEGE_TO_PREMIERE,
+  lang_turc: COLLEGE_TO_PREMIERE,
+  lang_hindi: COLLEGE_TO_PREMIERE,
+  lang_neerlandais: COLLEGE_TO_PREMIERE,
+  lang_yoruba: COLLEGE_TO_PREMIERE,
+  lang_bambara: COLLEGE_TO_PREMIERE,
+  lang_peul: COLLEGE_TO_PREMIERE,
+  lang_tamazight: COLLEGE_TO_PREMIERE,
+  lang_zoulou: COLLEGE_TO_PREMIERE,
+  lang_vietnamien: COLLEGE_TO_PREMIERE,
+  lang_amharique: COLLEGE_TO_PREMIERE,
   allemand: FROM_4E,
   statistiques: FROM_3E,
   psychotechnique: FROM_3E,

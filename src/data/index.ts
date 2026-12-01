@@ -208,6 +208,8 @@ import { buildExamPapersV46 } from './extensionV46';
 import { buildExtensionV47 } from './extensionV47';
 import { buildNewSubjectsV36 } from './extensionV36/builder';
 import { NEW_SUBJECTS_V36 } from './newSubjectsV36/subjects';
+import { buildLanguagesV51 } from './languagesV51/builder';
+import { LANGUAGE_SUBJECTS } from './languagesV51/subjects';
 import { buildBoostV30 } from './extensionV30/builder';
 import { buildBoostV32 } from './extensionV32/builder';
 import {
@@ -548,6 +550,8 @@ export const SUBJECTS = [
   ...NEW_SUBJECTS_V31,
   // v36.0 — cinquante nouvelles matières (150 → 200)
   ...NEW_SUBJECTS_V36,
+  // v51.0 — douze langues vivantes à apprendre (200 → 212)
+  ...LANGUAGE_SUBJECTS,
 ].map((s) => ({
   ...s,
   classLevels:
@@ -590,6 +594,7 @@ const NEW_SUBJECT_IDS_V26 = new Set(NEW_SUBJECTS_V26.map((s) => s.id));
 const NEW_SUBJECT_IDS_V27 = new Set(NEW_SUBJECTS_V27.map((s) => s.id));
 const NEW_SUBJECT_IDS_V31 = new Set(NEW_SUBJECTS_V31.map((s) => s.id));
 const NEW_SUBJECT_IDS_V36 = new Set(NEW_SUBJECTS_V36.map((s) => s.id));
+const NEW_SUBJECT_IDS_V51 = new Set(LANGUAGE_SUBJECTS.map((s) => s.id));
 const LEGACY_SUBJECTS = SUBJECTS.filter(
   (s) =>
     !NEW_SUBJECT_IDS_V24.has(s.id) &&
@@ -597,7 +602,8 @@ const LEGACY_SUBJECTS = SUBJECTS.filter(
     !NEW_SUBJECT_IDS_V26.has(s.id) &&
     !NEW_SUBJECT_IDS_V27.has(s.id) &&
     !NEW_SUBJECT_IDS_V31.has(s.id) &&
-    !NEW_SUBJECT_IDS_V36.has(s.id)
+    !NEW_SUBJECT_IDS_V36.has(s.id) &&
+    !NEW_SUBJECT_IDS_V51.has(s.id)
 );
 /** Les 117 matières présentes avant v25.0 (vagues v19.0 à v24.0 incluses). */
 const SUBJECTS_V24 = SUBJECTS.filter(
@@ -606,7 +612,8 @@ const SUBJECTS_V24 = SUBJECTS.filter(
     !NEW_SUBJECT_IDS_V26.has(s.id) &&
     !NEW_SUBJECT_IDS_V27.has(s.id) &&
     !NEW_SUBJECT_IDS_V31.has(s.id) &&
-    !NEW_SUBJECT_IDS_V36.has(s.id)
+    !NEW_SUBJECT_IDS_V36.has(s.id) &&
+    !NEW_SUBJECT_IDS_V51.has(s.id)
 );
 /** Les 125 matières présentes avant v26.0 (vagues v19.0 à v25.0 incluses). */
 const SUBJECTS_V25 = SUBJECTS.filter(
@@ -614,18 +621,23 @@ const SUBJECTS_V25 = SUBJECTS.filter(
     !NEW_SUBJECT_IDS_V26.has(s.id) &&
     !NEW_SUBJECT_IDS_V27.has(s.id) &&
     !NEW_SUBJECT_IDS_V31.has(s.id) &&
-    !NEW_SUBJECT_IDS_V36.has(s.id)
+    !NEW_SUBJECT_IDS_V36.has(s.id) &&
+    !NEW_SUBJECT_IDS_V51.has(s.id)
 );
 /** Les 133 matières présentes avant v27.0 (vagues v19.0 à v26.0 incluses). */
 const SUBJECTS_V26 = SUBJECTS.filter(
   (s) =>
     !NEW_SUBJECT_IDS_V27.has(s.id) &&
     !NEW_SUBJECT_IDS_V31.has(s.id) &&
-    !NEW_SUBJECT_IDS_V36.has(s.id)
+    !NEW_SUBJECT_IDS_V36.has(s.id) &&
+    !NEW_SUBJECT_IDS_V51.has(s.id)
 );
 /** Les 141 matières présentes avant v31.0 (vagues v19.0 à v30.0 incluses). */
 const SUBJECTS_V27 = SUBJECTS.filter(
-  (s) => !NEW_SUBJECT_IDS_V31.has(s.id) && !NEW_SUBJECT_IDS_V36.has(s.id)
+  (s) =>
+    !NEW_SUBJECT_IDS_V31.has(s.id) &&
+    !NEW_SUBJECT_IDS_V36.has(s.id) &&
+    !NEW_SUBJECT_IDS_V51.has(s.id)
 );
 
 const RAW_CHAPTERS_BASE = [
@@ -753,43 +765,63 @@ const RAW_CHAPTERS_WITH_V36_SUBJECTS = [
   ...X36_NEW_SUBJECTS_EXTENSION.chapters,
 ];
 
+/** v51.0 — douze langues vivantes × 12 modules × 10 étapes = 1 440 chapitres dédiés. */
+export const X51_LANGUAGES_EXTENSION = buildLanguagesV51(
+  RAW_CHAPTERS_WITH_V36_SUBJECTS,
+  LANGUAGE_SUBJECTS
+);
+
+const RAW_CHAPTERS_WITH_LANGUAGES = [
+  ...RAW_CHAPTERS_WITH_V36_SUBJECTS,
+  ...X51_LANGUAGES_EXTENSION.chapters,
+];
+
 /**
  * Les vagues v29.0, v30.0 et v32.0 complètent les matières déjà installées ;
  * les cinquante matières v36.0 suivent leur propre programme de 120 chapitres,
  * entièrement rédigé pour elles (aucun module recyclé).
  */
-const SUBJECTS_FOR_BOOST = SUBJECTS.filter((s) => !NEW_SUBJECT_IDS_V36.has(s.id));
+const SUBJECTS_FOR_BOOST = SUBJECTS.filter(
+  (s) => !NEW_SUBJECT_IDS_V36.has(s.id) && !NEW_SUBJECT_IDS_V51.has(s.id)
+);
 
 /** v29.0 — deux modules inédits par matière : 20 chapitres de plus dans les 150 matières historiques. */
-export const X29_EXTENSION = buildBoostV29(RAW_CHAPTERS_WITH_V36_SUBJECTS, SUBJECTS_FOR_BOOST);
+export const X29_EXTENSION = buildBoostV29(RAW_CHAPTERS_WITH_LANGUAGES, SUBJECTS_FOR_BOOST);
 
 /** v30.0 — deux modules « méthode et pratique » inédits par matière : 20 chapitres de plus. */
-export const X30_EXTENSION = buildBoostV30([...RAW_CHAPTERS_WITH_V36_SUBJECTS, ...X29_EXTENSION.chapters], SUBJECTS_FOR_BOOST);
+export const X30_EXTENSION = buildBoostV30([...RAW_CHAPTERS_WITH_LANGUAGES, ...X29_EXTENSION.chapters], SUBJECTS_FOR_BOOST);
 
 /** v32.0 — deux modules « raisonnement et transfert » inédits par matière : 20 chapitres de plus. */
-export const X32_EXTENSION = buildBoostV32([...RAW_CHAPTERS_WITH_V36_SUBJECTS, ...X29_EXTENSION.chapters, ...X30_EXTENSION.chapters], SUBJECTS_FOR_BOOST);
+export const X32_EXTENSION = buildBoostV32([...RAW_CHAPTERS_WITH_LANGUAGES, ...X29_EXTENSION.chapters, ...X30_EXTENSION.chapters], SUBJECTS_FOR_BOOST);
+
+/**
+ * Les vagues v37.0 et v40.0 travaillent sur leurs propres modules (200 matières) :
+ * les douze langues v51.0 rejoignent la cible de 500 chapitres par la vague v44.0,
+ * qui construit ses thèmes à partir des chapitres déjà rédigés pour elles.
+ */
+const SUBJECTS_FOR_PROOF_BOOST = SUBJECTS.filter((s) => !NEW_SUBJECT_IDS_V51.has(s.id));
 
 /** v37.0 — deux modules de consolidation « par la preuve » : 20 chapitres de plus dans chacune des 200 matières. */
 export const X37_EXTENSION = buildBoostV37(
   [
-    ...RAW_CHAPTERS_WITH_V36_SUBJECTS,
+    ...RAW_CHAPTERS_WITH_LANGUAGES,
     ...X29_EXTENSION.chapters,
     ...X30_EXTENSION.chapters,
     ...X32_EXTENSION.chapters,
   ],
-  SUBJECTS
+  SUBJECTS_FOR_PROOF_BOOST
 );
 
 /** v40.0 — dix ateliers d’examen et dix épreuves blanches par matière : 20 chapitres de plus. */
 export const X40_EXTENSION = buildAtelierV40(
   [
-    ...RAW_CHAPTERS_WITH_V36_SUBJECTS,
+    ...RAW_CHAPTERS_WITH_LANGUAGES,
     ...X29_EXTENSION.chapters,
     ...X30_EXTENSION.chapters,
     ...X32_EXTENSION.chapters,
     ...X37_EXTENSION.chapters,
   ],
-  SUBJECTS
+  SUBJECTS_FOR_PROOF_BOOST
 );
 
 /**
@@ -799,7 +831,7 @@ export const X40_EXTENSION = buildAtelierV40(
  */
 export const X44_EXTENSION = buildExtensionV44(
   [
-    ...RAW_CHAPTERS_WITH_V36_SUBJECTS,
+    ...RAW_CHAPTERS_WITH_LANGUAGES,
     ...X29_EXTENSION.chapters,
     ...X30_EXTENSION.chapters,
     ...X32_EXTENSION.chapters,
@@ -810,7 +842,7 @@ export const X44_EXTENSION = buildExtensionV44(
 );
 
 const PRE_V47_CHAPTERS = [
-  ...RAW_CHAPTERS_WITH_V36_SUBJECTS,
+  ...RAW_CHAPTERS_WITH_LANGUAGES,
   ...X29_EXTENSION.chapters,
   ...X30_EXTENSION.chapters,
   ...X32_EXTENSION.chapters,
@@ -922,6 +954,8 @@ export const COURSES = [
   ...X27_EXTENSION.courses,
   ...X31_NEW_SUBJECTS_EXTENSION.courses,
   ...X36_NEW_SUBJECTS_EXTENSION.courses,
+  // v51.0 — cours des douze langues vivantes
+  ...X51_LANGUAGES_EXTENSION.courses,
   ...X37_EXTENSION.courses,
   ...X40_EXTENSION.courses,
   ...X29_EXTENSION.courses,
@@ -983,6 +1017,8 @@ export const FICHES = [
   ...X27_EXTENSION.fiches,
   ...X31_NEW_SUBJECTS_EXTENSION.fiches,
   ...X36_NEW_SUBJECTS_EXTENSION.fiches,
+  // v51.0 — fiches des douze langues vivantes
+  ...X51_LANGUAGES_EXTENSION.fiches,
   ...X37_EXTENSION.fiches,
   ...X40_EXTENSION.fiches,
   ...X29_EXTENSION.fiches,
@@ -1038,6 +1074,8 @@ const CORE_AND_MEGA_QUESTIONS = [
   ...X27_EXTENSION.questions,
   ...X31_NEW_SUBJECTS_EXTENSION.questions,
   ...X36_NEW_SUBJECTS_EXTENSION.questions,
+  // v51.0 — QCM des douze langues vivantes
+  ...X51_LANGUAGES_EXTENSION.questions,
   ...X37_EXTENSION.questions,
   ...X40_EXTENSION.questions,
   ...X29_EXTENSION.questions,
@@ -1111,6 +1149,8 @@ export const ANNALES = [
   ...X27_EXTENSION.annales,
   ...X31_NEW_SUBJECTS_EXTENSION.annales,
   ...X36_NEW_SUBJECTS_EXTENSION.annales,
+  // v51.0 — annales des douze langues vivantes
+  ...X51_LANGUAGES_EXTENSION.annales,
   ...X37_EXTENSION.annales,
   ...X40_EXTENSION.annales,
   ...X29_EXTENSION.annales,
@@ -1182,6 +1222,8 @@ export const FLASHCARDS = [
   ...X27_EXTENSION.flashcards,
   ...X31_NEW_SUBJECTS_EXTENSION.flashcards,
   ...X36_NEW_SUBJECTS_EXTENSION.flashcards,
+  // v51.0 — flashcards des douze langues vivantes
+  ...X51_LANGUAGES_EXTENSION.flashcards,
   ...X37_EXTENSION.flashcards,
   ...X40_EXTENSION.flashcards,
   ...X29_EXTENSION.flashcards,

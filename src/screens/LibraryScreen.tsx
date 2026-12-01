@@ -10,6 +10,7 @@ import {
   Download,
   FileText,
   GraduationCap,
+  Languages,
   Layers,
   Play,
   Search,
@@ -31,6 +32,12 @@ import {
   useApp,
 } from '../context/AppContext';
 import { ClassLevelId, SchoolCycleId } from '../types';
+import {
+  LANGUAGE_SUBJECT_COUNT,
+  NEW_LANGUAGE_COUNT,
+  buildLanguageFilters,
+  isLanguageSubject,
+} from '../lib/languages';
 
 export const LibraryScreen: React.FC = () => {
   const {
@@ -59,6 +66,7 @@ export const LibraryScreen: React.FC = () => {
   const [cycleFilter, setCycleFilter] = useState<'all' | SchoolCycleId>('all');
   const [classFilter, setClassFilter] = useState<'all' | ClassLevelId>('all');
   const [onlyDownloaded, setOnlyDownloaded] = useState(false);
+  const [languageFilter, setLanguageFilter] = useState<string>('all');
 
   // Subject detail / chapters view filters
   const [chapterSearch, setChapterSearch] = useState('');
@@ -67,6 +75,13 @@ export const LibraryScreen: React.FC = () => {
   const [difficultyFilter, setDifficultyFilter] = useState<'all' | 'facile' | 'moyen' | 'difficile'>('all');
 
   const selectedSubject = SUBJECTS.find((s) => s.id === selectedSubjectId) ?? SUBJECTS[0];
+
+  // v51.0 — les langues vivantes, matières à part entière
+  const languageFilters = useMemo(() => buildLanguageFilters(SUBJECTS), []);
+  const languageChapterCount = useMemo(
+    () => CHAPTERS.filter((c) => isLanguageSubject(c.subjectId)).length,
+    []
+  );
 
   // Precomputed counts for instant rendering across 60 subjects & 4,320 chapters
   const chapterCountBySubject = useMemo(() => {
@@ -640,6 +655,7 @@ export const LibraryScreen: React.FC = () => {
     }
     if (classFilter !== 'all' && !subjClasses.includes(classFilter)) return false;
     if (examFilter !== 'all' && !s.examIds.includes(examFilter)) return false;
+    if (languageFilter !== 'all' && s.id !== languageFilter) return false;
     if (onlyDownloaded && !isDownloaded('subject', s.id)) return false;
     if (
       query.trim() &&
@@ -686,6 +702,92 @@ export const LibraryScreen: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* v51.0 — Langues à apprendre : 22 matières, 12 nouvelles */}
+      <section
+        data-testid="languages-hub"
+        className="hc-card space-y-3 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/70 to-white p-4 dark:border-emerald-900/60 dark:from-emerald-950/30 dark:to-slate-900"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Languages className="h-5 w-5 text-emerald-700 dark:text-emerald-400" />
+            <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
+              Langues à apprendre ({LANGUAGE_SUBJECT_COUNT} matières)
+            </h2>
+          </div>
+          <span className="rounded-full bg-emerald-700 px-3 py-1 text-[11px] font-bold text-white">
+            {NEW_LANGUAGE_COUNT} nouvelles langues
+          </span>
+        </div>
+        <p className="text-xs text-slate-600 dark:text-slate-400">
+          {languageChapterCount.toLocaleString('fr-FR')} chapitres de langues vivantes : saluer, se
+          présenter, compter et négocier, tenir un entretien, se soigner, voyager, réussir l’oral.
+          Anglais, espagnol, allemand, arabe, portugais, chinois, italien, russe, swahili, haoussa,
+          japonais, coréen, turc, hindi, néerlandais, yoruba, bambara, peul, tamazight, zoulou,
+          vietnamien et amharique — gratuites jusqu’en Première.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setLanguageFilter('all')}
+            className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+              languageFilter === 'all'
+                ? 'bg-emerald-700 text-white'
+                : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700'
+            }`}
+          >
+            Toutes les matières
+          </button>
+          {languageFilters.map((lang) => {
+            const active = languageFilter === lang.subjectId;
+            return (
+              <button
+                key={lang.subjectId}
+                type="button"
+                data-testid={`language-chip-${lang.subjectId}`}
+                aria-pressed={active}
+                title={`${lang.nativeName} · ${lang.script} · ${lang.reference}`}
+                onClick={() => {
+                  setLanguageFilter(active ? 'all' : lang.subjectId);
+                  setCycleFilter('all');
+                  setClassFilter('all');
+                  setExamFilter('all');
+                }}
+                className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                  active
+                    ? 'bg-emerald-700 text-white'
+                    : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700'
+                }`}
+              >
+                <span aria-hidden="true">{lang.flag}</span>
+                {lang.label}
+                {lang.isNew && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[9px] font-extrabold uppercase ${
+                      active ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200'
+                    }`}
+                  >
+                    nouveau
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        {languageFilter !== 'all' && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-white/70 px-3 py-2 text-xs text-slate-700 ring-1 ring-emerald-200 dark:bg-slate-900/60 dark:text-slate-200 dark:ring-emerald-900/60">
+            <strong>Filtre langue actif :</strong>
+            {languageFilters.find((l) => l.subjectId === languageFilter)?.label}
+            <button
+              type="button"
+              onClick={() => setLanguageFilter('all')}
+              className="ml-auto rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white dark:bg-white dark:text-slate-900"
+            >
+              Réinitialiser
+            </button>
+          </div>
+        )}
+      </section>
 
       {/* Parcours par Cycle & Classe (6e → Master) */}
       <section className="hc-card space-y-3 rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/70 to-white p-4 dark:border-indigo-900/60 dark:from-indigo-950/30 dark:to-slate-900">
