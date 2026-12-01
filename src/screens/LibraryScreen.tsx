@@ -32,6 +32,7 @@ import {
   useApp,
 } from '../context/AppContext';
 import { ClassLevelId, SchoolCycleId } from '../types';
+import { DEEP_DIVE_EXERCISES_PER_CHAPTER } from '../lib/chapterDeepDive';
 import {
   LANGUAGE_SUBJECT_COUNT,
   NEW_LANGUAGE_COUNT,
@@ -1041,6 +1042,10 @@ export const LibraryScreen: React.FC = () => {
 
                 <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-semibold text-slate-500">
                   <span>{chCount} chapitres</span>
+                  <span>·</span>
+                  <span data-testid={`subject-exercises-${subj.id}`}>
+                    {chCount * DEEP_DIVE_EXERCISES_PER_CHAPTER} exercices corrigés
+                  </span>
                   {premiumChapters > 0 && (
                     <>
                       <span>·</span>

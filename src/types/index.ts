@@ -876,3 +876,114 @@ export interface AppState {
   /** v48.0 — centre de notifications : rappels de série et alertes propriétaire. */
   notifications?: AppNotification[];
 }
+
+/* ------------------------------------------------------------------ */
+/* v52.0 — Approfondissement de chapitre : explications longues,       */
+/* exercices corrigés, FAQ, méthode, auto-évaluation et plan de révision */
+/* ------------------------------------------------------------------ */
+
+export type DeepDiveExerciseKind =
+  | 'decouverte'
+  | 'application'
+  | 'diagnostic'
+  | 'redaction'
+  | 'oral'
+  | 'examen';
+
+export type DeepDiveExerciseLevel = 'Découverte' | 'Entraînement' | 'Niveau examen' | 'Défi';
+
+/** Un exercice corrigé, avec indices, étapes, corrigé détaillé et barème. */
+export interface DeepDiveExercise {
+  id: string;
+  number: number;
+  kind: DeepDiveExerciseKind;
+  level: DeepDiveExerciseLevel;
+  title: string;
+  prompt: string;
+  /** Données, extraits ou consignes annexes fournis avec l’énoncé. */
+  data: string[];
+  tasks: string[];
+  hints: string[];
+  steps: string[];
+  /** Corrigé détaillé : une ligne par point de correction attendu. */
+  correction: string[];
+  modelAnswer: string;
+  bareme: string;
+  durationMinutes: number;
+  /** Erreur qui coûte des points sur cet exercice. */
+  piege: string;
+  /** Variante à refaire seul pour ancrer la méthode. */
+  variante: string;
+}
+
+/** Bloc d’explication détaillée (plusieurs paragraphes + à retenir). */
+export interface DeepDiveBlock {
+  id: string;
+  title: string;
+  paragraphs: string[];
+  aRetenir: string[];
+}
+
+export interface DeepDiveMethodeStep {
+  etape: string;
+  action: string;
+  preuve: string;
+}
+
+export interface DeepDiveErreur {
+  erreur: string;
+  pourquoi: string;
+  remede: string;
+}
+
+export interface DeepDiveAutoEvaluation {
+  critere: string;
+  question: string;
+  bareme: string;
+}
+
+export interface DeepDivePlanStep {
+  moment: string;
+  objectif: string;
+  tache: string;
+  duree: string;
+}
+
+export interface DeepDiveDefi {
+  titre: string;
+  consigne: string;
+  durationMinutes: number;
+  questions: { question: string; reponse: string }[];
+}
+
+/** Contenu d’approfondissement complet d’un chapitre (généré hors ligne). */
+export interface ChapterDeepDive {
+  chapterId: string;
+  subjectId: string;
+  chapterTitle: string;
+  subjectName: string;
+  classLabel: string;
+  disciplineLabel: string;
+  resume: string;
+  objectifs: string[];
+  prerequis: string[];
+  blocs: DeepDiveBlock[];
+  exercices: DeepDiveExercise[];
+  flashcards: { question: string; answer: string }[];
+  faq: { question: string; reponse: string }[];
+  methode: DeepDiveMethodeStep[];
+  erreurs: DeepDiveErreur[];
+  autoEvaluation: DeepDiveAutoEvaluation[];
+  plan: DeepDivePlanStep[];
+  pourAllerPlusLoin: string[];
+  defi: DeepDiveDefi;
+  resumeAudio: string;
+  statistiques: {
+    paragraphes: number;
+    mots: number;
+    exercices: number;
+    pointsDeCorrige: number;
+    flashcards: number;
+    questionsDefi: number;
+  };
+}

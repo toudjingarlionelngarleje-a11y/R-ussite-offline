@@ -11,6 +11,7 @@ import {
   ChevronRight,
   ChevronUp,
   ClipboardCheck,
+  ClipboardList,
   Eye,
   EyeOff,
   GraduationCap,
@@ -32,14 +33,16 @@ import {
 import { PedagogicalDiagram } from '../components/PedagogicalDiagram';
 import { ChapterPracticeCard } from '../components/ChapterPracticeCard';
 import { PremiumGate } from '../components/PremiumGate';
+import { ChapterDeepDivePanel } from '../components/ChapterDeepDivePanel';
 import { CHAPTERS, COURSES, SUBJECTS, useApp } from '../context/AppContext';
 import { generateOfflineCourseSummary } from '../lib/aiHelper';
 import { buildDetailedCourseExperience } from '../lib/courseEnricher';
+import { buildChapterDeepDive, DEEP_DIVE_EXERCISES_PER_CHAPTER } from '../lib/chapterDeepDive';
 import { getDiagramMeta } from '../lib/subjectDiagrams';
 import { isSpeechSupported, speakFrench, stopSpeaking } from '../lib/speech';
 import { getClassLevelMeta } from '../data';
 
-type ReaderViewMode = 'all' | 'course' | 'case' | 'exercises' | 'diagrams' | 'notes';
+type ReaderViewMode = 'all' | 'course' | 'case' | 'exercises' | 'deep' | 'diagrams' | 'notes';
 type ExerciseStatus = 'none' | 'done' | 'review';
 
 const PRACTICAL_STORAGE_KEY = 'reussite_offline_practical_progress_v1';
@@ -153,6 +156,31 @@ export const CourseReaderScreen: React.FC = () => {
         chapterFlashcards,
       }),
     [course, chapter, subject, chapterFiche, chapterQuestions, chapterFlashcards]
+  );
+
+  // v52.0 — dossier d’approfondissement : explications longues, 6 exercices
+  // corrigés, FAQ, méthode, auto-évaluation, plan J0 → J+7 et défi chronométré.
+  const deepDive = useMemo(
+    () =>
+      chapter
+        ? buildChapterDeepDive({
+        chapter,
+        course,
+        fiche: chapterFiche,
+        questions: chapterQuestions,
+        subject,
+        neighbors: subjectCourses
+          .filter((item) => item.id !== course.id)
+          .sort((a, b) => {
+            const orderA = CHAPTERS.find((ch) => ch.id === a.chapterId)?.order ?? 0;
+            const orderB = CHAPTERS.find((ch) => ch.id === b.chapterId)?.order ?? 0;
+            return Math.abs(orderA - (chapter?.order ?? 0)) - Math.abs(orderB - (chapter?.order ?? 0));
+          })
+          .slice(0, 2)
+          .map((item) => ({ id: item.chapterId, title: item.title })),
+          })
+        : null,
+    [chapter, course, chapterFiche, chapterQuestions, subject, subjectCourses]
   );
 
   const isCompleted = state.completedCourseIds.includes(course.id);
@@ -403,6 +431,11 @@ export const CourseReaderScreen: React.FC = () => {
                 label: `Exercices pratiques (${completedExercisesCount}/${detailed.practicalExercises.length})`,
                 icon: PenTool,
               },
+              {
+                id: 'deep',
+                label: `Approfondissement (${DEEP_DIVE_EXERCISES_PER_CHAPTER} ex. corrigés)`,
+                icon: ClipboardList,
+              },
               ...(detailed.diagramGallery.length > 0
                 ? [
                     {
@@ -617,6 +650,47 @@ export const CourseReaderScreen: React.FC = () => {
                 </div>
               </section>
             ))}
+          </div>
+        )}
+
+        {/* ==================== 1bis. APPROFONDISSEMENT v52.0 ==================== */}
+        {viewMode === 'all' && deepDive && (
+          <section
+            data-testid="deepdive-teaser"
+            className="mt-6 rounded-2xl border-2 border-fuchsia-200 bg-gradient-to-br from-fuchsia-50/80 to-white p-5 dark:border-fuchsia-900/60 dark:from-fuchsia-950/30 dark:to-slate-900"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-extrabold text-fuchsia-950 dark:text-fuchsia-100">
+                <ClipboardList className="h-4 w-4 text-fuchsia-700 dark:text-fuchsia-400" />
+                Dossier d’approfondissement v52.0
+              </h2>
+              <span className="rounded-full bg-fuchsia-700 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                {DEEP_DIVE_EXERCISES_PER_CHAPTER} exercices corrigés · FAQ · auto-évaluation /20
+              </span>
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-fuchsia-950/80 dark:text-fuchsia-200/80">
+              {deepDive.blocs.length} blocs d’explication détaillée, {deepDive.statistiques.paragraphes} paragraphes,{' '}
+              {deepDive.exercices.length} exercices corrigés pas à pas ({deepDive.statistiques.pointsDeCorrige} points de
+              corrigé), {deepDive.faq.length} questions fréquentes, {deepDive.flashcards.length} flashcards éclair, une
+              méthode en {deepDive.methode.length} étapes, {deepDive.erreurs.length} erreurs fréquentes avec remède, une
+              grille d’auto-évaluation sur 20, un plan de révision J0 → J+7 et un défi chronométré de{' '}
+              {deepDive.defi.questions.length} questions.
+            </p>
+            <button
+              type="button"
+              data-testid="deepdive-open"
+              onClick={() => setViewMode('deep')}
+              className="mt-3 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-fuchsia-700 px-4 py-2 text-xs font-bold text-white hover:bg-fuchsia-800"
+            >
+              <ClipboardList className="h-4 w-4" />
+              Ouvrir le dossier d’approfondissement
+            </button>
+          </section>
+        )}
+
+        {(viewMode === 'all' || viewMode === 'deep') && deepDive && (
+          <div className="mt-6">
+            <ChapterDeepDivePanel dive={deepDive} />
           </div>
         )}
 
