@@ -8,6 +8,25 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* v50.1 — Aucun élément ne dépasse la largeur de la page (bandeau, barres, toasts) */
+  html {
+    max-width: 100%;
+  }
+  body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  #root {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  img,
+  svg,
+  video,
+  canvas {
+    max-width: 100%;
+  }
+
   /* Adjustable font sizes for accessibility */
   html[data-font-size='sm'] {
     font-size: 14px;

@@ -191,13 +191,15 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* Top Header Bar */}
       {!isFocusLocked && (
-        <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
-          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
-            <div className="flex items-center gap-2.5">
+        <header
+          data-testid="app-header"
+          className="no-print sticky top-0 z-30 w-full max-w-full border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
+          <div data-testid="app-header-inner" className="mx-auto flex h-16 w-full max-w-7xl items-center gap-2 px-3 sm:px-6">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 lg:hidden dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 lg:hidden dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                 aria-label="Ouvrir le menu de navigation"
               >
                 <Menu className="h-5 w-5" />
@@ -205,23 +207,23 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               <button
                 type="button"
                 onClick={() => handleNav('dashboard')}
-                className="flex items-center gap-2 text-left"
+                className="flex min-w-0 items-center gap-2 text-left"
               >
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-700 to-emerald-600 text-white shadow-sm">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-700 to-emerald-600 text-white shadow-sm">
                   <GraduationCap className="h-5 w-5" />
                 </div>
-                <div className="hidden sm:block">
-                  <p className="text-sm font-bold leading-tight text-slate-900 dark:text-white">
+                <div className="hidden min-w-0 sm:block">
+                  <p className="truncate text-sm font-bold leading-tight text-slate-900 dark:text-white">
                     Réussite Offline
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                     {activeProfile?.name ?? 'Mode invité'}
                   </p>
                 </div>
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2.5">
+            <div data-testid="header-actions" className="ml-auto flex min-w-0 shrink-0 items-center gap-1 sm:gap-2">
               {countdown !== null && (
                 <button
                   type="button"
@@ -237,24 +239,26 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               <button
                 type="button"
                 onClick={() => handleNav('security')}
-                className="hidden h-9 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 md:inline-flex dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300"
+                className="hidden h-9 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 xl:inline-flex dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300"
                 title={`Centre de Sécurité : ${FIREWALL_SYSTEMS.length} pare-feux WAF, Antivirus et ${SECURITY_SYSTEMS_CATALOG.length} systèmes actifs`}
               >
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>Bouclier {FIREWALL_SYSTEMS.length} feux</span>
               </button>
 
-              <SyncBadge
-                status={syncStatus}
-                pendingCount={pendingCount}
-                onClick={() => handleNav('sync')}
-                compact
-              />
+              <span className="hidden md:inline-flex">
+                <SyncBadge
+                  status={syncStatus}
+                  pendingCount={pendingCount}
+                  onClick={() => handleNav('sync')}
+                  compact
+                />
+              </span>
 
               <button
                 type="button"
                 onClick={toggleSimulatedOffline}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition ${
+                className={`hidden h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition sm:inline-flex ${
                   !isOnline
                     ? 'border-slate-700 bg-slate-800 text-white dark:border-slate-300 dark:bg-slate-200 dark:text-slate-900'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
@@ -262,7 +266,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 title="Simuler la coupure Internet pour tester le mode hors ligne"
               >
                 {isOnline ? <Wifi className="h-3.5 w-3.5 text-emerald-600" /> : <WifiOff className="h-3.5 w-3.5" />}
-                <span className="hidden md:inline">
+                <span className="hidden xl:inline">
                   {isOnline ? 'Tester hors ligne' : 'Reconnecter'}
                 </span>
               </button>
@@ -270,7 +274,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               <button
                 type="button"
                 onClick={() => setPermissionsOpen(true)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 sm:inline-flex dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                 aria-label="Autorisations de l’application"
                 title="Autorisations : notifications, micro, stockage hors ligne"
                 data-testid="permissions-shield-button"
@@ -285,7 +289,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               <button
                 type="button"
                 onClick={() => updateAccessibility({ darkMode: !state.accessibility.darkMode })}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                 aria-label="Basculer mode sombre"
                 title="Mode sombre / clair"
               >
@@ -296,7 +300,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 <button
                   type="button"
                   onClick={lockTwoFactorSessionNow}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-300"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-300"
                   aria-label="Verrouiller la session 2FA"
                   title="Verrouiller immédiatement mon compte (Double Authentification 2FA)"
                 >
@@ -312,7 +316,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   title="Ouvrir la Console Propriétaire (Fondateur)"
                 >
                   <Crown className="h-3.5 w-3.5" />
-                  <span>Propriétaire</span>
+                  <span className="hidden lg:inline">Propriétaire</span>
                 </button>
               ) : (
                 <button
@@ -332,32 +336,37 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       {/* Owner Global Announcement Banner */}
       {state.ownerSettings?.announcementEnabled && state.ownerSettings.announcementText && !isFocusLocked && (
         <div
-          className={`no-print px-4 py-2 text-center text-xs font-bold ${
+          className={`no-print w-full ${
             state.ownerSettings.announcementTone === 'warning'
               ? 'bg-amber-400 text-slate-950'
               : state.ownerSettings.announcementTone === 'success'
               ? 'bg-emerald-600 text-white'
               : 'bg-blue-700 text-white'
           }`}
+          data-testid="announcement-bar"
         >
-          📢 Annonce officielle : {state.ownerSettings.announcementText}
+          <p className="mx-auto max-w-7xl px-3 py-2 text-center text-xs font-bold sm:px-6">
+            📢 Annonce officielle : {state.ownerSettings.announcementText}
+          </p>
         </div>
       )}
 
       {/* Maintenance Notice Banner */}
       {state.ownerSettings?.maintenanceMode && !isFocusLocked && (
-        <div className="no-print bg-red-600 px-4 py-1.5 text-center text-xs font-bold text-white">
-          ⚠️ Mode maintenance activé par le Propriétaire — tes contenus hors ligne restent lisibles.
+        <div className="no-print w-full bg-red-600" data-testid="maintenance-bar">
+          <p className="mx-auto max-w-7xl px-3 py-1.5 text-center text-xs font-bold text-white sm:px-6">
+            ⚠️ Mode maintenance activé par le Propriétaire — tes contenus hors ligne restent lisibles.
+          </p>
         </div>
       )}
 
       {/* Offline Banner when offline */}
       {!isOnline && !isFocusLocked && (
-        <div className="no-print bg-slate-900 px-4 py-2 text-center text-xs font-medium text-slate-100 dark:bg-slate-200 dark:text-slate-900">
-          <span className="inline-flex items-center gap-1.5">
-            <WifiOff className="h-3.5 w-3.5" />
-            Mode hors ligne actif : tes cours, fiches, flashcards, examens blancs et notes restent 100 % accessibles. La synchronisation reprendra automatiquement au retour du réseau.
-          </span>
+        <div className="no-print w-full bg-slate-900 dark:bg-slate-200" data-testid="offline-bar">
+          <p className="mx-auto flex max-w-7xl items-center justify-center px-3 py-2 text-center text-xs font-medium text-slate-100 sm:px-6 dark:text-slate-900">
+            <WifiOff className="mr-1.5 h-3.5 w-3.5 shrink-0" />
+            <span>Mode hors ligne actif : tes cours, fiches, flashcards, examens blancs et notes restent 100 % accessibles. La synchronisation reprendra automatiquement au retour du réseau.</span>
+          </p>
         </div>
       )}
 
@@ -450,9 +459,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       {!isFocusLocked && (
         <nav
           aria-label="Navigation rapide mobile"
-          className="no-print fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur lg:hidden dark:border-slate-800 dark:bg-slate-900/95"
+          data-testid="bottom-nav"
+          className="no-print fixed bottom-0 left-0 right-0 z-30 w-full max-w-full border-t border-slate-200 bg-white/95 backdrop-blur lg:hidden dark:border-slate-800 dark:bg-slate-900/95"
         >
-          <div className="grid grid-cols-5">
+          <div data-testid="bottom-nav-inner" className="mx-auto grid w-full max-w-7xl grid-cols-5 pb-[env(safe-area-inset-bottom,0px)]">
             {[
               { id: 'dashboard' as ScreenId, label: 'Accueil', icon: Home },
               { id: 'library' as ScreenId, label: 'Cours', icon: BookOpen },
@@ -547,6 +557,58 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 </div>
               ))}
             </div>
+
+            {/* Réglages rapides — mêmes actions que le bandeau, accessibles sur mobile */}
+            <div className="mt-6 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+              <p className="mb-2 px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                Réglages rapides
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setPermissionsOpen(true);
+                  }}
+                  className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                  data-testid="drawer-permissions"
+                >
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
+                  Autorisations
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    handleNav('sync');
+                  }}
+                  className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                  data-testid="drawer-sync"
+                >
+                  <RefreshCw className="h-4 w-4 shrink-0" />
+                  Synchronisation
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleSimulatedOffline}
+                  className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                  data-testid="drawer-offline"
+                >
+                  {isOnline ? <WifiOff className="h-4 w-4 shrink-0" /> : <Wifi className="h-4 w-4 shrink-0" />}
+                  {isOnline ? 'Tester hors ligne' : 'Reconnecter'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateAccessibility({ darkMode: !state.accessibility.darkMode })}
+                  className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                  data-testid="drawer-darkmode"
+                >
+                  {state.accessibility.darkMode ? <Sun className="h-4 w-4 shrink-0" /> : <Moon className="h-4 w-4 shrink-0" />}
+                  {state.accessibility.darkMode ? 'Mode clair' : 'Mode sombre'}
+                </button>
+              </div>
+            </div>
+
             <button
               type="button"
               onClick={() => {
@@ -581,7 +643,7 @@ const ToastOverlay: React.FC<{
   if (toasts.length === 0) return null;
   return (
     <div
-      className="no-print fixed bottom-20 right-4 z-50 flex max-w-sm flex-col gap-2 lg:bottom-5"
+      className="no-print fixed bottom-20 right-3 z-50 flex w-full max-w-[calc(100vw-1.5rem)] flex-col gap-2 sm:right-4 sm:max-w-sm lg:bottom-5"
       aria-live="polite"
     >
       {toasts.map((t) => {

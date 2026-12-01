@@ -15,7 +15,7 @@ export const PlanModal: React.FC = () => {
         role="dialog"
         aria-modal="true"
       >
-        <div className="w-full max-w-lg rounded-2xl border-2 border-amber-400 bg-white p-6 shadow-2xl dark:bg-slate-900">
+        <div className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl border-2 border-amber-400 bg-white p-6 shadow-2xl dark:bg-slate-900">
           <div className="flex items-start justify-between">
             <div>
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold text-amber-900">

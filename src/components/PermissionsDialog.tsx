@@ -121,7 +121,7 @@ export const PermissionsDialog: React.FC<{ open: boolean; onClose: () => void }>
       }}
     >
       <div
-        className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-900"
+        className="max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-900"
         role="dialog"
         aria-modal="true"
         aria-labelledby="permissions-title"
@@ -145,7 +145,7 @@ export const PermissionsDialog: React.FC<{ open: boolean; onClose: () => void }>
             type="button"
             onClick={close}
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-            aria-label="Fermer"
+            aria-label="Fermer les autorisations"
           >
             <X className="h-4 w-4" />
           </button>

@@ -139,7 +139,7 @@ export const InstallAppButton: React.FC<Props> = ({ variant = 'header', classNam
           }}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-900"
+            className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-900"
             role="dialog"
             aria-modal="true"
             aria-labelledby="install-title"
