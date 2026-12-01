@@ -1,5 +1,5 @@
-const CACHE_NAME = 'reussite-offline-secure-v49';
-const STATIC_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png'];
+const CACHE_NAME = 'reussite-offline-secure-v50';
+const STATIC_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apk/icon-192.png'];
 const MAX_CACHE_ENTRIES = 400;
 
 // Service Worker Security Firewall: allowed MIME prefixes for offline cache (Anti-Cache Poisoning)

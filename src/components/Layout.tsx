@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   BarChart3,
@@ -42,6 +42,12 @@ import { PlanModal } from './PlanModal';
 import { SyncBadge } from './SyncBadge';
 import { NotificationBell } from './NotificationCenter';
 import { InstallAppButton } from './InstallAppButton';
+import { PermissionsDialog } from './PermissionsDialog';
+import {
+  PERMISSIONS_DIALOG_EVENT,
+  hasAskedPermissions,
+  markPermissionsAsked,
+} from '../lib/permissions';
 
 interface NavGroup {
   label: string;
@@ -70,6 +76,25 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   } = useApp();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [permissionsOpen, setPermissionsOpen] = useState(false);
+  const [permissionsAutoShown, setPermissionsAutoShown] = useState(false);
+
+  // v50.0 — ouverture depuis le panneau APK ou le bouton « Autorisations ».
+  useEffect(() => {
+    const handler = () => setPermissionsOpen(true);
+    window.addEventListener(PERMISSIONS_DIALOG_EVENT, handler);
+    return () => window.removeEventListener(PERMISSIONS_DIALOG_EVENT, handler);
+  }, []);
+
+  // v50.0 — première proposition, une seule fois par appareil, après connexion.
+  useEffect(() => {
+    if (permissionsAutoShown || !activeProfile || hasAskedPermissions()) return;
+    const timer = window.setTimeout(() => {
+      setPermissionsAutoShown(true);
+      setPermissionsOpen(true);
+    }, 1800);
+    return () => window.clearTimeout(timer);
+  }, [activeProfile, permissionsAutoShown]);
 
   const isAuthOrWelcome =
     screen === 'welcome' ||
@@ -240,6 +265,17 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 <span className="hidden md:inline">
                   {isOnline ? 'Tester hors ligne' : 'Reconnecter'}
                 </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPermissionsOpen(true)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                aria-label="Autorisations de l’application"
+                title="Autorisations : notifications, micro, stockage hors ligne"
+                data-testid="permissions-shield-button"
+              >
+                <ShieldCheck className="h-4 w-4" />
               </button>
 
               <InstallAppButton />
@@ -527,6 +563,13 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
       <ToastOverlay toasts={toasts} onDismiss={dismissToast} />
       <PlanModal />
+      <PermissionsDialog
+        open={permissionsOpen}
+        onClose={() => {
+          markPermissionsAsked();
+          setPermissionsOpen(false);
+        }}
+      />
     </div>
   );
 };

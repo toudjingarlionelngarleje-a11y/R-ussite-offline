@@ -225,3 +225,7 @@ __marimo__/
 # Node / TypeScript / Vite
 node_modules/
 *.tsbuildinfo
+
+# v50.0 — APK Android distribué par l'application (build artifact versionné)
+!public/downloads/
+!public/downloads/*.apk

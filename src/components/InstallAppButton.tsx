@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Download, Share2, Smartphone, X } from 'lucide-react';
+import { CheckCircle2, Download, Share2, ShieldCheck, Smartphone, X } from 'lucide-react';
+import { ApkDownloadPanel } from './ApkDownloadPanel';
+import { openPermissionsDialog } from '../lib/permissions';
 import {
   BeforeInstallPromptEvent,
   detectInstallPlatform,
@@ -32,6 +34,7 @@ export const InstallAppButton: React.FC<Props> = ({ variant = 'header', classNam
   const [installed, setInstalled] = useState(false);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<'pwa' | 'apk'>('pwa');
 
   const platform = useMemo(() => detectInstallPlatform(), []);
   const steps = useMemo(() => getInstallSteps(platform), [platform]);
@@ -166,6 +169,38 @@ export const InstallAppButton: React.FC<Props> = ({ variant = 'header', classNam
               </button>
             </div>
 
+            <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800" role="tablist">
+              {(
+                [
+                  { id: 'pwa', label: '📱 Mobile (PWA)' },
+                  { id: 'apk', label: '🤖 APK Android' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === item.id}
+                  onClick={() => setTab(item.id)}
+                  className={`rounded-lg px-2 py-1.5 text-[11px] font-bold transition ${
+                    tab === item.id
+                      ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
+                      : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                  data-testid={`install-tab-${item.id}`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+
+            {tab === 'apk' ? (
+              <div className="mt-3">
+                <ApkDownloadPanel />
+              </div>
+            ) : (
+              <>
+
             <p className="mt-3 rounded-xl bg-blue-50 px-3 py-2 text-xs font-semibold leading-relaxed text-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
               L’application s’installe sur ton téléphone comme une application normale : icône sur l’écran
               d’accueil, ouverture en plein écran et fonctionnement <strong>hors ligne</strong> après un premier
@@ -193,6 +228,20 @@ export const InstallAppButton: React.FC<Props> = ({ variant = 'header', classNam
               </p>
             )}
 
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                openPermissionsDialog();
+              }}
+              className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-700 underline-offset-2 hover:underline dark:text-blue-300"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" /> Voir les autorisations demandées
+            </button>
+              </>
+            )}
+
+            {tab === 'pwa' && (
             <div className="mt-4 flex flex-wrap gap-2">
               <button
                 type="button"
@@ -218,6 +267,7 @@ export const InstallAppButton: React.FC<Props> = ({ variant = 'header', classNam
                 </span>
               )}
             </div>
+            )}
 
             <p className="mt-3 text-[10px] leading-relaxed text-slate-400 dark:text-slate-500">
               Astuce : une fois installée, l’application garde tes cours, fiches et annales sur l’appareil. Tu peux
