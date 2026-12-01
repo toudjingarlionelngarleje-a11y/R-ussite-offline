@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Bell,
+  BellRing,
   CheckCircle2,
   Cloud,
   Crown,
@@ -40,8 +41,11 @@ import {
   updateUserRoleOrPlanInCloud,
 } from '../lib/supabaseSync';
 import { AccountRole, Difficulty, OwnerGlobalSettings, Question } from '../types';
+import { NotificationList } from '../components/NotificationCenter';
+import { formatFcfaShort } from '../lib/notifications';
 
-type OwnerTab = 'governance' | 'users' | 'payments' | 'cloud-publish' | 'moderation' | 'security';
+type OwnerTab = 'governance' | 'users' | 'payments' | 'notifications' | 'cloud-publish' | 'moderation' | 'security';
+type OwnerNotificationFilter = 'all' | 'signups' | 'payments';
 
 export const OwnerHubScreen: React.FC = () => {
   const {
@@ -55,6 +59,10 @@ export const OwnerHubScreen: React.FC = () => {
     allFlashcards,
     updateOwnerSettings,
     paymentOrders,
+    ownerNotifications,
+    ownerUnreadNotificationCount,
+    markAllNotificationsRead,
+    clearNotifications,
     reviewPaymentOrder,
     refreshPaymentOrders,
     downloadFullOfflineCatalog,
@@ -71,6 +79,7 @@ export const OwnerHubScreen: React.FC = () => {
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<OwnerTab>('governance');
+  const [notificationFilter, setNotificationFilter] = useState<OwnerNotificationFilter>('all');
   const [cloudData, setCloudData] = useState<OwnerCloudSnapshot | null>(null);
   const [loadingCloud, setLoadingCloud] = useState(false);
   const [mfaConfirmCode, setMfaConfirmCode] = useState('');
@@ -368,6 +377,11 @@ export const OwnerHubScreen: React.FC = () => {
             { id: 'governance', label: 'Gouvernance & Annonces', icon: Globe },
             { id: 'users', label: 'Comptes & Rôles Cloud', icon: Users },
             { id: 'payments', label: 'Paiements Mobile Money', icon: Wallet },
+            {
+              id: 'notifications',
+              label: `Alertes${ownerUnreadNotificationCount > 0 ? ` (${ownerUnreadNotificationCount})` : ''}`,
+              icon: BellRing,
+            },
             { id: 'cloud-publish', label: 'Publication Express Cloud', icon: Cloud },
             { id: 'moderation', label: 'Modération Globale', icon: Wrench },
             { id: 'security', label: 'Supervision Sécurité SIEM', icon: Shield },
@@ -1084,6 +1098,129 @@ export const OwnerHubScreen: React.FC = () => {
       )}
 
       {/* TAB 5: CLOUD SIEM SECURITY TELEMETRY & 2FA MANAGEMENT */}
+
+      {/* TAB: NOTIFICATIONS PROPRIÉTAIRE (inscriptions + paiements Premium) */}
+      {activeTab === 'notifications' && (
+        <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {[
+              {
+                label: 'Inscriptions',
+                value: ownerNotifications.filter((n) => n.kind === 'owner-signup').length,
+                tone: 'text-sky-700 dark:text-sky-300',
+              },
+              {
+                label: 'Paiements Premium',
+                value: ownerNotifications.filter((n) => n.kind.startsWith('owner-payment')).length,
+                tone: 'text-amber-700 dark:text-amber-300',
+              },
+              {
+                label: 'Non lues',
+                value: ownerUnreadNotificationCount,
+                tone: 'text-rose-700 dark:text-rose-300',
+              },
+            ].map((card) => (
+              <div
+                key={card.label}
+                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+              >
+                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  {card.label}
+                </p>
+                <p className={`mt-1 text-2xl font-extrabold ${card.tone}`}>{card.value}</p>
+              </div>
+            ))}
+          </div>
+
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
+                <BellRing className="h-5 w-5 text-amber-600" /> Alertes propriétaire
+              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+                  {(
+                    [
+                      { id: 'all', label: 'Tout' },
+                      { id: 'signups', label: 'Inscriptions' },
+                      { id: 'payments', label: 'Paiements' },
+                    ] as const
+                  ).map((filter) => (
+                    <button
+                      key={filter.id}
+                      type="button"
+                      onClick={() => setNotificationFilter(filter.id)}
+                      className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                        notificationFilter === filter.id
+                          ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
+                          : 'text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {filter.label}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => markAllNotificationsRead('owner')}
+                  className="rounded-xl bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white dark:bg-amber-400 dark:text-slate-950"
+                >
+                  Tout marquer lu
+                </button>
+                <button
+                  type="button"
+                  onClick={() => clearNotifications('owner')}
+                  className="rounded-xl border border-slate-300 px-3 py-1.5 text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                >
+                  Effacer
+                </button>
+              </div>
+            </div>
+
+            <p className="mb-3 rounded-xl bg-slate-50 px-3 py-2 text-[11px] text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+              Chaque nouvelle inscription (hors compte propriétaire) et chaque paiement Premium (demande, validation,
+              refus) génère automatiquement une alerte, avec le montant en FCFA et la référence Mobile Money.
+            </p>
+
+            <div className="max-h-[26rem] overflow-y-auto pr-1">
+              <NotificationList
+                audience="owner"
+                kinds={
+                  notificationFilter === 'signups'
+                    ? ['owner-signup']
+                    : notificationFilter === 'payments'
+                      ? ['owner-payment-request', 'owner-payment-paid', 'owner-payment-refused']
+                      : undefined
+                }
+                emptyText="Aucune alerte : les prochaines inscriptions et paiements Premium s’afficheront ici."
+              />
+            </div>
+
+            {ownerNotifications.length > 0 && (
+              <div className="mt-4 border-t border-slate-200 pt-3 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                Dernière alerte : {new Date(ownerNotifications[0].createdAt).toLocaleString('fr-FR')} ·{' '}
+                {formatFcfaShort(
+                  ownerNotifications
+                    .filter((n) => n.kind === 'owner-payment-paid')
+                    .reduce((sum, n) => sum + (n.amountFcfa ?? 0), 0),
+                )}{' '}
+                encaissés (paiements validés)
+              </div>
+            )}
+
+            {ownerNotifications.length > 0 &&
+              notificationFilter !== 'all' &&
+              ownerNotifications.filter((n) =>
+                notificationFilter === 'signups' ? n.kind === 'owner-signup' : n.kind.startsWith('owner-payment'),
+              ).length === 0 && (
+                <p className="mt-3 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                  Aucune alerte dans ce filtre pour le moment.
+                </p>
+              )}
+          </section>
+        </div>
+      )}
+
       {activeTab === 'security' && (
         <div className="space-y-4">
           {/* Owner 2FA Vault Card */}

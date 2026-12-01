@@ -798,6 +798,41 @@ export interface SecurityState {
   adminBlockedIdentities: string[];
 }
 
+/** v48.0 — notifications (séries de travail de l’élève + alertes du propriétaire). */
+export type NotificationAudience = 'user' | 'owner';
+
+export type NotificationKind =
+  | 'streak-start'
+  | 'streak-risk'
+  | 'streak-win'
+  | 'owner-signup'
+  | 'owner-payment-request'
+  | 'owner-payment-paid'
+  | 'owner-payment-refused'
+  | 'system';
+
+export interface NotificationAction {
+  /** Écran de l’application ouvert au clic. */
+  screen: string;
+  label: string;
+}
+
+export interface AppNotification {
+  id: string;
+  kind: NotificationKind;
+  audience: NotificationAudience;
+  /** Profil destinataire (audience « user ») ; `null` pour le propriétaire. */
+  profileId: string | null;
+  emoji: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  readAt?: string | null;
+  action?: NotificationAction;
+  /** Montant concerné (FCFA) pour les alertes de paiement propriétaire. */
+  amountFcfa?: number;
+}
+
 export interface AppState {
   profiles: UserProfile[];
   activeProfileId: string | null;
@@ -838,4 +873,6 @@ export interface AppState {
   ownerSettings?: OwnerGlobalSettings;
   /** v43.0 — demandes de paiement Mobile Money (créées par les élèves, validées par le propriétaire). */
   paymentOrders?: PaymentOrder[];
+  /** v48.0 — centre de notifications : rappels de série et alertes propriétaire. */
+  notifications?: AppNotification[];
 }

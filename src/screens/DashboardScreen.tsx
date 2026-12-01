@@ -21,6 +21,7 @@ import {
 import { CHAPTERS, EXAMS, SUBJECTS, useApp } from '../context/AppContext';
 import { buildAdaptiveRecommendations } from '../lib/adaptiveEngine';
 import { daysUntil, formatIsoDate } from '../lib/planner';
+import { computeStreak, hasStudiedToday, nextMilestone, STREAK_MILESTONES } from '../lib/notifications';
 import { isCardDue } from '../lib/sm2';
 import { FLASHCARDS, REVISION_EXPRESS_PATHS, REVISION_PATHS } from '../data';
 
@@ -36,6 +37,8 @@ export const DashboardScreen: React.FC = () => {
     startPractice,
     resumeInProgressSession,
     getMistakeQuestionIds,
+    notificationPermission,
+    requestNotificationPermission,
   } = useApp();
 
   const exam = EXAMS.find((e) => e.id === activeProfile?.examId) ?? EXAMS[0];
@@ -43,6 +46,17 @@ export const DashboardScreen: React.FC = () => {
   const mistakeIds = getMistakeQuestionIds();
   const todayIso = formatIsoDate(new Date());
   const dailyDone = state.dailyChallengeCompletedDate === todayIso;
+  // v48.0 — série de travail (streak) affichée comme chez Duolingo.
+  const streakDays = useMemo(() => computeStreak(state.sessions), [state.sessions]);
+  const workedToday = useMemo(() => hasStudiedToday(state.sessions), [state.sessions]);
+  const target = nextMilestone(streakDays);
+  const remaining = Math.max(0, target - streakDays);
+  const isMilestone = (STREAK_MILESTONES as readonly number[]).includes(streakDays);
+  const streakTone = workedToday
+    ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-900 dark:bg-emerald-950/30'
+    : streakDays > 0
+      ? 'border-orange-200 bg-orange-50/70 dark:border-orange-900 dark:bg-orange-950/30'
+      : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900';
 
   const adaptiveRecs = useMemo(
     () => buildAdaptiveRecommendations(state, allQuestions, activeProfile, mistakeIds.length),
@@ -160,6 +174,77 @@ export const DashboardScreen: React.FC = () => {
             </button>
           </div>
         )}
+      </section>
+
+
+      {/* v48.0 — Carte « Ma série » (rappels façon Duolingo) */}
+      <section className={`hc-card rounded-2xl border p-5 shadow-sm ${streakTone}`}>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-500/15 text-orange-600 dark:text-orange-300">
+              <Flame className="h-6 w-6" />
+            </div>
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Ma série de travail
+              </p>
+              <p className="text-xl font-extrabold text-slate-900 dark:text-white">
+                {streakDays === 0
+                  ? 'Lance ta série aujourd’hui'
+                  : `${streakDays} jour${streakDays > 1 ? 's' : ''} d’affilée${isMilestone ? ' 🏆' : ''}`}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                {streakDays === 0
+                  ? 'Une session de 10 minutes suffit pour démarrer la série et débloquer le premier palier (3 jours).'
+                  : workedToday
+                    ? `Série sécurisée pour aujourd’hui. Encore ${remaining} jour${remaining > 1 ? 's' : ''} pour atteindre le palier de ${target} jours.`
+                    : `Ta série est en danger : une seule session aujourd’hui la protège. Encore ${remaining} jour${remaining > 1 ? 's' : ''} avant le palier de ${target} jours.`}
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                {STREAK_MILESTONES.map((milestone) => (
+                  <span
+                    key={milestone}
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      streakDays >= milestone
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                    }`}
+                  >
+                    {milestone} j
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('training')}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-700 px-4 py-2 text-xs font-extrabold text-white hover:bg-blue-800"
+            >
+              <Play className="h-3.5 w-3.5" /> Session de 10 min
+            </button>
+            {notificationPermission === 'default' && (
+              <button
+                type="button"
+                onClick={() => void requestNotificationPermission()}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-blue-300 px-4 py-2 text-[11px] font-bold text-blue-800 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-200 dark:hover:bg-blue-950/40"
+              >
+                Activer les rappels
+              </button>
+            )}
+            {notificationPermission === 'granted' && (
+              <span className="text-center text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                Rappels activés
+              </span>
+            )}
+            {notificationPermission === 'denied' && (
+              <span className="text-center text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                Rappels bloqués par le navigateur
+              </span>
+            )}
+          </div>
+        </div>
       </section>
 
       {/* Pedagogical Recommendation Card (Section 11 example) */}

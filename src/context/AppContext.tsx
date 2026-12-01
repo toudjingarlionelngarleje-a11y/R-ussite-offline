@@ -120,6 +120,7 @@ import {
 } from '../lib/twoFactor';
 import {
   AccessibilitySettings,
+  AppNotification,
   AppState,
   DiagnosticResult,
   DownloadedItem,
@@ -150,6 +151,17 @@ import {
   UserCategory,
   UserProfile,
 } from '../types';
+import {
+  buildOwnerPaymentNotifications,
+  buildOwnerSignupNotifications,
+  buildStreakNotifications,
+  clearFor as clearNotificationsFor,
+  markAllRead as markAllReadFor,
+  markRead as markReadIn,
+  mergeNotifications,
+  unreadCount as countUnread,
+  visibleNotifications as filterVisible,
+} from '../lib/notifications';
 
 export interface PracticeLaunchConfig {
   mode: TrainingMode;
@@ -479,6 +491,7 @@ function createCleanBaseState(): AppState {
     security: createInitialSecurityState(),
     ownerSettings: DEFAULT_OWNER_SETTINGS,
     paymentOrders: [],
+    notifications: [],
   };
 }
 
@@ -780,6 +793,16 @@ interface AppContextValue {
   notify: (text: string, tone?: ToastMessage['tone']) => void;
   dismissToast: (id: string) => void;
   triggerLocalReminder: () => void;
+  /** v48.0 — notifications : rappels de série (élève) et alertes propriétaire. */
+  myNotifications: AppNotification[];
+  ownerNotifications: AppNotification[];
+  myUnreadNotificationCount: number;
+  ownerUnreadNotificationCount: number;
+  notificationPermission: NotificationPermission | 'unsupported';
+  requestNotificationPermission: () => Promise<void>;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: (audience?: 'user' | 'owner') => void;
+  clearNotifications: (audience?: 'user' | 'owner') => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -4213,6 +4236,158 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     notify(`Rappel local : ${body}`, 'info');
   }, [state.studyPlan, notify]);
 
+  /* ------------------------------------------------------------------ *
+   * v48.0 — Centre de notifications (séries de travail + propriétaire)
+   * ------------------------------------------------------------------ */
+  const notifications = state.notifications ?? [];
+  const myNotifications = useMemo(
+    () => filterVisible(notifications, 'user', state.activeProfileId),
+    [notifications, state.activeProfileId]
+  );
+  const ownerNotifications = useMemo(
+    () => (isOwner ? filterVisible(notifications, 'owner', null) : []),
+    [notifications, isOwner]
+  );
+  const myUnreadNotificationCount = countUnread(myNotifications);
+  const ownerUnreadNotificationCount = countUnread(ownerNotifications);
+
+  const [notificationPermission, setNotificationPermission] = useState<
+    NotificationPermission | 'unsupported'
+  >(() =>
+    typeof Notification === 'undefined' ? 'unsupported' : Notification.permission
+  );
+
+  const requestNotificationPermission = useCallback(async () => {
+    if (typeof Notification === 'undefined') {
+      setNotificationPermission('unsupported');
+      notify('Ton navigateur ne prend pas en charge les notifications.', 'warning');
+      return;
+    }
+    try {
+      const permission = await Notification.requestPermission();
+      setNotificationPermission(permission);
+      if (permission === 'granted') {
+        notify('Notifications activées : tu recevras les rappels de série et les alertes.', 'success');
+        try {
+          new Notification('Réussite Offline — Notifications activées', {
+            body: 'Tu recevras un rappel pour garder ta série de travail, et le propriétaire les alertes d’inscription et de paiement.',
+            icon: '/icon.svg',
+            tag: 'reussite-offline-welcome',
+          });
+        } catch {
+          /* certains navigateurs refusent la notification immédiate */
+        }
+      } else if (permission === 'denied') {
+        notify('Notifications bloquées : réactive-les dans les réglages du navigateur.', 'warning');
+      }
+    } catch {
+      notify('Impossible de demander la permission de notification.', 'error');
+    }
+  }, [notify]);
+
+  const markNotificationRead = useCallback((id: string) => {
+    setState((prev) => ({ ...prev, notifications: markReadIn(prev.notifications ?? [], id) }));
+  }, []);
+
+  const markAllNotificationsRead = useCallback(
+    (audience: 'user' | 'owner' = 'user') => {
+      setState((prev) => ({
+        ...prev,
+        notifications: markAllReadFor(
+          prev.notifications ?? [],
+          audience,
+          audience === 'owner' ? null : prev.activeProfileId
+        ),
+      }));
+    },
+    []
+  );
+
+  const clearNotifications = useCallback((audience: 'user' | 'owner' = 'user') => {
+    setState((prev) => ({
+      ...prev,
+      notifications: clearNotificationsFor(
+        prev.notifications ?? [],
+        audience,
+        audience === 'owner' ? null : prev.activeProfileId
+      ),
+    }));
+  }, []);
+
+  // Rappels de série : recalculés à chaque session, chaque changement de profil
+  // et toutes les 60 secondes (pour que « aujourd’hui » reste exact).
+  useEffect(() => {
+    if (!hydrated || !state.activeProfileId) return;
+    const profileId = state.activeProfileId;
+    let cancelled = false;
+
+    const run = () => {
+      if (cancelled) return;
+      const incoming = buildStreakNotifications({
+        profileId,
+        sessions: state.sessions,
+        now: new Date(),
+      });
+      setState((prev) => {
+        const before = prev.notifications ?? [];
+        const known = new Set(before.map((n) => n.id));
+        if (incoming.every((n) => known.has(n.id))) return prev;
+        return { ...prev, notifications: mergeNotifications(before, incoming) };
+      });
+    };
+
+    run();
+    const timer = window.setInterval(run, 60000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [hydrated, state.activeProfileId, state.sessions.length, state.streakDays]);
+
+  // Alertes propriétaire : dérivées des inscriptions et des paiements réels.
+  useEffect(() => {
+    if (!hydrated) return;
+    const incoming = [
+      ...buildOwnerSignupNotifications(state.profiles),
+      ...buildOwnerPaymentNotifications(state.paymentOrders ?? []),
+    ];
+    let fresh: AppNotification[] = [];
+    setState((prev) => {
+      const before = prev.notifications ?? [];
+      const known = new Set(before.map((n) => n.id));
+      fresh = incoming.filter((n) => !known.has(n.id));
+      if (fresh.length === 0) return prev;
+      return { ...prev, notifications: mergeNotifications(before, incoming) };
+    });
+    if (isOwner && fresh.length > 0) {
+      const latest = fresh[0];
+      notify(`${latest.emoji} ${latest.title}`, 'info');
+    }
+  }, [hydrated, isOwner, state.profiles, state.paymentOrders, notify]);
+
+  // Notification système (navigateur) pour la dernière alerte non lue.
+  const pushedNotificationIds = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!hydrated || typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+      return;
+    }
+    const candidates = [...myNotifications, ...ownerNotifications].filter(
+      (n) => !n.readAt && !pushedNotificationIds.current.has(n.id)
+    );
+    const latest = candidates[0];
+    if (!latest) return;
+    pushedNotificationIds.current.add(latest.id);
+    try {
+      new Notification(`${latest.emoji} ${latest.title}`, {
+        body: latest.body,
+        tag: latest.id,
+        icon: '/icon.svg',
+      });
+    } catch {
+      /* notification silencieusement ignorée si le navigateur refuse */
+    }
+  }, [hydrated, myNotifications, ownerNotifications]);
+
   const value: AppContextValue = {
     state,
     hydrated,
@@ -4330,6 +4505,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     notify,
     dismissToast,
     triggerLocalReminder,
+    myNotifications,
+    ownerNotifications,
+    myUnreadNotificationCount,
+    ownerUnreadNotificationCount,
+    notificationPermission,
+    requestNotificationPermission,
+    markNotificationRead,
+    markAllNotificationsRead,
+    clearNotifications,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
