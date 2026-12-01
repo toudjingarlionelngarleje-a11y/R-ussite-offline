@@ -41,6 +41,7 @@ import { ScreenId } from '../types';
 import { PlanModal } from './PlanModal';
 import { SyncBadge } from './SyncBadge';
 import { NotificationBell } from './NotificationCenter';
+import { InstallAppButton } from './InstallAppButton';
 
 interface NavGroup {
   label: string;
@@ -240,6 +241,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   {isOnline ? 'Tester hors ligne' : 'Reconnecter'}
                 </span>
               </button>
+
+              <InstallAppButton />
 
               <NotificationBell />
 

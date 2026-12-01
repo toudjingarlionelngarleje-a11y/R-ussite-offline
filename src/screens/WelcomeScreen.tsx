@@ -13,6 +13,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { CHAPTERS, COURSES, EXAMS, SUBJECTS, useApp } from '../context/AppContext';
+import { InstallAppButton } from '../components/InstallAppButton';
 
 export const WelcomeScreen: React.FC = () => {
   const { state, navigate, switchProfile, setShowPlanModal } = useApp();
@@ -35,6 +36,7 @@ export const WelcomeScreen: React.FC = () => {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <InstallAppButton variant="compact" className="hidden sm:inline-flex" />
           <button
             type="button"
             onClick={() => setShowPlanModal(true)}
@@ -86,6 +88,22 @@ export const WelcomeScreen: React.FC = () => {
                 <LogIn className="h-4 w-4 text-blue-700 dark:text-blue-400" />
                 J’ai déjà un compte — Se connecter
               </button>
+            </div>
+
+            {/* v49.0 — Téléchargement de l’application sur mobile */}
+            <div className="mt-5 rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 via-white to-emerald-50 p-4 shadow-sm dark:border-blue-900 dark:from-blue-950/40 dark:via-slate-900 dark:to-emerald-950/30">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-sm font-extrabold text-slate-900 dark:text-white">
+                    Télécharge l’application sur ton téléphone
+                  </p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                    Une icône sur l’écran d’accueil, pas de lien à retenir, et tes cours restent accessibles{' '}
+                    <strong>sans Internet</strong> après le premier chargement.
+                  </p>
+                </div>
+                <InstallAppButton variant="hero" className="shrink-0 justify-center" />
+              </div>
             </div>
 
             {/* Existing local profiles for shared family devices */}
