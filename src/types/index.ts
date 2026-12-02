@@ -214,6 +214,12 @@ export interface UserProfile {
   premiumSince?: string;
   createdAt: string;
   onboardingCompleted: boolean;
+  /**
+   * v54.0 — Compte créé **sans Internet** sur l’appareil (prénom + catégorie,
+   * sans e-mail ni mot de passe). Il n’est jamais envoyé au Cloud et permet
+   * d’utiliser l’application installée immédiatement hors connexion.
+   */
+  offlineOnly?: boolean;
 }
 
 export interface ExamTrack {

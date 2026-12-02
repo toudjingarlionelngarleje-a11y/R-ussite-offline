@@ -34,21 +34,26 @@ import android.widget.TextView;
 import java.util.Calendar;
 
 /**
- * v50.0 — Coque Android officielle de Réussite Offline.
+ * v54.0 — Coque Android officielle de Réussite Offline, **autonome hors ligne**.
  *
- * L’application embarque le site hors ligne (PWA) dans une WebView plein écran,
- * avec les mêmes demandes d’autorisation que Duolingo : rappels de série
- * (notifications), micro pour l’oral, et stockage local persistant géré par la
- * WebView. Aucun traqueur, aucune publicité.
+ * L’APK embarque la totalité du site dans `assets/www` et le sert depuis un
+ * petit serveur HTTP local (`http://127.0.0.1:<port>`). L’application s’ouvre
+ * donc **sans aucune connexion Internet**, dès le premier lancement : cours,
+ * fiches, QCM, exercices et compte local hors ligne sont déjà dans le téléphone.
+ * Aucun traqueur, aucune publicité, aucune permission imposée.
  */
 public class MainActivity extends Activity {
 
-    private static final String START_URL = "https://reussite-offline.vercel.app/";
+    private static final String REMOTE_URL = "https://reussite-offline.vercel.app/";
     private static final String HOST = "reussite-offline.vercel.app";
+    private static final String LOCAL_HOST = "127.0.0.1";
+    private static final String LOCAL_ASSETS_ROOT = "www";
     private static final int REQ_NOTIFICATIONS = 1001;
     private static final int REQ_MICROPHONE = 1002;
 
     private FrameLayout root;
+    private LocalAssetServer assetServer;
+    private String localUrl;
     private WebView webView;
     private ProgressBar progress;
     private View offlineView;
@@ -79,13 +84,38 @@ public class MainActivity extends Activity {
         setContentView(root);
         startReminderSchedule();
 
-        if (!isOnline()) {
-            showOffline();
+        // v54.0 — ouverture immédiate sur la copie embarquée, sans réseau.
+        localUrl = startLocalServer();
+        if (localUrl != null) {
+            webView.loadUrl(localUrl);
+        } else if (isOnline()) {
+            webView.loadUrl(REMOTE_URL);
         } else {
-            webView.loadUrl(START_URL);
+            showOffline();
         }
 
         askNotificationPermission();
+    }
+
+    /** Démarre le serveur local d’assets et renvoie l’URL de l’application. */
+    private String startLocalServer() {
+        try {
+            assetServer = new LocalAssetServer(getApplicationContext(), LOCAL_ASSETS_ROOT);
+            int port = assetServer.start();
+            return "http://" + LOCAL_HOST + ":" + port + "/index.html?source=apk&v=54";
+        } catch (Exception e) {
+            assetServer = null;
+            return null;
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (assetServer != null) {
+            assetServer.stop();
+            assetServer = null;
+        }
+        super.onDestroy();
     }
 
     private void configureWebView(WebView view) {
@@ -101,17 +131,23 @@ public class MainActivity extends Activity {
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
+        settings.setJavaScriptCanOpenWindowsAutomatically(true);
+        settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString() + " ReussiteOffline/50.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " ReussiteOffline/54.0");
 
         view.setBackgroundColor(Color.WHITE);
         view.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                if (uri != null && HOST.equals(uri.getHost())) {
+                if (uri == null) return false;
+                String host = uri.getHost();
+                String scheme = uri.getScheme();
+                if (LOCAL_HOST.equals(host) || HOST.equals(host)) {
                     return false;
                 }
+                if ("file".equals(scheme)) return false;
                 openExternally(uri);
                 return true;
             }
@@ -124,10 +160,19 @@ public class MainActivity extends Activity {
 
             @Override
             public void onReceivedError(WebView v, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame()) {
-                    progress.setVisibility(View.GONE);
-                    showOffline();
+                if (!request.isForMainFrame()) return;
+                progress.setVisibility(View.GONE);
+                // La copie locale ne doit jamais échouer ; si elle manque, on tente
+                // le site (si Internet est disponible), sinon on explique la situation.
+                if (localUrl != null && isOnline() && !localUrl.equals(v.getUrl())) {
+                    v.loadUrl(REMOTE_URL);
+                    return;
                 }
+                if (localUrl != null && REMOTE_URL.equals(v.getUrl())) {
+                    v.loadUrl(localUrl);
+                    return;
+                }
+                showOffline();
             }
         });
 
@@ -188,10 +233,15 @@ public class MainActivity extends Activity {
         retry.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (isOnline()) {
-                    offlineView.setVisibility(View.GONE);
-                    progress.setVisibility(View.VISIBLE);
-                    webView.loadUrl(START_URL);
+                offlineView.setVisibility(View.GONE);
+                webView.setVisibility(View.VISIBLE);
+                progress.setVisibility(View.VISIBLE);
+                if (localUrl != null) {
+                    webView.loadUrl(localUrl);
+                } else if (isOnline()) {
+                    webView.loadUrl(REMOTE_URL);
+                } else {
+                    showOffline();
                 }
             }
         });
@@ -274,7 +324,7 @@ public class MainActivity extends Activity {
             int flags = Build.VERSION.SDK_INT >= 23
                     ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
                     : PendingIntent.FLAG_UPDATE_CURRENT;
-            PendingIntent pending = PendingIntent.getBroadcast(this, 50, intent, flags);
+            PendingIntent pending = PendingIntent.getBroadcast(this, 54, intent, flags);
             Calendar calendar = Calendar.getInstance();
             calendar.set(Calendar.HOUR_OF_DAY, 19);
             calendar.set(Calendar.MINUTE, 0);
@@ -301,10 +351,17 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (offlineView != null && offlineView.getVisibility() == View.VISIBLE && isOnline()) {
-            offlineView.setVisibility(View.GONE);
-            webView.setVisibility(View.VISIBLE);
-            webView.loadUrl(START_URL);
+        if (offlineView != null && offlineView.getVisibility() == View.VISIBLE) {
+            // Réessai silencieux de la copie locale, sans exiger Internet.
+            if (localUrl != null) {
+                offlineView.setVisibility(View.GONE);
+                webView.setVisibility(View.VISIBLE);
+                webView.loadUrl(localUrl);
+            } else if (isOnline()) {
+                offlineView.setVisibility(View.GONE);
+                webView.setVisibility(View.VISIBLE);
+                webView.loadUrl(REMOTE_URL);
+            }
         }
     }
 }

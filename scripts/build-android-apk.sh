@@ -18,8 +18,8 @@ for f in "$AAPT2" "$D8" "$SIGNER" "$ANDROID_JAR"; do
   [ -f "$f" ] || { echo "outil manquant : $f (lancez scripts/setup-android-tools.sh)"; exit 1; }
 done
 
-VERSION_CODE=50
-VERSION_NAME="50.0"
+VERSION_CODE=54
+VERSION_NAME="54.0"
 APK_NAME="reussite-offline-${VERSION_CODE}.apk"
 RES="$ROOT/android/app/src/main/res"
 MANIFEST="$ROOT/android/app/src/main/AndroidManifest.xml"
@@ -28,6 +28,13 @@ KS="$ROOT/android/keystore/reussite-offline.jks"
 KS_PASS="reussite-offline-2026"
 
 rm -rf "$OUT"; mkdir -p "$OUT"/{res,gen,classes,dex}
+
+echo "→ 0/6 construction de la copie web embarquée (hors ligne)"
+rm -rf "$ROOT/dist-mobile"
+( cd "$ROOT" && npx vite build --base=./ --outDir=dist-mobile --emptyOutDir >/dev/null )
+[ -f "$ROOT/dist-mobile/index.html" ] || { echo "dist-mobile/index.html manquant"; exit 1; }
+# L’APK n’embarque ni lui-même ni le Service Worker (inutile en local).
+rm -rf "$ROOT/dist-mobile/downloads" "$ROOT/dist-mobile/sw.js"
 
 echo "→ 1/6 compilation des ressources"
 "$AAPT2" compile --dir "$RES" -o "$OUT/res/resources.zip"
@@ -47,7 +54,7 @@ echo "→ 4/6 conversion en DEX"
   --lib "$ANDROID_JAR" --output "$OUT/dex" $(find "$OUT/classes" -name "*.class")
 
 echo "→ 5/6 assemblage et alignement"
-python3 "$ROOT/scripts/assemble-apk.py" "$OUT/base.apk" "$OUT/dex/classes.dex" "$OUT/aligned.apk"
+python3 "$ROOT/scripts/assemble-apk.py" "$OUT/base.apk" "$OUT/dex/classes.dex" "$ROOT/dist-mobile" "$OUT/aligned.apk"
 python3 "$ROOT/scripts/zipalign.py" "$OUT/aligned.apk" "$OUT/final-unsigned.apk"
 
 echo "→ 6/6 signature (v2 + v3)"

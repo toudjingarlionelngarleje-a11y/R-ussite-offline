@@ -299,7 +299,11 @@ export async function syncStateWithSupabase(
 ): Promise<CloudSyncResult> {
   const sb = getSupabaseClient();
   const blockedCloudThreats: SecurityEvent[] = [];
-  if (!sb || !activeProfile) {
+  // v54.0 — un compte local hors ligne n’a pas d’identité Cloud : rien à envoyer.
+  const offlineOnlyProfile =
+    Boolean(activeProfile?.offlineOnly) ||
+    Boolean(activeProfile?.email?.toLowerCase().endsWith('@hors-ligne.reussite.local'));
+  if (!sb || !activeProfile || offlineOnlyProfile) {
     return {
       ok: true,
       pushedCounts: { sessions: 0, notes: 0, flashcards: 0, teacherItems: 0, errorReports: 0 },

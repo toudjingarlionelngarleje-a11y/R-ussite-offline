@@ -1,5 +1,8 @@
-const CACHE_NAME = 'reussite-offline-secure-v53-1';
+const CACHE_NAME = 'reussite-offline-secure-v54-1';
 const STATIC_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apk/icon-192.png'];
+// v54.0 — liste des fichiers du build injectée par scripts/inject-sw-precache.mjs :
+// la PWA installée démarre hors ligne dès le premier lancement après mise à jour.
+const BUILD_ASSETS = [];
 const MAX_CACHE_ENTRIES = 400;
 
 // Service Worker Security Firewall: allowed MIME prefixes for offline cache (Anti-Cache Poisoning)
@@ -60,7 +63,13 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(STATIC_ASSETS))
+      .then((cache) =>
+        // Chaque fichier est mis en cache séparément : un asset manquant ne
+        // bloque jamais l’installation du Service Worker.
+        Promise.allSettled(
+          [...STATIC_ASSETS, ...BUILD_ASSETS].map((asset) => cache.add(asset))
+        )
+      )
       .catch(() => {})
   );
   self.skipWaiting();

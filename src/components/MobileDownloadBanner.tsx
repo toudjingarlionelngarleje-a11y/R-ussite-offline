@@ -84,7 +84,7 @@ export const MobileDownloadBanner: React.FC = () => {
         {isAndroid ? (
           <a
             href={APK_FILE}
-            download="reussite-offline-50.apk"
+            download="reussite-offline-54.apk"
             className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-700"
             data-testid="mobile-banner-apk-link"
           >

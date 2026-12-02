@@ -75,6 +75,12 @@ import {
 } from '../lib/supabaseSync';
 import { hasPremiumAccess } from '../lib/premiumAccess';
 import {
+  buildOfflineAccountEmail,
+  isLocalBundle,
+  isOfflineAccount,
+  OFFLINE_ACCOUNT_PASSWORD_MARKER,
+} from '../lib/offlineAccess';
+import {
   buildPaymentOrderId,
   extendPremiumUntil,
   getPremiumPlan,
@@ -674,6 +680,11 @@ interface AppContextValue {
     category: UserCategory;
   }) => Promise<{ ok: boolean; error?: string }>;
   loginAccount: (email: string, password: string) => Promise<LoginAccountResult>;
+  /** v54.0 — Entrée immédiate sans Internet : crée un compte local sur l’appareil. */
+  enterOfflineAccount: (input: {
+    name: string;
+    category: UserCategory;
+  }) => Promise<{ ok: boolean; error?: string }>;
   activateLegacyCloudAccount: (input: {
     email: string;
     newPassword: string;
@@ -1150,41 +1161,60 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     async (options?: { force?: boolean; silent?: boolean }) => {
       const force = options?.force ?? false;
       const silent = options?.silent ?? false;
-      let entries = persistCloudLedger(upsertProfilesIntoLedger(cloudLedgerRef.current, state.profiles));
+      // v54.0 — les comptes locaux hors ligne ne quittent jamais l’appareil.
+      const cloudProfiles = state.profiles.filter((profile) => !isOfflineAccount(profile));
+      let entries = persistCloudLedger(upsertProfilesIntoLedger(cloudLedgerRef.current, cloudProfiles));
 
-      if (state.profiles.length === 0) {
-        if (!silent) notify('Aucun compte à sauvegarder sur le Cloud pour le moment.', 'info');
-        return { ok: true, saved: 0, failed: 0, pending: 0 };
-      }
-      if (!isSupabaseConfigured) {
-        const pending = buildCloudAccountReport(entries, state.profiles).pending;
+      if (cloudProfiles.length === 0) {
         if (!silent) {
           notify(
-            `Cloud non configuré sur cette installation : ${state.profiles.length} compte(s) conservé(s) sur l’appareil et en attente d’envoi.`,
+            state.profiles.length > 0
+              ? 'Compte local hors ligne : aucune sauvegarde Cloud nécessaire, tes progrès restent sur cet appareil.'
+              : 'Aucun compte à sauvegarder sur le Cloud pour le moment.',
+            'info'
+          );
+        }
+        return { ok: true, saved: 0, failed: 0, pending: 0 };
+      }
+      if (isLocalBundle()) {
+        const pending = buildCloudAccountReport(entries, cloudProfiles).pending;
+        if (!silent) {
+          notify(
+            'Version installée hors ligne : le Cloud reste optionnel. Ouvre le site avec Internet pour synchroniser tes comptes.',
+            'info'
+          );
+        }
+        return { ok: false, saved: 0, failed: 0, pending };
+      }
+      if (!isSupabaseConfigured) {
+        const pending = buildCloudAccountReport(entries, cloudProfiles).pending;
+        if (!silent) {
+          notify(
+            `Cloud non configuré sur cette installation : ${cloudProfiles.length} compte(s) conservé(s) sur l’appareil et en attente d’envoi.`,
             'warning'
           );
         }
         return { ok: false, saved: 0, failed: 0, pending };
       }
       if (!isOnline) {
-        const pending = buildCloudAccountReport(entries, state.profiles).pending;
+        const pending = buildCloudAccountReport(entries, cloudProfiles).pending;
         if (!silent) {
           notify(
-            `Hors ligne : ${pending || state.profiles.length} compte(s) seront sauvegardés automatiquement dès le retour d’Internet.`,
+            `Hors ligne : ${pending || cloudProfiles.length} compte(s) seront sauvegardés automatiquement dès le retour d’Internet.`,
             'warning'
           );
         }
         return { ok: false, saved: 0, failed: 0, pending };
       }
       if (cloudSaveInFlightRef.current) {
-        const pending = buildCloudAccountReport(entries, state.profiles).pending;
+        const pending = buildCloudAccountReport(entries, cloudProfiles).pending;
         return { ok: false, saved: 0, failed: 0, pending };
       }
 
-      const due = selectAccountsToSave(entries, state.profiles, new Date().toISOString(), force);
+      const due = selectAccountsToSave(entries, cloudProfiles, new Date().toISOString(), force);
       if (due.length === 0) {
         if (!silent) {
-          notify(`Tous les comptes (${state.profiles.length}) sont déjà confirmés dans le Cloud.`, 'success');
+          notify(`Tous les comptes (${cloudProfiles.length}) sont déjà confirmés dans le Cloud.`, 'success');
         }
         return { ok: true, saved: 0, failed: 0, pending: 0 };
       }
@@ -1197,7 +1227,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       try {
         for (const account of due) {
-          const profile = state.profiles.find(
+          const profile = cloudProfiles.find(
             (p) => p.email.trim().toLowerCase() === account.email
           );
           if (!profile) continue;
@@ -1255,7 +1285,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setState((prev) => ({ ...prev, lastSyncAt: new Date().toISOString() }));
       }
 
-      const report = buildCloudAccountReport(entries, state.profiles);
+      const report = buildCloudAccountReport(entries, cloudProfiles);
       if (!silent) {
         if (failures.length === 0) {
           notify(
@@ -1835,7 +1865,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // (il reste « en attente » tant que le Cloud ne l’a pas relu et confirmé).
       persistCloudLedger(upsertProfilesIntoLedger(cloudLedgerRef.current, [...state.profiles, newProfile]));
 
-      if (isOnline && isSupabaseConfigured) {
+      if (isOnline && isSupabaseConfigured && !isLocalBundle()) {
         persistCloudLedger(markAccountAttempt(cloudLedgerRef.current, newProfile.email, new Date().toISOString()));
         const initialSnapshot = buildPortableCloudSnapshot(state);
         const cloudRes = await registerProfileToCloudWithRetry(newProfile, initialSnapshot, 3);
@@ -1904,6 +1934,67 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { ok: true };
     },
     [state, isOnline, guardInput, logSecurityEvent, enqueueSync, notify, persistCloudLedger]
+  );
+
+  /**
+   * v54.0 — Entrer dans l’application depuis un téléphone **sans Internet**.
+   *
+   * Crée un compte local (prénom + catégorie) enregistré dans IndexedDB, sans
+   * adresse e-mail, sans mot de passe et sans aucun appel réseau. Aucune
+   * requête Cloud n’est déclenchée : l’élève entre directement dans le
+   * parcours de configuration puis travaille hors ligne.
+   */
+  const enterOfflineAccount = useCallback(
+    async (input: { name: string; category: UserCategory }): Promise<{ ok: boolean; error?: string }> => {
+      const rawName = (input.name ?? '').trim();
+      const nameGuard = guardInput(
+        'Entrée hors ligne (Prénom)',
+        rawName.length > 0 ? rawName : 'Élève',
+        60,
+        ''
+      );
+      if (!nameGuard.allowed) {
+        return { ok: false, error: 'Entrée bloquée par le pare-feu anti-injection.' };
+      }
+
+      const id = `profile-local-${Date.now()}`;
+      const examDate = new Date();
+      examDate.setDate(examDate.getDate() + 60);
+
+      const offlineProfile: UserProfile = applyOwnerEntitlements({
+        id,
+        name: nameGuard.cleanText,
+        email: buildOfflineAccountEmail(id),
+        passwordHash: OFFLINE_ACCOUNT_PASSWORD_MARKER,
+        category: input.category,
+        country: 'Tchad',
+        studyLevel: 'Terminale (Baccalauréat)',
+        examId: 'bac-scientifique',
+        selectedSubjectIds: ['maths', 'physique', 'svt'],
+        examDate: formatIsoDate(examDate),
+        currentLevel: 'intermediaire',
+        dailyMinutes: 45,
+        restDays: [0],
+        targetScore: 70,
+        plan: 'gratuit',
+        createdAt: new Date().toISOString(),
+        onboardingCompleted: false,
+        offlineOnly: true,
+      });
+
+      setState((prev) => ({
+        ...prev,
+        profiles: [...prev.profiles, offlineProfile],
+        activeProfileId: offlineProfile.id,
+      }));
+      setScreen('onboarding-exam');
+      notify(
+        `Bienvenue ${offlineProfile.name} ! Compte local hors ligne créé : tu peux travailler sans Internet, tes progrès restent sur ce téléphone.`,
+        'success'
+      );
+      return { ok: true };
+    },
+    [guardInput, notify]
   );
 
   const loginAccount = useCallback(
@@ -1979,7 +2070,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // Always consult Supabase Cloud when online so cross-device accounts, legacy accounts,
       // Owner entitlements, 2FA, and full progress (sessions, notes, flashcards) stay unified.
       const cloudBundle =
-        isOnline && isSupabaseConfigured
+        isOnline && isSupabaseConfigured && !isLocalBundle()
           ? await fetchCloudAccountBundleByEmail(trimmedEmail)
           : null;
 
@@ -2103,7 +2194,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
 
       // Always ensure this authenticated account + its password hash + snapshot are synced to Cloud
-      if (isOnline && isSupabaseConfigured) {
+      if (isOnline && isSupabaseConfigured && !isLocalBundle()) {
         const snapshot = buildPortableCloudSnapshot({
           ...state,
           ...mergedCloudPatch,
@@ -4432,6 +4523,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveAllAccountsToCloud,
     registerAccount,
     loginAccount,
+    enterOfflineAccount,
     activateLegacyCloudAccount,
     connectAllAccountsToCloud,
     switchProfile,

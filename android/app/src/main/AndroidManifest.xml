@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.reussiteoffline.app"
-    android:versionCode="50"
-    android:versionName="50.0">
+    android:versionCode="54"
+    android:versionName="54.0">
 
-    <!-- Réseau : première ouverture et synchronisation Cloud Supabase -->
+    <!-- Réseau : uniquement pour la synchronisation Cloud optionnelle et les mises à jour.
+         L’application s’ouvre et fonctionne sans aucune connexion (assets embarqués). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
@@ -25,6 +26,7 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@style/AppTheme">
 
         <activity

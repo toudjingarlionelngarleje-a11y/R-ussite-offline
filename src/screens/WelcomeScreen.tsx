@@ -106,7 +106,7 @@ export const WelcomeScreen: React.FC = () => {
                   {isAndroid() && (
                     <a
                       href={APK_FILE}
-                      download="reussite-offline-50.apk"
+                      download="reussite-offline-54.apk"
                       type="application/vnd.android.package-archive"
                       className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
                       data-testid="welcome-apk-link"

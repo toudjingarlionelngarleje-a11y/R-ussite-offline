@@ -1,16 +1,35 @@
 # Application Android (APK) — Réussite Offline
 
-Coque Android officielle de l’application (WebView plein écran), avec **sa propre
-icône** et les **demandes d’autorisation** de l’application.
+Coque Android officielle de l’application (WebView plein écran) **autonome hors
+ligne** : l’APK embarque la totalité du site et l’ouvre sans aucune connexion
+Internet, dès le premier lancement.
 
 | Élément | Valeur |
 |---|---|
 | Nom du paquet | `com.reussiteoffline.app` |
-| Version | `50.0` (versionCode `50`) |
-| APK publié | `public/downloads/reussite-offline-50.apk` (231 203 octets) |
-| Empreinte SHA-256 | `2b81fed7c3ced143ce7183440d8ee76877982c1e6c2e9b0f196fb7b9610aeaaa` |
+| Version | `54.0` (versionCode `54`) |
+| APK publié | `public/downloads/reussite-offline-54.apk` (3 447 217 octets) |
+| Empreinte SHA-256 | `c2de63e691c4ae8f0031329696116f3b0c2749a20e01f2d235db31a3f1bb9cbb` |
 | Android minimal | 7.0 (API 24) · cible API 34 |
 | Signature | v2 + v3, clé locale `android/keystore/reussite-offline.jks` |
+| Contenu embarqué | **56 fichiers web** dans `assets/www` (HTML, JS, CSS, données des 110 240 chapitres, icônes, manifeste) |
+
+## Fonctionnement hors ligne (v54.0)
+
+1. Au démarrage, `MainActivity` lance un **petit serveur HTTP local** en boucle
+   locale (`LocalAssetServer`, `127.0.0.1`, port éphémère) qui sert les fichiers
+   de `assets/www`.
+2. La WebView charge `http://127.0.0.1:<port>/index.html` : origine sûre, donc
+   `localStorage`, `IndexedDB`, modules ES et persistance des progrès
+   fonctionnent exactement comme sur le site.
+3. **Aucun écran « Pas de connexion »** ne bloque l’entrée : si la copie locale
+   manquait, l’application tenterait le site (si Internet est disponible) puis
+   afficherait un écran de réinstallation.
+4. L’écran de connexion propose **« Entrer sans Internet »** : un **compte local**
+   (prénom + catégorie, ni e-mail ni mot de passe) est créé dans le stockage de
+   l’appareil et n’est **jamais envoyé au Cloud**.
+5. Le trafic en clair n’est autorisé que vers `127.0.0.1` / `localhost`
+   (`res/xml/network_security_config.xml`) ; tout le reste exige HTTPS.
 
 ## Icône
 
@@ -27,7 +46,7 @@ icône** et les **demandes d’autorisation** de l’application.
 |---|---|---|
 | `POST_NOTIFICATIONS` | à l’ouverture, avec une explication | rappels de série (une notification douce par jour) |
 | `RECORD_AUDIO` | seulement si l’exercice d’oral le demande | entraînement à la prononciation |
-| `INTERNET` / `ACCESS_NETWORK_STATE` | installation | premier chargement, synchronisation Cloud |
+| `INTERNET` / `ACCESS_NETWORK_STATE` | installation | **facultatif** : synchronisation Cloud et mises à jour ; l’application fonctionne sans |
 | `VIBRATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED` | installation | rappel quotidien et vibration des corrections |
 
 Aucune permission n’est imposée : un refus laisse l’application pleinement
@@ -38,9 +57,18 @@ utilisable, et l’écran web « Autorisations » rappelle l’état de chacune.
 ```bash
 pip install jdk4py                  # ou tout JRE/JDK 17+
 export JAVA="$HOME/.local/lib/python3.11/site-packages/jdk4py/java-runtime/bin/java"
-./scripts/setup-android-tools.sh    # aapt2, d8, apksigner, android.jar, ecj
-./scripts/build-android-apk.sh      # → public/downloads/reussite-offline-50.apk
+./scripts/setup-android-tools.sh    # aapt2, d8, apksigner, android.jar, ecj (déjà dans .cache/android-tools si présent)
+./scripts/build-android-apk.sh      # → public/downloads/reussite-offline-54.apk
 ```
+
+Le script construit d’abord la copie web embarquée :
+
+```bash
+npx vite build --base=./ --outDir=dist-mobile --emptyOutDir
+```
+
+puis l’assemble dans `assets/www` via `scripts/assemble-apk.py` (les fichiers
+`downloads/` et `sw.js` sont exclus : l’APK ne s’embarque pas lui-même).
 
 La clé `android/keystore/reussite-offline.jks` (mot de passe
 `reussite-offline-2026`, alias `reussite-offline`) est celle de distribution
@@ -50,9 +78,9 @@ l’application déjà installée.
 ## Installation sur le téléphone
 
 1. Télécharger l’APK depuis l’application (bouton **Télécharger l’APK**) ou depuis
-   `/downloads/reussite-offline-50.apk`.
+   `/downloads/reussite-offline-54.apk`.
 2. Ouvrir le fichier, accepter « Installer des applications inconnues » pour le
    navigateur ou le gestionnaire de fichiers.
 3. Lancer **Réussite Offline** : l’icône est sur l’écran d’accueil, l’application
-   s’ouvre en plein écran et demande, comme Duolingo, l’autorisation d’envoyer des
-   rappels de série.
+   s’ouvre **même sans réseau**, propose la permission de rappels puis l’entrée
+   **« sans Internet »** (compte local) ou la connexion classique.

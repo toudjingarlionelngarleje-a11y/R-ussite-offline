@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Réussite Offline</string>
-    <string name="offline_title">Pas de connexion</string>
-    <string name="offline_body">Connecte-toi une première fois à Internet pour télécharger tes cours. Ensuite, l’application fonctionne hors ligne.</string>
-    <string name="offline_retry">Réessayer</string>
+    <string name="offline_title">Ouverture impossible</string>
+    <string name="offline_body">La copie hors ligne embarquée n’a pas pu s’ouvrir. Réinstalle l’APK depuis le site, ou touche « Réessayer » : l’application fonctionne sans Internet.</string>
+    <string name="offline_retry">Réessayer sans Internet</string>
     <string name="notif_channel_name">Rappels de série</string>
     <string name="notif_channel_desc">Rappels quotidiens pour garder ta série de travail et tes alertes.</string>
     <string name="notif_title">Ta série t’attend 🔥</string>
