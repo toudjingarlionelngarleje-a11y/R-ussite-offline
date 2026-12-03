@@ -1,12 +1,45 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig({
-  plugins: [react()],
-  build: {
-    chunkSizeWarningLimit: 1800,
-    rollupOptions: {
-      output: {
+/**
+ * v57.0 — accélère la première ouverture :
+ *  • `fetchpriority="high"` sur le bundle principal (téléchargé en priorité) ;
+ *  • `preconnect` / `dns-prefetch` vers Supabase (une poignée de main TLS en moins) ;
+ *  • écrans découpés à la demande (React.lazy) pour un bundle initial plus léger.
+ */
+function bootPerformancePlugin(supabaseUrl?: string): Plugin {
+  return {
+    name: 'reussite-boot-performance',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        let next = html.replace(
+          /<script type="module"([^>]*)src="([^"]*index-[^"]+\.js)"/,
+          '<script type="module" fetchpriority="high"$1src="$2"'
+        );
+        if (supabaseUrl) {
+          try {
+            const { host } = new URL(supabaseUrl);
+            const hints = `<link rel="preconnect" href="https://${host}" crossorigin />\n    <link rel="dns-prefetch" href="https://${host}" />`;
+            next = next.replace('</head>', `  ${hints}\n  </head>`);
+          } catch {
+            /* URL Supabase invalide : aucun indice ajouté */
+          }
+        }
+        return next;
+      },
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  return {
+    plugins: [react(), bootPerformancePlugin(env.VITE_SUPABASE_URL)],
+    build: {
+      chunkSizeWarningLimit: 1800,
+      rollupOptions: {
+        output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
             if (id.includes('@supabase')) return 'vendor-supabase';
@@ -60,17 +93,18 @@ export default defineConfig({
           if (id.includes('/newSubjectsV36/')) return 'data-x36';
           if (id.includes('/revisionPaths/')) return 'data-paths';
         },
+        },
       },
     },
-  },
-  server: {
-    host: '0.0.0.0',
-    port: 5173,
-    allowedHosts: true,
-  },
-  preview: {
-    host: '0.0.0.0',
-    port: 4173,
-    allowedHosts: true,
-  },
+    server: {
+      host: '0.0.0.0',
+      port: 5173,
+      allowedHosts: true,
+    },
+    preview: {
+      host: '0.0.0.0',
+      port: 4173,
+      allowedHosts: true,
+    },
+  };
 });

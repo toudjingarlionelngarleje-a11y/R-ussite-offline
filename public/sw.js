@@ -1,7 +1,9 @@
-const CACHE_NAME = 'reussite-offline-secure-v56-1';
+const CACHE_NAME = 'reussite-offline-secure-v57-1';
 const STATIC_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apk/icon-192.png'];
-// v56.0 — liste des fichiers du build injectée par scripts/inject-sw-precache.mjs :
-// la PWA installée démarre hors ligne dès le premier lancement après mise à jour.
+// v57.0 — liste des fichiers du build injectée par scripts/inject-sw-precache.mjs.
+// L’installation ne précache que le squelette (HTML, CSS, JS principal, icônes) :
+// le catalogue (plusieurs Mo) est mis en cache en arrière-plan, par petits lots,
+// après la première ouverture — l’application s’affiche donc tout de suite.
 const BUILD_ASSETS = [];
 const MAX_CACHE_ENTRIES = 400;
 
@@ -59,20 +61,72 @@ async function trimCache(cacheName, maxItems) {
   }
 }
 
+function isCoreAsset(asset) {
+  return (
+    asset === '/' ||
+    asset === '/index.html' ||
+    asset === '/manifest.webmanifest' ||
+    asset.endsWith('.css') ||
+    /\/assets\/index-[^/]+\.js$/.test(asset) ||
+    asset.endsWith('/icon.svg') ||
+    asset.endsWith('/icon-192.png') ||
+    asset.endsWith('/icon-512.png')
+  );
+}
+
+const CORE_ASSETS = [...STATIC_ASSETS, ...BUILD_ASSETS.filter(isCoreAsset)];
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
       .then((cache) =>
-        // Chaque fichier est mis en cache séparément : un asset manquant ne
-        // bloque jamais l’installation du Service Worker.
-        Promise.allSettled(
-          [...STATIC_ASSETS, ...BUILD_ASSETS].map((asset) => cache.add(asset))
-        )
+        // v57.0 — seul le squelette est précaché à l’installation ; les
+        // données pédagogiques arrivent ensuite, sans retarder l’ouverture.
+        Promise.allSettled(CORE_ASSETS.map((asset) => cache.add(asset)))
       )
       .catch(() => {})
   );
   self.skipWaiting();
+});
+
+/* v57.0 — mise en cache du reste du build, en arrière-plan et par petits lots. */
+const DEFERRED_START_DELAY_MS = 5000;
+const DEFERRED_BATCH_SIZE = 4;
+
+async function precacheDeferred(baseDelayMs) {
+  try {
+    const connection = self.navigator && self.navigator.connection;
+    if (connection && connection.saveData) return;
+    if (baseDelayMs) await new Promise((resolve) => setTimeout(resolve, baseDelayMs));
+    const cache = await caches.open(CACHE_NAME);
+    const existing = new Set(
+      (await cache.keys()).map((request) => {
+        try {
+          return new URL(request.url).pathname;
+        } catch {
+          return '';
+        }
+      })
+    );
+    const missing = BUILD_ASSETS.filter((asset) => !existing.has(asset));
+    for (let index = 0; index < missing.length; index += DEFERRED_BATCH_SIZE) {
+      await Promise.allSettled(
+        missing.slice(index, index + DEFERRED_BATCH_SIZE).map((asset) => cache.add(asset))
+      );
+    }
+    await trimCache(CACHE_NAME, MAX_CACHE_ENTRIES);
+  } catch {
+    /* réseau coupé : la mise en cache reprendra à la prochaine ouverture */
+  }
+}
+
+self.addEventListener('message', (event) => {
+  const data = event.data;
+  if (data && data.type === 'PRECACHE_DEFERRED') {
+    if (typeof event.waitUntil === 'function') event.waitUntil(precacheDeferred(0));
+    else void precacheDeferred(0);
+  }
 });
 
 self.addEventListener('activate', (event) => {
@@ -82,6 +136,9 @@ self.addEventListener('activate', (event) => {
     )
   );
   self.clients.claim();
+  // Filet de sécurité : même sans message de la page, le catalogue se met en
+  // cache quelques secondes après l’activation, hors du chemin critique.
+  setTimeout(() => void precacheDeferred(0), DEFERRED_START_DELAY_MS);
 });
 
 self.addEventListener('fetch', (event) => {

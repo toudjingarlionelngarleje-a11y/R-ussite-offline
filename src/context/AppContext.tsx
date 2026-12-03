@@ -19,6 +19,7 @@ import {
   mapStudyLevelToClassId,
 } from '../data';
 import { COACH_KNOWLEDGE_STATS } from '../data/coachKnowledge';
+import { markAppReady, markSlowBoot } from '../lib/bootSplash';
 import { generateAdaptiveStudyPlan, formatIsoDate } from '../lib/planner';
 import { computeNextFlashcardReview } from '../lib/sm2';
 import {
@@ -925,10 +926,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
       }
       setHydrated(true);
+      // v57.0 — l’écran d’ouverture HTML disparaît dès que l’interface est prête.
+      markAppReady();
     });
     return () => {
       mounted = false;
     };
+  }, []);
+
+  // v57.0 — si la préparation dépasse 6 s, l’écran d’ouverture explique pourquoi.
+  useEffect(() => {
+    const timer = window.setTimeout(() => markSlowBoot(), 6000);
+    return () => window.clearTimeout(timer);
   }, []);
 
   // Persist to IndexedDB whenever state changes (debounced 250ms) with SHA-256 integrity seal

@@ -7,14 +7,14 @@ Internet, dès le premier lancement.
 | Élément | Valeur |
 |---|---|
 | Nom du paquet | `com.reussiteoffline.app` |
-| Version | `56.0` (versionCode `56`) |
-| APK publié | `public/downloads/reussite-offline-56.apk` (3 447 224 octets) |
-| Empreinte SHA-256 | `572930e128184f7242ef69600011ae738d9e3cf977eb481d2b8539218e2f6143` |
+| Version | `57.0` (versionCode `57`) |
+| APK publié | `public/downloads/reussite-offline-57.apk` (3 503 662 octets) |
+| Empreinte SHA-256 | `4a301fde1463b6a3866996ce6e65feb25efe866e37b74148ef36ab9f3438d1db` |
 | Android minimal | 7.0 (API 24) · cible API 34 |
 | Signature | v2 + v3, clé locale `android/keystore/reussite-offline.jks` |
-| Contenu embarqué | **56 fichiers web** dans `assets/www` (HTML, JS, CSS, données des 110 240 chapitres, icônes, manifeste) |
+| Contenu embarqué | **91 fichiers web** dans `assets/www` (HTML avec écran d’ouverture, JS découpé, CSS, données des 110 240 chapitres, icônes, manifeste) |
 
-## Fonctionnement hors ligne (v56.0)
+## Fonctionnement hors ligne (v57.0)
 
 1. Au démarrage, `MainActivity` lance un **petit serveur HTTP local** en boucle
    locale (`LocalAssetServer`, `127.0.0.1`, port éphémère) qui sert les fichiers
@@ -31,6 +31,16 @@ Internet, dès le premier lancement.
    les profils locaux résiduels de la v54.0 ne sont jamais envoyés au Cloud.
 5. Le trafic en clair n’est autorisé que vers `127.0.0.1` / `localhost`
    (`res/xml/network_security_config.xml`) ; tout le reste exige HTTPS.
+
+## Ouverture rapide (v57.0)
+
+- `index.html` contient un **écran d’ouverture en HTML/CSS pur** (aucun script,
+  compatible CSP) : il s’affiche avant le téléchargement des modules et se
+  retire à l’hydratation (`markAppReady()`), avec un message après 6 s.
+- Les **28 écrans** sont chargés à la demande (`React.lazy` + `Suspense`) :
+  le bundle principal passe de **2 045 319** à **1 270 347 octets**.
+- Le **Service Worker** précache d’abord le **squelette**, puis les **91 fichiers**
+  du build **par lots de 4**, quelques secondes après l’ouverture.
 
 ## Autorisation du stockage (v56.0)
 
@@ -78,7 +88,7 @@ utilisable, et l’écran web « Autorisations » rappelle l’état de chacune.
 pip install jdk4py                  # ou tout JRE/JDK 17+
 export JAVA="$HOME/.local/lib/python3.11/site-packages/jdk4py/java-runtime/bin/java"
 ./scripts/setup-android-tools.sh    # aapt2, d8, apksigner, android.jar, ecj (déjà dans .cache/android-tools si présent)
-./scripts/build-android-apk.sh      # → public/downloads/reussite-offline-56.apk
+./scripts/build-android-apk.sh      # → public/downloads/reussite-offline-57.apk
 ```
 
 Le script construit d’abord la copie web embarquée :
@@ -98,7 +108,7 @@ l’application déjà installée.
 ## Installation sur le téléphone
 
 1. Télécharger l’APK depuis l’application (bouton **Télécharger l’APK**) ou depuis
-   `/downloads/reussite-offline-56.apk`.
+   `/downloads/reussite-offline-57.apk`.
 2. Ouvrir le fichier, accepter « Installer des applications inconnues » pour le
    navigateur ou le gestionnaire de fichiers.
 3. Lancer **Réussite Offline** : l’icône est sur l’écran d’accueil, l’application

@@ -3,7 +3,7 @@ import { Check, Download, Fingerprint, Share2, ShieldCheck, Smartphone } from 'l
 import { openPermissionsDialog, APK_PERMISSIONS } from '../lib/permissions';
 
 export const APK_VERSION = '50.0';
-export const APK_FILE = '/downloads/reussite-offline-56.apk';
+export const APK_FILE = '/downloads/reussite-offline-57.apk';
 export const APK_SIZE_BYTES = 231203;
 export const APK_SHA256 = '2b81fed7c3ced143ce7183440d8ee76877982c1e6c2e9b0f196fb7b9610aeaaa';
 
@@ -16,7 +16,7 @@ export const formatApkSize = (bytes: number = APK_SIZE_BYTES): string =>
  * L’APK est servi directement par l’application (`/downloads/…apk`), signé
  * v2 + v3, avec sa propre icône et les demandes d’autorisation intégrées.
  */
-export const APK_FILE_NAME = 'reussite-offline-56.apk';
+export const APK_FILE_NAME = 'reussite-offline-57.apk';
 
 export const ApkDownloadPanel: React.FC = () => {
   const [showHash, setShowHash] = useState(false);
@@ -117,7 +117,7 @@ export const ApkDownloadPanel: React.FC = () => {
           },
           {
             title: 'Ouvre le fichier téléchargé',
-            detail: 'Touche reussite-offline-56.apk dans les notifications ou dans « Téléchargements », puis « Installer ».',
+            detail: 'Touche reussite-offline-57.apk dans les notifications ou dans « Téléchargements », puis « Installer ».',
           },
           {
             title: 'Lance l’application',
