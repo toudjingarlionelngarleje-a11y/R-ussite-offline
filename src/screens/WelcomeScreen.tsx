@@ -123,7 +123,7 @@ export const WelcomeScreen: React.FC = () => {
                           className="font-bold text-blue-700 underline underline-offset-2 dark:text-blue-300"
                           data-testid="welcome-apk-mirror"
                         >
-                          Autre lien (GitHub)
+                          Autre lien (miroir)
                         </a>
                         {detectInAppBrowser() && (
                           <>

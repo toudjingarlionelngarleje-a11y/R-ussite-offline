@@ -189,7 +189,7 @@ export const ApkDownloadPanel: React.FC = () => {
         ) : (
           <span className="flex items-center gap-1 text-amber-700 dark:text-amber-300">
             <AlertTriangle className="h-3 w-3" /> Téléchargement bloqué sur ce réseau ({availability.status}) — utilise
-            le lien GitHub ci-dessous.
+            le miroir ci-dessous.
           </span>
         )}
       </p>
@@ -201,7 +201,7 @@ export const ApkDownloadPanel: React.FC = () => {
           className="text-blue-700 underline underline-offset-2 dark:text-blue-300"
           data-testid="apk-mirror-link"
         >
-          Autre lien de téléchargement (GitHub)
+          Autre lien de téléchargement (miroir)
         </a>
       </p>
 

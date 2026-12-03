@@ -13,7 +13,7 @@
  */
 
 export const APK_MIRROR_URL =
-  'https://github.com/toudjingarlionelngarleje-a11y/R-ussite-offline/releases/latest/download/reussite-offline.apk';
+  'https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v59.0/public/get/reussite-offline.apk';
 
 export type InAppBrowser = 'whatsapp' | 'facebook' | 'instagram' | 'opera-mini' | 'other' | null;
 
