@@ -15,7 +15,6 @@ import {
 import { CHAPTERS, SUBJECTS, USER_CATEGORIES } from '../data';
 import { LegacyCloudAccountPreview, useApp } from '../context/AppContext';
 import { isTwoFactorMandatoryForProfile } from '../lib/twoFactor';
-import { isLocalBundle, isOfflineAccount, runtimeLabel } from '../lib/offlineAccess';
 import { UserCategory } from '../types';
 
 export const AuthScreen: React.FC = () => {
@@ -24,7 +23,6 @@ export const AuthScreen: React.FC = () => {
     navigate,
     registerAccount,
     loginAccount,
-    enterOfflineAccount,
     activateLegacyCloudAccount,
     switchProfile,
     isOnline,
@@ -39,20 +37,6 @@ export const AuthScreen: React.FC = () => {
   const [category, setCategory] = useState<UserCategory>('lyceen');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // v54.0 — entrée immédiate sans Internet (compte local sur l’appareil)
-  const [offlineName, setOfflineName] = useState('');
-  const [offlineCategory, setOfflineCategory] = useState<UserCategory>('lyceen');
-
-  const handleOfflineEnter = async () => {
-    setError(null);
-    setBusy(true);
-    const res = await enterOfflineAccount({
-      name: offlineName.trim() || 'Élève',
-      category: offlineCategory,
-    });
-    setBusy(false);
-    if (!res.ok) setError(res.error ?? 'Impossible de créer le compte hors ligne.');
-  };
 
   // Seamless Cloud activation state for legacy accounts (pre-v17 users & Owner on a new device)
   const [legacyAccount, setLegacyAccount] = useState<LegacyCloudAccountPreview | null>(null);
@@ -147,9 +131,10 @@ export const AuthScreen: React.FC = () => {
         >
           <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
           <p className="text-xs font-semibold leading-relaxed text-amber-950 dark:text-amber-100">
-            <span className="font-extrabold">Aucune connexion Internet.</span> Tu peux entrer
-            maintenant : l’application, les cours, les fiches et les exercices sont déjà dans ton
-            téléphone. Crée un compte local ou continue avec un profil déjà présent sur cet appareil.
+            <span className="font-extrabold">Aucune connexion Internet.</span> Tu peux quand même
+            entrer avec l’e-mail et le mot de passe d’un compte déjà utilisé sur cet appareil :
+            l’application, les cours, les fiches et les exercices sont déjà dans ton téléphone. Un
+            nouveau compte sera synchronisé dès le retour d’Internet.
           </p>
         </div>
       )}
@@ -207,92 +192,6 @@ export const AuthScreen: React.FC = () => {
             </button>
           </div>
 
-
-          <div
-            data-testid="offline-entry"
-            className="mt-4 rounded-2xl border-2 border-emerald-300 bg-emerald-50/70 p-4 dark:border-emerald-800 dark:bg-emerald-950/40"
-          >
-            <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
-                <WifiOff className="h-4 w-4" />
-              </div>
-              <div>
-                <p className="text-sm font-extrabold text-emerald-950 dark:text-emerald-100">
-                  Entrer sans Internet — l’application installée fonctionne hors ligne
-                </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-emerald-900/90 dark:text-emerald-200/90">
-                  Crée un <span className="font-bold">compte local</span> avec ton prénom : ni e-mail,
-                  ni mot de passe, aucune connexion, aucune donnée envoyée. Tes cours et tes progrès
-                  restent sur ce téléphone. Tu pourras créer un compte Cloud plus tard si tu le
-                  souhaites.
-                </p>
-              </div>
-            </div>
-
-            {state.profiles.length > 0 && (
-              <div className="mt-3 space-y-2">
-                {state.profiles.slice(-3).map((profile) => (
-                  <button
-                    key={profile.id}
-                    type="button"
-                    data-testid={`offline-continue-${profile.id}`}
-                    onClick={() => switchProfile(profile.id)}
-                    className="flex w-full items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-white px-3.5 py-2.5 text-left text-xs font-bold text-emerald-900 hover:bg-emerald-50 dark:border-emerald-700 dark:bg-slate-900 dark:text-emerald-100 dark:hover:bg-slate-800"
-                  >
-                    <span>
-                      Continuer hors ligne avec {profile.name}
-                      {isOfflineAccount(profile) && (
-                        <span className="ml-1.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">
-                          local
-                        </span>
-                      )}
-                    </span>
-                    <LogIn className="h-4 w-4" />
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto]">
-              <input
-                data-testid="offline-name"
-                type="text"
-                value={offlineName}
-                onChange={(e) => setOfflineName(e.target.value)}
-                placeholder="Ton prénom (facultatif)"
-                maxLength={60}
-                className="w-full rounded-xl border border-emerald-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-600 dark:border-emerald-800 dark:bg-slate-900 dark:text-white"
-              />
-              <select
-                data-testid="offline-category"
-                value={offlineCategory}
-                onChange={(e) => setOfflineCategory(e.target.value as UserCategory)}
-                className="w-full rounded-xl border border-emerald-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-900 focus:border-emerald-600 dark:border-emerald-800 dark:bg-slate-900 dark:text-white"
-              >
-                {USER_CATEGORIES.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <button
-              type="button"
-              data-testid="offline-enter"
-              onClick={handleOfflineEnter}
-              disabled={busy}
-              className="mt-2.5 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-extrabold text-white hover:bg-emerald-700 disabled:opacity-60"
-            >
-              <WifiOff className="h-4 w-4" />
-              {busy ? 'Ouverture hors ligne…' : 'Entrer dans l’application hors ligne'}
-            </button>
-            <p className="mt-1.5 text-center text-[10px] font-semibold uppercase tracking-wide text-emerald-800/80 dark:text-emerald-300/80">
-              {runtimeLabel()}
-              {isLocalBundle()
-                ? ' · cours embarqués dans l’APK'
-                : ' · PWA et cache hors ligne'}
-            </p>
-          </div>
 
           {legacyAccount ? (
             <form onSubmit={handleLegacyActivation} className="mt-5 space-y-4">

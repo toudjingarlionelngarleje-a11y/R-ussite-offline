@@ -34,12 +34,13 @@ import android.widget.TextView;
 import java.util.Calendar;
 
 /**
- * v54.0 — Coque Android officielle de Réussite Offline, **autonome hors ligne**.
+ * v55.0 — Coque Android officielle de Réussite Offline, **autonome hors ligne**.
  *
  * L’APK embarque la totalité du site dans `assets/www` et le sert depuis un
  * petit serveur HTTP local (`http://127.0.0.1:<port>`). L’application s’ouvre
  * donc **sans aucune connexion Internet**, dès le premier lancement : cours,
- * fiches, QCM, exercices et compte local hors ligne sont déjà dans le téléphone.
+ * fiches, QCM et exercices sont déjà dans le téléphone ; la connexion se fait
+ * avec un vrai compte, vérifié localement hors réseau.
  * Aucun traqueur, aucune publicité, aucune permission imposée.
  */
 public class MainActivity extends Activity {
@@ -102,7 +103,7 @@ public class MainActivity extends Activity {
         try {
             assetServer = new LocalAssetServer(getApplicationContext(), LOCAL_ASSETS_ROOT);
             int port = assetServer.start();
-            return "http://" + LOCAL_HOST + ":" + port + "/index.html?source=apk&v=54";
+            return "http://" + LOCAL_HOST + ":" + port + "/index.html?source=apk&v=55";
         } catch (Exception e) {
             assetServer = null;
             return null;
@@ -134,7 +135,7 @@ public class MainActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(true);
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString() + " ReussiteOffline/54.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " ReussiteOffline/55.0");
 
         view.setBackgroundColor(Color.WHITE);
         view.setWebViewClient(new WebViewClient() {

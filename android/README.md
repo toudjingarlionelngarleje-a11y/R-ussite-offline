@@ -7,14 +7,14 @@ Internet, dès le premier lancement.
 | Élément | Valeur |
 |---|---|
 | Nom du paquet | `com.reussiteoffline.app` |
-| Version | `54.0` (versionCode `54`) |
-| APK publié | `public/downloads/reussite-offline-54.apk` (3 447 217 octets) |
-| Empreinte SHA-256 | `c2de63e691c4ae8f0031329696116f3b0c2749a20e01f2d235db31a3f1bb9cbb` |
+| Version | `55.0` (versionCode `55`) |
+| APK publié | `public/downloads/reussite-offline-55.apk` (3 443 121 octets) |
+| Empreinte SHA-256 | `34e6460fbdc5cf44510734755e06eb931d2786f25e48306512e04bfa78a3ee04` |
 | Android minimal | 7.0 (API 24) · cible API 34 |
 | Signature | v2 + v3, clé locale `android/keystore/reussite-offline.jks` |
 | Contenu embarqué | **56 fichiers web** dans `assets/www` (HTML, JS, CSS, données des 110 240 chapitres, icônes, manifeste) |
 
-## Fonctionnement hors ligne (v54.0)
+## Fonctionnement hors ligne (v55.0)
 
 1. Au démarrage, `MainActivity` lance un **petit serveur HTTP local** en boucle
    locale (`LocalAssetServer`, `127.0.0.1`, port éphémère) qui sert les fichiers
@@ -25,9 +25,10 @@ Internet, dès le premier lancement.
 3. **Aucun écran « Pas de connexion »** ne bloque l’entrée : si la copie locale
    manquait, l’application tenterait le site (si Internet est disponible) puis
    afficherait un écran de réinstallation.
-4. L’écran de connexion propose **« Entrer sans Internet »** : un **compte local**
-   (prénom + catégorie, ni e-mail ni mot de passe) est créé dans le stockage de
-   l’appareil et n’est **jamais envoyé au Cloud**.
+4. La connexion se fait avec un **vrai compte e-mail + mot de passe** : un compte
+   déjà utilisé sur l’appareil est vérifié **localement** quand il n’y a pas de
+   réseau. Aucun « compte local » prénom seul n’est proposé (retiré en v55.0) ;
+   les profils locaux résiduels de la v54.0 ne sont jamais envoyés au Cloud.
 5. Le trafic en clair n’est autorisé que vers `127.0.0.1` / `localhost`
    (`res/xml/network_security_config.xml`) ; tout le reste exige HTTPS.
 
@@ -58,7 +59,7 @@ utilisable, et l’écran web « Autorisations » rappelle l’état de chacune.
 pip install jdk4py                  # ou tout JRE/JDK 17+
 export JAVA="$HOME/.local/lib/python3.11/site-packages/jdk4py/java-runtime/bin/java"
 ./scripts/setup-android-tools.sh    # aapt2, d8, apksigner, android.jar, ecj (déjà dans .cache/android-tools si présent)
-./scripts/build-android-apk.sh      # → public/downloads/reussite-offline-54.apk
+./scripts/build-android-apk.sh      # → public/downloads/reussite-offline-55.apk
 ```
 
 Le script construit d’abord la copie web embarquée :
@@ -78,9 +79,9 @@ l’application déjà installée.
 ## Installation sur le téléphone
 
 1. Télécharger l’APK depuis l’application (bouton **Télécharger l’APK**) ou depuis
-   `/downloads/reussite-offline-54.apk`.
+   `/downloads/reussite-offline-55.apk`.
 2. Ouvrir le fichier, accepter « Installer des applications inconnues » pour le
    navigateur ou le gestionnaire de fichiers.
 3. Lancer **Réussite Offline** : l’icône est sur l’écran d’accueil, l’application
-   s’ouvre **même sans réseau**, propose la permission de rappels puis l’entrée
-   **« sans Internet »** (compte local) ou la connexion classique.
+   s’ouvre **même sans réseau**, propose la permission de rappels puis la
+   connexion classique (e-mail + mot de passe, vérifiée localement hors ligne).

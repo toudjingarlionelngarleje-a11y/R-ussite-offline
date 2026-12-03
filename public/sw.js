@@ -1,6 +1,6 @@
-const CACHE_NAME = 'reussite-offline-secure-v54-1';
+const CACHE_NAME = 'reussite-offline-secure-v55-1';
 const STATIC_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apk/icon-192.png'];
-// v54.0 — liste des fichiers du build injectée par scripts/inject-sw-precache.mjs :
+// v55.0 — liste des fichiers du build injectée par scripts/inject-sw-precache.mjs :
 // la PWA installée démarre hors ligne dès le premier lancement après mise à jour.
 const BUILD_ASSETS = [];
 const MAX_CACHE_ENTRIES = 400;

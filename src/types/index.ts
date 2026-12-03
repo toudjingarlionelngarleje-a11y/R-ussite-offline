@@ -215,9 +215,9 @@ export interface UserProfile {
   createdAt: string;
   onboardingCompleted: boolean;
   /**
-   * v54.0 — Compte créé **sans Internet** sur l’appareil (prénom + catégorie,
-   * sans e-mail ni mot de passe). Il n’est jamais envoyé au Cloud et permet
-   * d’utiliser l’application installée immédiatement hors connexion.
+   * Legacy v54.0 — drapeau des anciens « comptes locaux » (prénom seul),
+   * supprimés en v55.0. Il reste lu uniquement pour empêcher ces profils
+   * résiduels d’être envoyés au Cloud.
    */
   offlineOnly?: boolean;
 }

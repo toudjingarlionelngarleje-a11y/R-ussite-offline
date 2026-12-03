@@ -22,7 +22,7 @@ import java.util.Map;
  * est considérée comme sûre par la WebView : `localStorage`, `IndexedDB`, les
  * modules ES et les Service Workers fonctionnent normalement, exactement comme
  * sur le site. L’élève peut donc ouvrir l’application **sans aucune connexion**
- * et retrouver ses cours, son compte local et ses progrès.
+ * et retrouver ses cours, son compte et ses progrès.
  *
  * Le serveur n’écoute que sur la boucle locale, ne sert que des fichiers
  * présents dans `assets/www`, refuse toute traversée de répertoire et s’arrête
