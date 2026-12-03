@@ -1,17 +1,26 @@
-import React, { useCallback, useState } from 'react';
-import { Check, Download, Fingerprint, Share2, ShieldCheck, Smartphone } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, Check, Download, ExternalLink, Fingerprint, Share2, ShieldCheck, Smartphone } from 'lucide-react';
 import { openPermissionsDialog, APK_PERMISSIONS } from '../lib/permissions';
+import {
+  APK_MIRROR_URL,
+  blocksApkDownload,
+  checkApkAvailability,
+  chromeIntentUrl,
+  detectInAppBrowser,
+  inAppBrowserLabel,
+  type ApkAvailability,
+} from '../lib/apkDownload';
 
 // v58.0 — adresse STABLE du téléchargement : elle ne change plus à chaque
 // version. Les anciens liens (`/downloads/reussite-offline-5x.apk`) sont
 // redirigés vers ce fichier par `vercel.json`, ce qui évite qu’un téléphone
 // garde une page en cache pointant vers un APK supprimé (le serveur renvoyait
 // alors la page HTML à la place du fichier).
-export const APK_VERSION = '58.0';
+export const APK_VERSION = '59.0';
 export const APK_FILE = '/get/reussite-offline.apk';
 export const APK_SHA256_FILE = '/get/reussite-offline.apk.sha256';
-export const APK_SIZE_BYTES = 3503662;
-export const APK_SHA256 = '6a5cda23f4554b04fcc2d2f06ba6a8743201a0a1ef9388d71f6ac87e1cabac15';
+export const APK_SIZE_BYTES = 3507821;
+export const APK_SHA256 = '90cd8e27d3450c203ef143e89f237cc56dc6d2467667d9636727f10ca9f59e96';
 
 export const formatApkSize = (bytes: number = APK_SIZE_BYTES): string =>
   `${(bytes / 1024).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} Ko`;
@@ -27,6 +36,35 @@ export const APK_FILE_NAME = 'reussite-offline.apk';
 export const ApkDownloadPanel: React.FC = () => {
   const [showHash, setShowHash] = useState(false);
   const [shareState, setShareState] = useState<'idle' | 'copied' | 'shared' | 'error'>('idle');
+  // v59.0 — vérification réelle du fichier + navigateurs intégrés
+  const [availability, setAvailability] = useState<ApkAvailability | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const inApp = useMemo(() => detectInAppBrowser(), []);
+  const chromeUrl = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    return chromeIntentUrl(`${window.location.origin}${APK_FILE}?apk=1`);
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    void checkApkAvailability(APK_FILE).then((result) => {
+      if (mounted) setAvailability(result);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const copyApkLink = useCallback(async () => {
+    const url = `${typeof window !== 'undefined' ? window.location.origin : ''}${APK_FILE}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2500);
+    } catch {
+      setCopiedLink(false);
+    }
+  }, []);
 
   // v50.2 — envoyer le fichier sur son téléphone depuis un ordinateur.
   const shareDownload = useCallback(async () => {
@@ -79,6 +117,41 @@ export const ApkDownloadPanel: React.FC = () => {
         </div>
       </div>
 
+      {inApp && blocksApkDownload(inApp) && (
+        <div
+          className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-[11px] leading-relaxed text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+          data-testid="apk-inapp-warning"
+        >
+          <p className="flex items-start gap-1.5 font-bold">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            Tu es dans {inAppBrowserLabel(inApp)} : ce navigateur ne peut pas enregistrer une application.
+          </p>
+          <p className="mt-1">
+            Ouvre cette page dans <strong>Chrome</strong> pour télécharger et installer l’APK.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {chromeUrl && (
+              <a
+                href={chromeUrl}
+                className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg bg-amber-600 px-3 text-[11px] font-extrabold text-white"
+                data-testid="apk-open-chrome"
+              >
+                <ExternalLink className="h-3.5 w-3.5" /> Ouvrir dans Chrome
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => void copyApkLink()}
+              className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-amber-400 bg-white/70 px-3 text-[11px] font-bold text-amber-900 dark:border-amber-700 dark:bg-slate-900/60 dark:text-amber-200"
+              data-testid="apk-copy-link"
+            >
+              {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
+              {copiedLink ? 'Lien copié' : 'Copier le lien'}
+            </button>
+          </div>
+        </div>
+      )}
+
       <a
         href={APK_FILE}
         download={APK_FILE_NAME}
@@ -101,6 +174,35 @@ export const ApkDownloadPanel: React.FC = () => {
           Ouvre le fichier par le lien direct
         </a>
         .
+      </p>
+
+      <p
+        className="mt-1 flex items-center gap-1.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400"
+        data-testid="apk-availability"
+      >
+        {availability === null ? (
+          <>Vérification du fichier…</>
+        ) : availability.ok ? (
+          <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
+            <Check className="h-3 w-3" /> Fichier prêt · {formatApkSize(availability.bytes ?? APK_SIZE_BYTES)}
+          </span>
+        ) : (
+          <span className="flex items-center gap-1 text-amber-700 dark:text-amber-300">
+            <AlertTriangle className="h-3 w-3" /> Téléchargement bloqué sur ce réseau ({availability.status}) — utilise
+            le lien GitHub ci-dessous.
+          </span>
+        )}
+      </p>
+      <p className="mt-1 text-[11px] font-bold">
+        <a
+          href={APK_MIRROR_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-700 underline underline-offset-2 dark:text-blue-300"
+          data-testid="apk-mirror-link"
+        >
+          Autre lien de téléchargement (GitHub)
+        </a>
       </p>
 
       <div className="mt-1.5 flex items-center justify-between gap-2">

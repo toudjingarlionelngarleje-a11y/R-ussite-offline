@@ -183,7 +183,7 @@
   ],
   "redirects": [
     {
-      "source": "/downloads/reussite-offline-:version(5[0-7])\\.apk",
+      "source": "/downloads/reussite-offline-:version(5[0-8])\\.apk",
       "destination": "/get/reussite-offline.apk",
       "permanent": false
     },

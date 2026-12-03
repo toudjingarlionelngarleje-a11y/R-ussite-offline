@@ -16,6 +16,7 @@ import { CHAPTERS, COURSES, EXAMS, SUBJECTS, useApp } from '../context/AppContex
 import { InstallAppButton } from '../components/InstallAppButton';
 import { APK_FILE, APK_FILE_NAME, formatApkSize } from '../components/ApkDownloadPanel';
 import { isAndroid } from '../lib/pwaInstall';
+import { APK_MIRROR_URL, chromeIntentUrl, detectInAppBrowser, inAppBrowserLabel } from '../lib/apkDownload';
 
 export const WelcomeScreen: React.FC = () => {
   const { state, navigate, switchProfile, setShowPlanModal } = useApp();
@@ -104,15 +105,43 @@ export const WelcomeScreen: React.FC = () => {
                     <strong>sans Internet</strong> après le premier chargement.
                   </p>
                   {isAndroid() && (
-                    <a
-                      href={APK_FILE}
-                      download={APK_FILE_NAME}
-                      type="application/vnd.android.package-archive"
-                      className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
-                      data-testid="welcome-apk-link"
-                    >
-                      Android : télécharger l’APK ({formatApkSize()}) directement
-                    </a>
+                    <div className="mt-1.5 space-y-1">
+                      <a
+                        href={APK_FILE}
+                        download={APK_FILE_NAME}
+                        type="application/vnd.android.package-archive"
+                        className="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
+                        data-testid="welcome-apk-link"
+                      >
+                        Android : télécharger l’APK ({formatApkSize()}) directement
+                      </a>
+                      <p className="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">
+                        <a
+                          href={APK_MIRROR_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-bold text-blue-700 underline underline-offset-2 dark:text-blue-300"
+                          data-testid="welcome-apk-mirror"
+                        >
+                          Autre lien (GitHub)
+                        </a>
+                        {detectInAppBrowser() && (
+                          <>
+                            {' · '}
+                            <a
+                              href={
+                                chromeIntentUrl(`${typeof window !== 'undefined' ? window.location.origin : ''}${APK_FILE}?apk=1`) ??
+                                APK_MIRROR_URL
+                              }
+                              className="font-bold text-amber-700 underline underline-offset-2 dark:text-amber-300"
+                              data-testid="welcome-open-chrome"
+                            >
+                              Ouvrir dans Chrome ({inAppBrowserLabel(detectInAppBrowser())} bloque l’installation)
+                            </a>
+                          </>
+                        )}
+                      </p>
+                    </div>
                   )}
                 </div>
                 <InstallAppButton variant="hero" className="shrink-0 justify-center" />

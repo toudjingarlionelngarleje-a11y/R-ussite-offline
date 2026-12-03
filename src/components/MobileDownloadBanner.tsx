@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Share2, Smartphone, X } from 'lucide-react';
 import { APK_FILE, APK_FILE_NAME, formatApkSize } from './ApkDownloadPanel';
+import { APK_MIRROR_URL, detectInAppBrowser, inAppBrowserLabel, chromeIntentUrl } from '../lib/apkDownload';
 import {
   defaultInstallTab,
   detectInstallPlatform,
@@ -19,6 +20,12 @@ import {
  */
 export const MobileDownloadBanner: React.FC = () => {
   const platform = useMemo(() => detectInstallPlatform(), []);
+  // v59.0 — WhatsApp / Facebook / Instagram ne savent pas enregistrer un APK.
+  const inApp = useMemo(() => detectInAppBrowser(), []);
+  const chromeUrl = useMemo(
+    () => (typeof window === 'undefined' ? null : chromeIntentUrl(`${window.location.origin}${APK_FILE}?apk=1`)),
+    []
+  );
   const [installed, setInstalled] = useState(false);
   const [hidden, setHidden] = useState(false);
 
@@ -100,6 +107,15 @@ export const MobileDownloadBanner: React.FC = () => {
             {isIos ? <Share2 className="h-4 w-4" /> : <Smartphone className="h-4 w-4" />} Installer sur mon téléphone
           </button>
         )}
+        {inApp && isAndroid && (
+          <a
+            href={chromeUrl ?? APK_MIRROR_URL}
+            className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-3 text-xs font-extrabold text-white shadow-sm"
+            data-testid="mobile-banner-open-chrome"
+          >
+            Ouvrir dans Chrome
+          </a>
+        )}
         <button
           type="button"
           onClick={() => openInstallApp(isAndroid ? 'apk' : 'pwa')}
@@ -109,6 +125,15 @@ export const MobileDownloadBanner: React.FC = () => {
           Comment installer ?
         </button>
       </div>
+      {inApp && (
+        <p
+          className="mt-2 text-[10.5px] font-semibold leading-snug text-amber-900 dark:text-amber-200"
+          data-testid="mobile-banner-inapp-note"
+        >
+          Tu es dans {inAppBrowserLabel(inApp)} : ce navigateur bloque les fichiers d’installation. Touche « Ouvrir
+          dans Chrome » (ou copie l’adresse de cette page dans Chrome) pour télécharger l’APK.
+        </p>
+      )}
     </section>
   );
 };

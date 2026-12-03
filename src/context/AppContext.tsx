@@ -928,6 +928,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setHydrated(true);
       // v57.0 — l’écran d’ouverture HTML disparaît dès que l’interface est prête.
       markAppReady();
+    }).catch(() => {
+      // v59.0 — même si la lecture du stockage échoue (IndexedDB absent ou en
+      // erreur, quota, navigation privée), l’application s’ouvre et l’écran
+      // d’ouverture disparaît : plus d’écran bloqué qui avale les appuis.
+      if (!mounted) return;
+      setHydrated(true);
+      markAppReady();
     });
     return () => {
       mounted = false;
