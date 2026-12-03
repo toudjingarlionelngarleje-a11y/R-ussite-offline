@@ -18,12 +18,11 @@ function bootPerformancePlugin(supabaseUrl?: string): Plugin {
           '<script type="module" fetchpriority="high"$1src="$2"'
         );
         if (supabaseUrl) {
-          try {
-            const { host } = new URL(supabaseUrl);
+          // Analyse volontairement simple : pas de dépendance aux types Node.
+          const host = supabaseUrl.replace(/^https?:\/\//, '').split('/')[0];
+          if (host) {
             const hints = `<link rel="preconnect" href="https://${host}" crossorigin />\n    <link rel="dns-prefetch" href="https://${host}" />`;
             next = next.replace('</head>', `  ${hints}\n  </head>`);
-          } catch {
-            /* URL Supabase invalide : aucun indice ajouté */
           }
         }
         return next;
@@ -33,7 +32,7 @@ function bootPerformancePlugin(supabaseUrl?: string): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '');
+  const env = loadEnv(mode, '.', '');
   return {
     plugins: [react(), bootPerformancePlugin(env.VITE_SUPABASE_URL)],
     build: {
