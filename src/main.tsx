@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { ensurePersistentStorage } from './lib/permissions';
 import './index.css';
 
 const isLocalAppBundle =
@@ -16,6 +17,11 @@ if ('serviceWorker' in navigator && import.meta.env.PROD && !isLocalAppBundle) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   });
 }
+
+// v56.0 — protection anti-effacement demandée silencieusement à chaque
+// lancement : dans l’APK elle est déjà garantie, dans le navigateur elle est
+// accordée dès que l’application est installée (sinon on réessaiera).
+void ensurePersistentStorage();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

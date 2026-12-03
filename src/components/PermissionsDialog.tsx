@@ -84,6 +84,13 @@ export const PermissionsDialog: React.FC<{ open: boolean; onClose: () => void }>
               : 'Stockage protégé : tes cours ne seront pas effacés.',
           'success'
         );
+      } else if (id === 'storage' && status === 'prompt') {
+        // v56.0 — le navigateur n’a pas encore accordé la protection :
+        // ce n’est pas un refus, on explique comment l’obtenir vraiment.
+        notify(
+          'Tes cours sont déjà enregistrés sur l’appareil. La protection anti-effacement s’active dès que l’application est installée (ou après quelques visites) : réessaie ensuite, ou utilise l’APK Android où elle est déjà garantie.',
+          'info'
+        );
       } else if (status === 'denied') {
         notify(
           'Autorisation refusée. Tu peux la réactiver plus tard depuis les réglages de ton appareil.',
@@ -186,6 +193,16 @@ export const PermissionsDialog: React.FC<{ open: boolean; onClose: () => void }>
                     <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                       {descriptor.description}
                     </p>
+                    {descriptor.id === 'storage' && status !== 'granted' && (
+                      <p
+                        className="mt-1.5 rounded-lg bg-slate-50 px-2 py-1.5 text-[10px] font-semibold leading-relaxed text-slate-500 dark:bg-slate-800/70 dark:text-slate-400"
+                        data-testid="permission-storage-hint"
+                      >
+                        Dans l’APK Android, tes cours sont déjà protégés par l’application. Dans le navigateur,
+                        la protection s’active automatiquement dès que l’application est installée (ou après
+                        quelques visites) : appuie sur « Autoriser » après l’installation.
+                      </p>
+                    )}
                   </div>
                   {status === 'granted' ? (
                     <CheckCircle2 className="mt-1 h-5 w-5 shrink-0 text-emerald-600" aria-label="Autorisé" />

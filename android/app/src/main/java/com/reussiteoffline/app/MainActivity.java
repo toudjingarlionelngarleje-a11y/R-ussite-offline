@@ -18,6 +18,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -34,7 +35,7 @@ import android.widget.TextView;
 import java.util.Calendar;
 
 /**
- * v55.0 — Coque Android officielle de Réussite Offline, **autonome hors ligne**.
+ * v56.0 — Coque Android officielle de Réussite Offline, **autonome hors ligne**.
  *
  * L’APK embarque la totalité du site dans `assets/www` et le sert depuis un
  * petit serveur HTTP local (`http://127.0.0.1:<port>`). L’application s’ouvre
@@ -51,6 +52,7 @@ public class MainActivity extends Activity {
     private static final String LOCAL_ASSETS_ROOT = "www";
     private static final int REQ_NOTIFICATIONS = 1001;
     private static final int REQ_MICROPHONE = 1002;
+    private static final String JS_BRIDGE = "ReussiteNative";
 
     private FrameLayout root;
     private LocalAssetServer assetServer;
@@ -103,7 +105,7 @@ public class MainActivity extends Activity {
         try {
             assetServer = new LocalAssetServer(getApplicationContext(), LOCAL_ASSETS_ROOT);
             int port = assetServer.start();
-            return "http://" + LOCAL_HOST + ":" + port + "/index.html?source=apk&v=55";
+            return "http://" + LOCAL_HOST + ":" + port + "/index.html?source=apk&v=56";
         } catch (Exception e) {
             assetServer = null;
             return null;
@@ -133,9 +135,13 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setJavaScriptCanOpenWindowsAutomatically(true);
+        // v56.0 — pont natif : le stockage de l’APK est déjà protégé par le
+        // bac à sable de l’application, l’écran « Autorisations » ne doit plus
+        // annoncer « stockage indisponible » ni échouer à chaque tentative.
+        view.addJavascriptInterface(new NativeStorageBridge(), JS_BRIDGE);
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString() + " ReussiteOffline/55.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " ReussiteOffline/56.0");
 
         view.setBackgroundColor(Color.WHITE);
         view.setWebViewClient(new WebViewClient() {
@@ -203,6 +209,31 @@ public class MainActivity extends Activity {
                 });
             }
         });
+    }
+
+    /**
+     * v56.0 — Pont JavaScript du stockage.
+     *
+     * Le WebView écrit dans le répertoire privé de l’application : Android ne
+     * l’efface pas pour récupérer de l’espace (contrairement au quota d’un
+     * navigateur). Les méthodes répondent donc « protégé » et la fenêtre
+     * d’autorisations l’affiche correctement.
+     */
+    public class NativeStorageBridge {
+        @JavascriptInterface
+        public boolean storagePersisted() {
+            return true;
+        }
+
+        @JavascriptInterface
+        public boolean requestStoragePermission() {
+            return true;
+        }
+
+        @JavascriptInterface
+        public String storageKind() {
+            return "app-sandbox";
+        }
     }
 
     private View buildOfflineView() {

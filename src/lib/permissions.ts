@@ -1,5 +1,5 @@
 /**
- * v50.0 — Autorisations de l’application, dans l’esprit de Duolingo.
+ * v56.0 — Autorisations de l’application, dans l’esprit de Duolingo.
  *
  * Trois demandes, chacune expliquée avant d’être déclenchée :
  *  • **Notifications** — rappels de série et alertes du propriétaire ;
@@ -8,9 +8,19 @@
  *    progrès ne sont pas effacés par le navigateur quand le téléphone manque
  *    d’espace.
  *
+ * v56.0 — correction de l’autorisation « stockage » qui échouait à chaque
+ * fois : dans l’APK, les données vivent dans le bac à sable de l’application
+ * (et le pont natif `ReussiteNative` le confirme) — l’autorisation est donc
+ * **accordée** au lieu d’être annoncée « indisponible ». Dans le navigateur,
+ * `navigator.storage.persist()` peut répondre « non » tant que l’application
+ * n’est pas installée : on ne parle plus d’un refus définitif, on réessaie
+ * silencieusement à chaque lancement (puis la protection est accordée).
+ *
  * Aucune demande n’est faite au chargement : l’élève voit d’abord une fenêtre
  * explicative et peut tout refuser. L’état est relu à chaque ouverture.
  */
+
+import { isLocalBundle } from './offlineAccess';
 
 export type PermissionId = 'notifications' | 'microphone' | 'storage';
 
@@ -57,10 +67,96 @@ export const PERMISSION_DESCRIPTORS: PermissionDescriptor[] = [
     description:
       'Ton navigateur peut effacer les données quand il manque de place. Le stockage persistant protège tes chapitres téléchargés (plus de 110 000, langues comprises) et tes progrès.',
     grantedText: 'Stockage protégé',
-    deniedText: 'Stockage non protégé',
+    deniedText: 'Protection à activer',
     promptText: 'Protection possible',
   },
 ];
+
+/** Pont JavaScript exposé par l’APK Android (`addJavascriptInterface`). */
+interface NativeStorageBridge {
+  storagePersisted?: () => boolean | string;
+  requestStoragePermission?: () => boolean | string;
+}
+
+function nativeStorageBridge(): NativeStorageBridge | null {
+  try {
+    if (typeof window === 'undefined') return null;
+    const bridge = (window as unknown as { ReussiteNative?: NativeStorageBridge }).ReussiteNative;
+    return bridge && typeof bridge === 'object' ? bridge : null;
+  } catch {
+    return null;
+  }
+}
+
+function readNativeFlag(value: unknown): boolean {
+  return value === true || value === 'true' || value === 1 || value === '1';
+}
+
+/**
+ * Vrai quand le stockage est déjà protégé par la plateforme :
+ *  • **APK Android** : fichiers de l’application dans son bac à sable, que le
+ *    système n’efface pas pour libérer de la place (seul « effacer les
+ *    données » ou la désinstallation le fait) ;
+ *  • pont natif `ReussiteNative.storagePersisted()`.
+ */
+export function hasNativeStorageGuarantee(): boolean {
+  if (typeof window === 'undefined') return false;
+  const bridge = nativeStorageBridge();
+  if (bridge?.storagePersisted) {
+    try {
+      if (readNativeFlag(bridge.storagePersisted())) return true;
+    } catch {
+      /* pont indisponible : on retombe sur la détection d’URL */
+    }
+  }
+  return isLocalBundle();
+}
+
+type StorageManagerLike = StorageManager & {
+  persisted?: () => Promise<boolean>;
+  persist?: () => Promise<boolean>;
+};
+
+function storageManager(): StorageManagerLike | null {
+  try {
+    if (typeof navigator === 'undefined') return null;
+    const manager = navigator.storage as StorageManagerLike | undefined;
+    return manager ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Vrai si les données sont déjà marquées comme persistantes par le navigateur. */
+export async function isStoragePersisted(): Promise<boolean> {
+  if (hasNativeStorageGuarantee()) return true;
+  const manager = storageManager();
+  if (!manager?.persisted) return false;
+  try {
+    return await manager.persisted();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Demande silencieusement la protection anti-effacement (sans interface).
+ * Appelée à chaque lancement : si le navigateur ne l’accorde pas encore, rien
+ * n’est cassé et la demande sera réessayée plus tard (après installation).
+ */
+export async function ensurePersistentStorage(): Promise<boolean> {
+  if (typeof navigator === 'undefined') return false;
+  if (hasNativeStorageGuarantee()) return true;
+  const manager = storageManager();
+  if (!manager) return false;
+  try {
+    if (manager.persisted && (await manager.persisted())) return true;
+    if (manager.persist) return await manager.persist();
+  } catch {
+    /* quota, mode privé ou permission bloquée : on réessaiera */
+  }
+  return false;
+}
 
 /** Ouvre la fenêtre d’autorisations depuis n’importe quel écran. */
 export function openPermissionsDialog(): void {
@@ -130,12 +226,17 @@ export async function readPermissionStatuses(): Promise<Record<PermissionId, Per
     statuses.microphone = navigator?.mediaDevices ? 'prompt' : 'unsupported';
   }
 
-  try {
-    if (navigator?.storage?.persisted) {
-      statuses.storage = (await navigator.storage.persisted()) ? 'granted' : 'prompt';
+  if (hasNativeStorageGuarantee()) {
+    statuses.storage = 'granted';
+  } else {
+    try {
+      const manager = storageManager();
+      if (manager?.persisted) {
+        statuses.storage = (await manager.persisted()) ? 'granted' : 'prompt';
+      }
+    } catch {
+      statuses.storage = 'unsupported';
     }
-  } catch {
-    statuses.storage = 'unsupported';
   }
 
   return statuses;
@@ -161,9 +262,26 @@ export async function requestPermission(id: PermissionId): Promise<PermissionSta
     }
 
     if (id === 'storage') {
-      if (!navigator?.storage?.persist) return 'unsupported';
-      const granted = await navigator.storage.persist();
-      return granted ? 'granted' : 'denied';
+      if (hasNativeStorageGuarantee()) {
+        // APK Android : stockage applicatif déjà protégé par le système.
+        try {
+          nativeStorageBridge()?.requestStoragePermission?.();
+        } catch {
+          /* le pont n’a rien à demander : le bac à sable suffit */
+        }
+        return 'granted';
+      }
+      const manager = storageManager();
+      if (!manager) return 'unsupported';
+      if (manager.persisted && (await manager.persisted())) return 'granted';
+      if (manager.persist) {
+        if (await manager.persist()) return 'granted';
+        if (manager.persisted && (await manager.persisted())) return 'granted';
+      }
+      // Le navigateur n’a pas encore accordé la protection (fréquentation
+      // insuffisante, application pas encore installée) : ce n’est pas un
+      // refus définitif, l’état reste « possible » et sera retenté.
+      return 'prompt';
     }
   } catch (error) {
     const name = (error as { name?: string })?.name;

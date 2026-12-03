@@ -7,14 +7,14 @@ Internet, dès le premier lancement.
 | Élément | Valeur |
 |---|---|
 | Nom du paquet | `com.reussiteoffline.app` |
-| Version | `55.0` (versionCode `55`) |
-| APK publié | `public/downloads/reussite-offline-55.apk` (3 443 121 octets) |
-| Empreinte SHA-256 | `34e6460fbdc5cf44510734755e06eb931d2786f25e48306512e04bfa78a3ee04` |
+| Version | `56.0` (versionCode `56`) |
+| APK publié | `public/downloads/reussite-offline-56.apk` (3 447 224 octets) |
+| Empreinte SHA-256 | `572930e128184f7242ef69600011ae738d9e3cf977eb481d2b8539218e2f6143` |
 | Android minimal | 7.0 (API 24) · cible API 34 |
 | Signature | v2 + v3, clé locale `android/keystore/reussite-offline.jks` |
 | Contenu embarqué | **56 fichiers web** dans `assets/www` (HTML, JS, CSS, données des 110 240 chapitres, icônes, manifeste) |
 
-## Fonctionnement hors ligne (v55.0)
+## Fonctionnement hors ligne (v56.0)
 
 1. Au démarrage, `MainActivity` lance un **petit serveur HTTP local** en boucle
    locale (`LocalAssetServer`, `127.0.0.1`, port éphémère) qui sert les fichiers
@@ -31,6 +31,25 @@ Internet, dès le premier lancement.
    les profils locaux résiduels de la v54.0 ne sont jamais envoyés au Cloud.
 5. Le trafic en clair n’est autorisé que vers `127.0.0.1` / `localhost`
    (`res/xml/network_security_config.xml`) ; tout le reste exige HTTPS.
+
+## Autorisation du stockage (v56.0)
+
+Le WebView n’expose pas `navigator.storage.persist()` : la carte « Cours gardés
+hors ligne » répondait donc « Indisponible » ou « non protégé » à chaque essai.
+`MainActivity` expose maintenant un **pont natif** :
+
+```java
+view.addJavascriptInterface(new NativeStorageBridge(), "ReussiteNative");
+// storagePersisted() → true, requestStoragePermission() → true
+```
+
+Le stockage du WebView est dans le **répertoire privé de l’application**, que le
+système n’efface pas pour récupérer de l’espace (seul « effacer les données » ou
+la désinstallation le supprime). L’application web détecte ce pont
+(`hasNativeStorageGuarantee()`) et affiche **« Stockage protégé »** ; sur le site
+web, la protection est retentée silencieusement à chaque lancement et s’active
+dès l’installation de la PWA (un refus provisoire n’est plus présenté comme
+définitif).
 
 ## Icône
 
@@ -59,7 +78,7 @@ utilisable, et l’écran web « Autorisations » rappelle l’état de chacune.
 pip install jdk4py                  # ou tout JRE/JDK 17+
 export JAVA="$HOME/.local/lib/python3.11/site-packages/jdk4py/java-runtime/bin/java"
 ./scripts/setup-android-tools.sh    # aapt2, d8, apksigner, android.jar, ecj (déjà dans .cache/android-tools si présent)
-./scripts/build-android-apk.sh      # → public/downloads/reussite-offline-55.apk
+./scripts/build-android-apk.sh      # → public/downloads/reussite-offline-56.apk
 ```
 
 Le script construit d’abord la copie web embarquée :
@@ -79,7 +98,7 @@ l’application déjà installée.
 ## Installation sur le téléphone
 
 1. Télécharger l’APK depuis l’application (bouton **Télécharger l’APK**) ou depuis
-   `/downloads/reussite-offline-55.apk`.
+   `/downloads/reussite-offline-56.apk`.
 2. Ouvrir le fichier, accepter « Installer des applications inconnues » pour le
    navigateur ou le gestionnaire de fichiers.
 3. Lancer **Réussite Offline** : l’icône est sur l’écran d’accueil, l’application
