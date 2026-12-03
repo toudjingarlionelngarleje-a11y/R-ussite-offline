@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Share2, Smartphone, X } from 'lucide-react';
-import { APK_FILE, formatApkSize } from './ApkDownloadPanel';
+import { APK_FILE, APK_FILE_NAME, formatApkSize } from './ApkDownloadPanel';
 import {
   defaultInstallTab,
   detectInstallPlatform,
@@ -84,7 +84,7 @@ export const MobileDownloadBanner: React.FC = () => {
         {isAndroid ? (
           <a
             href={APK_FILE}
-            download="reussite-offline-57.apk"
+            download={APK_FILE_NAME}
             className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-700"
             data-testid="mobile-banner-apk-link"
           >

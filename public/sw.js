@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reussite-offline-secure-v57-1';
+const CACHE_NAME = 'reussite-offline-secure-v58-1';
 const STATIC_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apk/icon-192.png'];
 // v57.0 — liste des fichiers du build injectée par scripts/inject-sw-precache.mjs.
 // L’installation ne précache que le squelette (HTML, CSS, JS principal, icônes) :
@@ -170,6 +170,36 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/auth/') ||
     request.headers.has('Authorization')
   ) {
+    return;
+  }
+
+  // v58.0 — les fichiers à télécharger (APK) ne passent JAMAIS par le cache :
+  // le service worker ne doit ni les remplacer par index.html ni les modifier.
+  if (
+    url.pathname.startsWith('/downloads/') ||
+    url.pathname.startsWith('/get/') ||
+    url.pathname.startsWith('/apk/')
+  ) {
+    return;
+  }
+
+  // v58.0 — navigation : réseau d’abord, cache seulement si hors ligne.
+  // (évite de servir indéfiniment une ancienne page avec d’anciens liens)
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put('/index.html', clone).then(() => trimCache(CACHE_NAME, MAX_CACHE_ENTRIES));
+            });
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((hit) => hit || caches.match('/index.html')))
+        .then((response) => response || caches.match('/index.html'))
+    );
     return;
   }
 

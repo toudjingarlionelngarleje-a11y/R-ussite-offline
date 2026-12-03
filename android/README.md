@@ -7,8 +7,8 @@ Internet, dès le premier lancement.
 | Élément | Valeur |
 |---|---|
 | Nom du paquet | `com.reussiteoffline.app` |
-| Version | `57.0` (versionCode `57`) |
-| APK publié | `public/downloads/reussite-offline-57.apk` (3 503 662 octets) |
+| Version | `58.0` (versionCode `58`) |
+| APK publié | `public/get/reussite-offline.apk` (3 503 662 octets) |
 | Empreinte SHA-256 | `4a301fde1463b6a3866996ce6e65feb25efe866e37b74148ef36ab9f3438d1db` |
 | Android minimal | 7.0 (API 24) · cible API 34 |
 | Signature | v2 + v3, clé locale `android/keystore/reussite-offline.jks` |
@@ -88,7 +88,7 @@ utilisable, et l’écran web « Autorisations » rappelle l’état de chacune.
 pip install jdk4py                  # ou tout JRE/JDK 17+
 export JAVA="$HOME/.local/lib/python3.11/site-packages/jdk4py/java-runtime/bin/java"
 ./scripts/setup-android-tools.sh    # aapt2, d8, apksigner, android.jar, ecj (déjà dans .cache/android-tools si présent)
-./scripts/build-android-apk.sh      # → public/downloads/reussite-offline-57.apk
+./scripts/build-android-apk.sh      # → public/get/reussite-offline.apk
 ```
 
 Le script construit d’abord la copie web embarquée :
@@ -108,7 +108,7 @@ l’application déjà installée.
 ## Installation sur le téléphone
 
 1. Télécharger l’APK depuis l’application (bouton **Télécharger l’APK**) ou depuis
-   `/downloads/reussite-offline-57.apk`.
+   `/get/reussite-offline.apk`.
 2. Ouvrir le fichier, accepter « Installer des applications inconnues » pour le
    navigateur ou le gestionnaire de fichiers.
 3. Lancer **Réussite Offline** : l’icône est sur l’écran d’accueil, l’application

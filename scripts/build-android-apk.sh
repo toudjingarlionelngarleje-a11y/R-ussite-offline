@@ -18,8 +18,8 @@ for f in "$AAPT2" "$D8" "$SIGNER" "$ANDROID_JAR"; do
   [ -f "$f" ] || { echo "outil manquant : $f (lancez scripts/setup-android-tools.sh)"; exit 1; }
 done
 
-VERSION_CODE=57
-VERSION_NAME="57.0"
+VERSION_CODE=58
+VERSION_NAME="58.0"
 APK_NAME="reussite-offline-${VERSION_CODE}.apk"
 RES="$ROOT/android/app/src/main/res"
 MANIFEST="$ROOT/android/app/src/main/AndroidManifest.xml"
@@ -34,7 +34,7 @@ rm -rf "$ROOT/dist-mobile"
 ( cd "$ROOT" && npx vite build --base=./ --outDir=dist-mobile --emptyOutDir >/dev/null )
 [ -f "$ROOT/dist-mobile/index.html" ] || { echo "dist-mobile/index.html manquant"; exit 1; }
 # L’APK n’embarque ni lui-même ni le Service Worker (inutile en local).
-rm -rf "$ROOT/dist-mobile/downloads" "$ROOT/dist-mobile/sw.js"
+rm -rf "$ROOT/dist-mobile/downloads" "$ROOT/dist-mobile/get" "$ROOT/dist-mobile/sw.js"
 
 echo "→ 1/6 compilation des ressources"
 "$AAPT2" compile --dir "$RES" -o "$OUT/res/resources.zip"
@@ -63,7 +63,12 @@ echo "→ 6/6 signature (v2 + v3)"
   --out "$OUT/$APK_NAME" "$OUT/final-unsigned.apk"
 "$JAVA" -jar "$SIGNER" verify --verbose "$OUT/$APK_NAME" | head -8
 
-mkdir -p "$ROOT/public/downloads"
+mkdir -p "$ROOT/public/downloads" "$ROOT/public/get"
 cp "$OUT/$APK_NAME" "$ROOT/public/downloads/$APK_NAME"
-echo "✅ APK prêt : public/downloads/$APK_NAME"
+# v58.0 — adresse stable : le bouton de téléchargement ne change plus de nom,
+# et l’empreinte SHA-256 est publiée à côté du fichier.
+cp "$OUT/$APK_NAME" "$ROOT/public/get/reussite-offline.apk"
+( cd "$ROOT/public/get" && sha256sum reussite-offline.apk > reussite-offline.apk.sha256 )
+echo "✅ APK prêt : public/downloads/$APK_NAME (+ public/get/reussite-offline.apk)"
 sha256sum "$ROOT/public/downloads/$APK_NAME"
+cat "$ROOT/public/get/reussite-offline.apk.sha256"

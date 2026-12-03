@@ -229,6 +229,10 @@ node_modules/
 # v50.0 — APK Android distribué par l'application (build artifact versionné)
 !public/downloads/
 !public/downloads/*.apk
+# v58.0 — lien de téléchargement stable (toujours le dernier APK)
+!public/get/
+!public/get/*.apk
+!public/get/*.sha256
 
 # v54.0 — copie web embarquée dans l’APK (générée par scripts/build-android-apk.sh)
 dist-mobile/

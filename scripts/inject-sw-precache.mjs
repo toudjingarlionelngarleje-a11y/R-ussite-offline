@@ -19,7 +19,7 @@ if (!existsSync(SW)) {
   process.exit(1);
 }
 
-const skipDirs = new Set(['downloads']); // APK : téléchargement explicite, pas de précache
+const skipDirs = new Set(['downloads', 'get']); // APK : téléchargement explicite, pas de précache
 const skipFiles = new Set(['sw.js']);
 
 function walk(dir, out = []) {

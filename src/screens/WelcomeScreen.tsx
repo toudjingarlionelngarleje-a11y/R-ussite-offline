@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { CHAPTERS, COURSES, EXAMS, SUBJECTS, useApp } from '../context/AppContext';
 import { InstallAppButton } from '../components/InstallAppButton';
-import { APK_FILE, formatApkSize } from '../components/ApkDownloadPanel';
+import { APK_FILE, APK_FILE_NAME, formatApkSize } from '../components/ApkDownloadPanel';
 import { isAndroid } from '../lib/pwaInstall';
 
 export const WelcomeScreen: React.FC = () => {
@@ -106,7 +106,7 @@ export const WelcomeScreen: React.FC = () => {
                   {isAndroid() && (
                     <a
                       href={APK_FILE}
-                      download="reussite-offline-57.apk"
+                      download={APK_FILE_NAME}
                       type="application/vnd.android.package-archive"
                       className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
                       data-testid="welcome-apk-link"

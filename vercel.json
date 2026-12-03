@@ -4,6 +4,40 @@
   "outputDirectory": "dist",
   "headers": [
     {
+      "source": "/get/reussite-offline.apk",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.android.package-archive"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"reussite-offline.apk\""
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    },
+    {
+      "source": "/get/reussite-offline.apk.sha256",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         {
@@ -93,6 +127,10 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment"
         }
       ]
     },
@@ -141,6 +179,18 @@
     {
       "source": "/(.*)",
       "destination": "/index.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/downloads/reussite-offline-:version(5[0-7])\\.apk",
+      "destination": "/get/reussite-offline.apk",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/reussite-offline.apk",
+      "destination": "/get/reussite-offline.apk",
+      "permanent": false
     }
   ]
 }

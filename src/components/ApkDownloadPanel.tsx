@@ -2,10 +2,16 @@ import React, { useCallback, useState } from 'react';
 import { Check, Download, Fingerprint, Share2, ShieldCheck, Smartphone } from 'lucide-react';
 import { openPermissionsDialog, APK_PERMISSIONS } from '../lib/permissions';
 
-export const APK_VERSION = '50.0';
-export const APK_FILE = '/downloads/reussite-offline-57.apk';
-export const APK_SIZE_BYTES = 231203;
-export const APK_SHA256 = '2b81fed7c3ced143ce7183440d8ee76877982c1e6c2e9b0f196fb7b9610aeaaa';
+// v58.0 — adresse STABLE du téléchargement : elle ne change plus à chaque
+// version. Les anciens liens (`/downloads/reussite-offline-5x.apk`) sont
+// redirigés vers ce fichier par `vercel.json`, ce qui évite qu’un téléphone
+// garde une page en cache pointant vers un APK supprimé (le serveur renvoyait
+// alors la page HTML à la place du fichier).
+export const APK_VERSION = '58.0';
+export const APK_FILE = '/get/reussite-offline.apk';
+export const APK_SHA256_FILE = '/get/reussite-offline.apk.sha256';
+export const APK_SIZE_BYTES = 3503662;
+export const APK_SHA256 = '6a5cda23f4554b04fcc2d2f06ba6a8743201a0a1ef9388d71f6ac87e1cabac15';
 
 export const formatApkSize = (bytes: number = APK_SIZE_BYTES): string =>
   `${(bytes / 1024).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} Ko`;
@@ -16,7 +22,7 @@ export const formatApkSize = (bytes: number = APK_SIZE_BYTES): string =>
  * L’APK est servi directement par l’application (`/downloads/…apk`), signé
  * v2 + v3, avec sa propre icône et les demandes d’autorisation intégrées.
  */
-export const APK_FILE_NAME = 'reussite-offline-57.apk';
+export const APK_FILE_NAME = 'reussite-offline.apk';
 
 export const ApkDownloadPanel: React.FC = () => {
   const [showHash, setShowHash] = useState(false);
@@ -83,6 +89,19 @@ export const ApkDownloadPanel: React.FC = () => {
       >
         <Download className="h-4 w-4" /> Télécharger l’APK ({formatApkSize()})
       </a>
+      <p className="mt-1.5 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+        Le téléchargement ne démarre pas ?{' '}
+        <a
+          href={APK_FILE}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-bold text-blue-700 underline underline-offset-2 dark:text-blue-300"
+          data-testid="apk-direct-link"
+        >
+          Ouvre le fichier par le lien direct
+        </a>
+        .
+      </p>
 
       <div className="mt-1.5 flex items-center justify-between gap-2">
         <p className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
@@ -117,7 +136,7 @@ export const ApkDownloadPanel: React.FC = () => {
           },
           {
             title: 'Ouvre le fichier téléchargé',
-            detail: 'Touche reussite-offline-57.apk dans les notifications ou dans « Téléchargements », puis « Installer ».',
+            detail: `Touche ${APK_FILE_NAME} dans les notifications ou dans « Téléchargements », puis « Installer ».`,
           },
           {
             title: 'Lance l’application',
