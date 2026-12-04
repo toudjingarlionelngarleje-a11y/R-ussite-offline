@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1D4ED8" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+    <meta name="format-detection" content="telephone=no, email=no, address=no" />
+    <meta
+      name="description"
+      content="Réussite Offline — Préparateur d'examens et de concours hors ligne protégé par pare-feu applicatif WAF, antivirus client et chiffrement local AES-256."
+    />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
+    <!-- v49.0 — installation sur mobile (PWA / écran d'accueil) -->
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Réussite" />
+    <style>
+      /* v57.0 — écran d’ouverture instantané : affiché avant tout JavaScript,
+         il supprime l’écran blanc pendant le téléchargement des cours. */
+      html, body { background: #f8fafc; }
+      html.dark, html.dark body { background: #020617; }
+      #boot-splash {
+        position: fixed; inset: 0; z-index: 9999;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 14px; padding: 24px; text-align: center;
+        background: radial-gradient(circle at 50% 18%, #1d4ed8 0%, #0f172a 62%, #020617 100%);
+        color: #f8fafc;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        transition: opacity .3s ease, visibility .3s ease;
+      }
+      #boot-splash.boot-splash--done { opacity: 0; visibility: hidden; }
+      #boot-splash .boot-badge {
+        width: 76px; height: 76px; border-radius: 22px;
+        display: flex; align-items: center; justify-content: center;
+        background: linear-gradient(135deg, #2563eb, #059669);
+        box-shadow: 0 18px 40px rgba(2, 6, 23, .55);
+        font-size: 34px; font-weight: 800; letter-spacing: -1px;
+      }
+      #boot-splash h1 { margin: 4px 0 0; font-size: 20px; font-weight: 800; letter-spacing: -.2px; }
+      #boot-splash p { margin: 0; max-width: 320px; font-size: 12.5px; line-height: 1.55; color: #cbd5e1; }
+      #boot-splash .boot-bar {
+        margin-top: 4px; width: 190px; height: 5px; border-radius: 999px;
+        background: rgba(148, 163, 184, .28); overflow: hidden;
+      }
+      #boot-splash .boot-bar span {
+        display: block; height: 100%; width: 40%; border-radius: 999px;
+        background: linear-gradient(90deg, #60a5fa, #34d399);
+        animation: boot-slide 1.15s ease-in-out infinite;
+      }
+      #boot-splash .boot-hint { font-size: 11px; color: #94a3b8; }
+      @keyframes boot-slide {
+        0% { transform: translateX(-110%); }
+        100% { transform: translateX(320%); }
+      }
+      #boot-splash #boot-download {
+        margin-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: center;
+        max-width: 320px;
+      }
+      #boot-splash #boot-download[hidden] { display: none; }
+      #boot-splash #boot-download a.boot-apk {
+        display: inline-flex; align-items: center; justify-content: center;
+        min-height: 46px; padding: 0 18px; border-radius: 12px;
+        background: #059669; color: #fff; font-size: 13px; font-weight: 800;
+        text-decoration: none; box-shadow: 0 10px 24px rgba(5, 150, 105, .35);
+      }
+      #boot-splash #boot-download a.boot-mirror {
+        font-size: 11.5px; font-weight: 700; color: #93c5fd;
+        text-decoration: underline; text-underline-offset: 2px;
+      }
+      #boot-splash #boot-download p { font-size: 10.5px; color: #94a3b8; }
+      @media (prefers-reduced-motion: reduce) {
+        #boot-splash .boot-bar span { animation: none; width: 70%; }
+      }
+    </style>
+    <title>Réussite Offline — Préparation d'examens et concours hors ligne</title>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+    <div id="boot-splash" role="status" aria-live="polite" aria-label="Ouverture de Réussite Offline">
+      <div class="boot-badge" aria-hidden="true">R</div>
+      <h1>Réussite Offline</h1>
+      <p>Ouverture de ton espace hors ligne — 212 matières et 110 240 chapitres sont déjà dans ton appareil.</p>
+      <div class="boot-bar" aria-hidden="true"><span></span></div>
+      <p class="boot-hint" id="boot-splash-hint">Première ouverture : quelques secondes de préparation.</p>
+      <!-- v59.0 — téléchargement direct, même si l’application n’a pas fini de s’ouvrir -->
+      <div id="boot-download" hidden>
+        <a
+          class="boot-apk"
+          href="/get/reussite-offline.apk"
+          download="reussite-offline.apk"
+          type="application/vnd.android.package-archive"
+          id="boot-apk-link"
+        >Télécharger l’application Android</a>
+        <a
+          class="boot-mirror"
+          href="https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v59.0/public/get/reussite-offline.apk"
+          rel="noopener noreferrer"
+          id="boot-apk-mirror"
+        >Le bouton ne réagit pas ? Autre lien (miroir)</a>
+        <p>Sur téléphone : ouvre ce lien dans Chrome, pas dans WhatsApp ou Facebook.</p>
+      </div>
+    </div>
+    <noscript>
+      <p style="padding:16px;font-family:system-ui,sans-serif;color:#0f172a">
+        Active JavaScript pour ouvrir Réussite Offline.
+      </p>
+    </noscript>
+    <div id="root"></div>
+    <script src="/boot.js" defer></script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

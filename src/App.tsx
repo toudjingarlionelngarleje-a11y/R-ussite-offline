@@ -1,0 +1,160 @@
+import React, { Suspense } from 'react';
+import { Layout } from './components/Layout';
+import { AppProvider, useApp } from './context/AppContext';
+
+// v57.0 — écrans chargés à la demande : l’ouverture ne télécharge plus tout le catalogue.
+const lazyScreen = (loader: () => Promise<any>, name: string) =>
+  React.lazy(() => loader().then((mod) => ({ default: mod[name] })));
+
+const ActiveMethodScreen = lazyScreen(() => import('./screens/ActiveMethodScreen'), 'ActiveMethodScreen');
+const AdminLockScreen = lazyScreen(() => import('./screens/AdminLockScreen'), 'AdminLockScreen');
+const AnnalesScreen = lazyScreen(() => import('./screens/AnnalesScreen'), 'AnnalesScreen');
+const CoachScreen = lazyScreen(() => import('./screens/CoachScreen'), 'CoachScreen');
+const CommunityAdminScreen = lazyScreen(() => import('./screens/CommunityAdminScreen'), 'CommunityAdminScreen');
+const CorrectionScreen = lazyScreen(() => import('./screens/CorrectionScreen'), 'CorrectionScreen');
+const CourseReaderScreen = lazyScreen(() => import('./screens/CourseReaderScreen'), 'CourseReaderScreen');
+const DashboardScreen = lazyScreen(() => import('./screens/DashboardScreen'), 'DashboardScreen');
+const DiagnosticScreen = lazyScreen(() => import('./screens/DiagnosticScreen'), 'DiagnosticScreen');
+const DownloadsScreen = lazyScreen(() => import('./screens/DownloadsScreen'), 'DownloadsScreen');
+const FavoritesNotesScreen = lazyScreen(() => import('./screens/FavoritesNotesScreen'), 'FavoritesNotesScreen');
+const FicheViewerScreen = lazyScreen(() => import('./screens/FicheViewerScreen'), 'FicheViewerScreen');
+const FlashcardsScreen = lazyScreen(() => import('./screens/FlashcardsScreen'), 'FlashcardsScreen');
+const GeneratorScreen = lazyScreen(() => import('./screens/GeneratorScreen'), 'GeneratorScreen');
+const LibraryScreen = lazyScreen(() => import('./screens/LibraryScreen'), 'LibraryScreen');
+const MistakesScreen = lazyScreen(() => import('./screens/MistakesScreen'), 'MistakesScreen');
+const OnboardingScreen = lazyScreen(() => import('./screens/OnboardingScreen'), 'OnboardingScreen');
+const OwnerHubScreen = lazyScreen(() => import('./screens/OwnerHubScreen'), 'OwnerHubScreen');
+const PlannerScreen = lazyScreen(() => import('./screens/PlannerScreen'), 'PlannerScreen');
+const PracticeScreen = lazyScreen(() => import('./screens/PracticeScreen'), 'PracticeScreen');
+const PremiumPaymentScreen = lazyScreen(() => import('./screens/PremiumPaymentScreen'), 'PremiumPaymentScreen');
+const PrivacySettingsScreen = lazyScreen(() => import('./screens/PrivacySettingsScreen'), 'PrivacySettingsScreen');
+const RevisionPathsScreen = lazyScreen(() => import('./screens/RevisionPathsScreen'), 'RevisionPathsScreen');
+const SecurityCenterScreen = lazyScreen(() => import('./screens/SecurityCenterScreen'), 'SecurityCenterScreen');
+const StatsScreen = lazyScreen(() => import('./screens/StatsScreen'), 'StatsScreen');
+const StorageSyncScreen = lazyScreen(() => import('./screens/StorageSyncScreen'), 'StorageSyncScreen');
+const TeacherScreen = lazyScreen(() => import('./screens/TeacherScreen'), 'TeacherScreen');
+const TwoFactorGateScreen = lazyScreen(() => import('./screens/TwoFactorGateScreen'), 'TwoFactorGateScreen');
+import { AuthScreen } from './screens/AuthScreen';
+import { WelcomeScreen } from './screens/WelcomeScreen';
+
+const ScreenRouter: React.FC = () => {
+  const { screen, hydrated, requiresTwoFactorGate, activeProfile, adminLockdownUntil } = useApp();
+
+  if (!hydrated) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm font-semibold text-slate-600 dark:bg-slate-950 dark:text-slate-300">
+        Chargement de ton espace hors ligne...
+      </div>
+    );
+  }
+
+  // Garde anti-escalade « Admin__ » : blocage TOTAL de l'application (priorité absolue).
+  if (adminLockdownUntil) {
+    return <AdminLockScreen />;
+  }
+
+  // Hard Auth Gate: visitors without an active real account must sign in or register (no demo bypass)
+  if (!activeProfile && screen !== 'welcome' && screen !== 'auth') {
+    return (
+      <Layout>
+        <AuthScreen />
+      </Layout>
+    );
+  }
+
+  // Hard 2FA Security Gate: blocks all screens until the second factor is verified
+  if (requiresTwoFactorGate) {
+    return <TwoFactorGateScreen />;
+  }
+
+  const renderScreen = () => {
+    switch (screen) {
+      case 'welcome':
+        return <WelcomeScreen />;
+      case 'auth':
+        return <AuthScreen />;
+      case 'onboarding-exam':
+      case 'onboarding-goals':
+        return <OnboardingScreen />;
+      case 'dashboard':
+        return <DashboardScreen />;
+      case 'diagnostic':
+        return <DiagnosticScreen />;
+      case 'coach':
+        return <CoachScreen />;
+      case 'generator':
+        return <GeneratorScreen />;
+      case 'library':
+      case 'subject-detail':
+      case 'chapters':
+        return <LibraryScreen />;
+      case 'revision-paths':
+        return <RevisionPathsScreen />;
+      case 'annales':
+        return <AnnalesScreen />;
+      case 'downloads':
+        return <DownloadsScreen />;
+      case 'course-reader':
+        return <CourseReaderScreen />;
+      case 'fiche-viewer':
+        return <FicheViewerScreen />;
+      case 'flashcards':
+        return <FlashcardsScreen />;
+      case 'training':
+      case 'mock-exam':
+        return <PracticeScreen />;
+      case 'active-method':
+        return <ActiveMethodScreen />;
+      case 'correction':
+        return <CorrectionScreen />;
+      case 'mistakes':
+        return <MistakesScreen />;
+      case 'planner':
+        return <PlannerScreen />;
+      case 'stats':
+        return <StatsScreen />;
+      case 'favorites':
+      case 'notes':
+        return <FavoritesNotesScreen />;
+      case 'storage':
+      case 'sync':
+        return <StorageSyncScreen />;
+      case 'community':
+      case 'admin':
+        return <CommunityAdminScreen />;
+      case 'teacher':
+        return <TeacherScreen />;
+      case 'owner-hub':
+        return <OwnerHubScreen />;
+      case 'security':
+        return <SecurityCenterScreen />;
+      case 'privacy':
+        return <PrivacySettingsScreen />;
+      case 'premium-payment':
+        return <PremiumPaymentScreen />;
+      default:
+        return <DashboardScreen />;
+    }
+  };
+
+  return <Layout>{renderScreen()}</Layout>;
+};
+
+const ScreenFallback: React.FC = () => (
+  <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 px-6 text-center dark:bg-slate-950">
+    <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-700 to-emerald-600 text-lg font-extrabold text-white">
+      R
+    </span>
+    <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Ouverture de l’écran…</p>
+  </div>
+);
+
+export const App: React.FC = () => (
+  <AppProvider>
+    <Suspense fallback={<ScreenFallback />}>
+      <ScreenRouter />
+    </Suspense>
+  </AppProvider>
+);
+
+export default App;
