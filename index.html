@@ -75,6 +75,8 @@
         text-decoration: underline; text-underline-offset: 2px;
       }
       #boot-splash #boot-download p { font-size: 10.5px; color: #94a3b8; }
+      #boot-splash #boot-download p.boot-note { max-width: 300px; }
+      #boot-splash #boot-download p.boot-note-strong { font-size: 12px; font-weight: 800; color: #e2e8f0; }
       @media (prefers-reduced-motion: reduce) {
         #boot-splash .boot-bar span { animation: none; width: 70%; }
       }
@@ -88,23 +90,8 @@
       <p>Ouverture de ton espace hors ligne — 212 matières et 110 240 chapitres sont déjà dans ton appareil.</p>
       <div class="boot-bar" aria-hidden="true"><span></span></div>
       <p class="boot-hint" id="boot-splash-hint">Première ouverture : quelques secondes de préparation.</p>
-      <!-- v59.0 — téléchargement direct, même si l’application n’a pas fini de s’ouvrir -->
-      <div id="boot-download" hidden>
-        <a
-          class="boot-apk"
-          href="/get/reussite-offline.apk"
-          download="reussite-offline.apk"
-          type="application/vnd.android.package-archive"
-          id="boot-apk-link"
-        >Télécharger l’application Android</a>
-        <a
-          class="boot-mirror"
-          href="https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v59.0/public/get/reussite-offline.apk"
-          rel="noopener noreferrer"
-          id="boot-apk-mirror"
-        >Le bouton ne réagit pas ? Autre lien (miroir)</a>
-        <p>Sur téléphone : ouvre ce lien dans Chrome, pas dans WhatsApp ou Facebook.</p>
-      </div>
+      <!-- v60.0 — contenu adapté à l’appareil (Android / iPhone / navigateur intégré), rempli par /boot.js -->
+      <div id="boot-download" hidden></div>
     </div>
     <noscript>
       <p style="padding:16px;font-family:system-ui,sans-serif;color:#0f172a">
