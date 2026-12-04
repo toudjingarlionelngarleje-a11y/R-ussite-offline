@@ -16,11 +16,11 @@ import {
 // redirigés vers ce fichier par `vercel.json`, ce qui évite qu’un téléphone
 // garde une page en cache pointant vers un APK supprimé (le serveur renvoyait
 // alors la page HTML à la place du fichier).
-export const APK_VERSION = '59.0';
+export const APK_VERSION = '60.0';
 export const APK_FILE = '/get/reussite-offline.apk';
 export const APK_SHA256_FILE = '/get/reussite-offline.apk.sha256';
-export const APK_SIZE_BYTES = 3507821;
-export const APK_SHA256 = '90cd8e27d3450c203ef143e89f237cc56dc6d2467667d9636727f10ca9f59e96';
+export const APK_SIZE_BYTES = 3512053;
+export const APK_SHA256 = '42ce3ce49cd5255ac45636434ad046fcb929a52b8e711683b2ce04f14bba6cdb';
 
 export const formatApkSize = (bytes: number = APK_SIZE_BYTES): string =>
   `${(bytes / 1024).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} Ko`;
@@ -176,6 +176,16 @@ export const ApkDownloadPanel: React.FC = () => {
         .
       </p>
 
+      <p className="mt-1 text-[10.5px] font-bold">
+        <a
+          href="/install.html"
+          className="text-emerald-700 underline underline-offset-2 dark:text-emerald-300"
+          data-testid="apk-install-guide"
+        >
+          Guide d’installation pas à pas (Chrome, Play Protect, « Application non installée »)
+        </a>
+      </p>
+
       <p
         className="mt-1 flex items-center gap-1.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400"
         data-testid="apk-availability"
@@ -233,8 +243,9 @@ export const ApkDownloadPanel: React.FC = () => {
       <ol className="mt-3 space-y-2">
         {[
           {
-            title: 'Autorise l’installation',
-            detail: 'Android demande « Installer des applications inconnues » : accepte pour ton navigateur ou ton gestionnaire de fichiers.',
+            title: 'Accepte les avertissements',
+            detail:
+              'Chrome peut afficher « Ce type de fichier peut nuire à ton appareil » → « Télécharger quand même ». Puis « Installer des applications inconnues » → autorise pour Chrome.',
           },
           {
             title: 'Ouvre le fichier téléchargé',
@@ -242,7 +253,8 @@ export const ApkDownloadPanel: React.FC = () => {
           },
           {
             title: 'Lance l’application',
-            detail: 'L’icône Réussite apparaît sur l’écran d’accueil. Au premier lancement, l’application propose les rappels de série.',
+            detail:
+              'Si Google Play Protect prévient que l’application n’est pas connue : « Plus de détails » → « Installer quand même ». Si Android dit « Application non installée », désinstalle l’ancienne version puis réinstalle.',
           },
         ].map((step, index) => (
           <li key={step.title} className="flex gap-2.5">

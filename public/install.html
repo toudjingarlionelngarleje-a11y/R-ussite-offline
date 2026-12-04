@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f172a" />
+    <title>Installer Réussite Offline — guide pas à pas</title>
+    <meta name="description" content="Comment télécharger et installer l’application Android Réussite Offline : Chrome, autorisation des applications inconnues, Play Protect." />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; padding: 0 0 40px;
+        background: radial-gradient(circle at 50% 0%, #1d4ed8 0%, #0f172a 55%, #020617 100%);
+        color: #e2e8f0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        min-height: 100vh;
+      }
+      header { padding: 22px 18px 6px; text-align: center; }
+      .badge {
+        width: 68px; height: 68px; margin: 0 auto 10px; border-radius: 20px;
+        display: flex; align-items: center; justify-content: center;
+        background: linear-gradient(135deg, #2563eb, #059669);
+        font-size: 30px; font-weight: 800; box-shadow: 0 16px 34px rgba(2, 6, 23, .55);
+      }
+      h1 { margin: 0; font-size: 21px; letter-spacing: -.3px; }
+      .sub { margin: 6px auto 0; max-width: 420px; font-size: 12.5px; line-height: 1.6; color: #cbd5e1; }
+      main { max-width: 480px; margin: 0 auto; padding: 16px 16px 0; }
+      .card {
+        background: rgba(15, 23, 42, .72); border: 1px solid rgba(148, 163, 184, .22);
+        border-radius: 18px; padding: 16px; margin-bottom: 14px;
+      }
+      .card h2 { margin: 0 0 8px; font-size: 14.5px; }
+      .btn {
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        min-height: 50px; width: 100%; margin-top: 8px;
+        border-radius: 13px; border: 0; background: #059669; color: #fff;
+        font-size: 14px; font-weight: 800; text-decoration: none;
+        box-shadow: 0 10px 24px rgba(5, 150, 105, .32);
+      }
+      .btn.secondary { background: #1e293b; box-shadow: none; border: 1px solid rgba(148, 163, 184, .3); }
+      .btn.chrome { background: #f59e0b; color: #1f2937; box-shadow: 0 10px 24px rgba(245, 158, 11, .3); }
+      ol, ul { margin: 10px 0 0; padding-left: 20px; }
+      li { margin: 7px 0; font-size: 12.5px; line-height: 1.55; color: #cbd5e1; }
+      b, strong { color: #f8fafc; }
+      .hint { font-size: 11.5px; color: #94a3b8; margin: 8px 0 0; line-height: 1.55; }
+      .warn {
+        border-color: rgba(245, 158, 11, .45); background: rgba(120, 53, 15, .28);
+      }
+      .warn h2 { color: #fcd34d; }
+      a.small { color: #93c5fd; font-size: 11.5px; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; word-break: break-all; color: #94a3b8; }
+      footer { max-width: 480px; margin: 0 auto; padding: 4px 16px 0; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="badge" aria-hidden="true">R</div>
+      <h1>Installer Réussite Offline</h1>
+      <p class="sub">212 matières · 110 240 chapitres · 100 % hors ligne. Choisis la méthode qui correspond à ton téléphone.</p>
+    </header>
+
+    <main>
+      <section class="card" id="device-card">
+        <h2 id="device-title">Télécharger l’application</h2>
+        <div id="device-block">
+          <a class="btn" id="apk-primary" href="/get/reussite-offline.apk" download="reussite-offline.apk"
+             type="application/vnd.android.package-archive">Télécharger l’application Android (3,4 Mo)</a>
+          <a class="btn secondary" id="apk-mirror" rel="noopener noreferrer"
+             href="https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v60.0/public/get/reussite-offline.apk">Autre lien (miroir)</a>
+          <p class="hint" id="device-hint">Fichier <b>reussite-offline.apk</b> · Android 7.0 ou plus récent.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Les 4 étapes (Android)</h2>
+        <ol>
+          <li>Touche <b>Télécharger l’application Android</b>.</li>
+          <li>Si Chrome affiche <b>« Ce type de fichier peut nuire à ton appareil »</b>, touche <b>Télécharger quand même</b> : c’est le fichier officiel de Réussite Offline.</li>
+          <li>Ouvre la notification de téléchargement (ou l’application « Fichiers » → <span class="mono">Téléchargements</span>) puis touche le fichier <b>reussite-offline.apk</b> → <b>Installer</b>.</li>
+          <li>Si Android demande d’<b>autoriser les applications inconnues</b>, autorise-le pour Chrome (ou pour « Fichiers »).</li>
+        </ol>
+        <p class="hint">Ensuite, l’icône <b>Réussite</b> apparaît sur l’écran d’accueil. L’application s’ouvre sans Internet.</p>
+      </section>
+
+      <section class="card warn">
+        <h2>Un message bloque l’installation ?</h2>
+        <ul>
+          <li><b>Google Play Protect</b> : touche <b>Plus de détails</b> puis <b>Installer quand même</b> (l’application n’est pas distribuée par le Play Store).</li>
+          <li><b>« Application non installée »</b> : une ancienne version de Réussite est déjà installée. Désinstalle-la (Paramètres → Applications → Réussite Offline → Désinstaller), puis réinstalle.</li>
+          <li><b>« Espace insuffisant »</b> : libère au moins 20 Mo, puis relance le téléchargement.</li>
+          <li><b>Rien ne se passe</b> : tu es probablement dans WhatsApp, Facebook ou Instagram. Ces navigateurs ne savent pas installer d’application — ouvre ce lien dans <b>Chrome</b>.</li>
+        </ul>
+      </section>
+
+      <section class="card" id="ios-card" hidden>
+        <h2>Sur iPhone / iPad</h2>
+        <ol>
+          <li>Ouvre ce site dans <b>Safari</b>.</li>
+          <li>Touche le bouton <b>Partager</b> (carré avec une flèche vers le haut).</li>
+          <li>Choisis <b>« Sur l’écran d’accueil »</b> puis <b>Ajouter</b>.</li>
+        </ol>
+        <p class="hint">Le fichier APK est réservé à Android : sur iPhone, l’application s’ajoute directement à l’écran d’accueil.</p>
+      </section>
+
+      <section class="card">
+        <h2>Vérifier le fichier</h2>
+        <p class="hint">Empreinte SHA-256 publiée à côté du fichier :</p>
+        <p class="mono" id="sha-line">42ce3ce49cd5255ac45636434ad046fcb929a52b8e711683b2ce04f14bba6cdb</p>
+        <p class="hint"><a class="small" href="/get/reussite-offline.apk.sha256">Ouvrir le fichier d’empreinte</a></p>
+      </section>
+    </main>
+
+    <footer>
+      <p class="hint" style="text-align: center">
+        <a class="small" href="/">← Revenir à Réussite Offline</a>
+      </p>
+    </footer>
+
+    <script src="/install.js" defer></script>
+  </body>
+</html>
