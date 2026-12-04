@@ -16,6 +16,8 @@ const CourseReaderScreen = lazyScreen(() => import('./screens/CourseReaderScreen
 const DashboardScreen = lazyScreen(() => import('./screens/DashboardScreen'), 'DashboardScreen');
 const DiagnosticScreen = lazyScreen(() => import('./screens/DiagnosticScreen'), 'DiagnosticScreen');
 const DownloadsScreen = lazyScreen(() => import('./screens/DownloadsScreen'), 'DownloadsScreen');
+// v62.0 — page de téléchargement intégrée au site (accessible sans compte).
+const InstallAppScreen = lazyScreen(() => import('./screens/InstallAppScreen'), 'InstallAppScreen');
 const FavoritesNotesScreen = lazyScreen(() => import('./screens/FavoritesNotesScreen'), 'FavoritesNotesScreen');
 const FicheViewerScreen = lazyScreen(() => import('./screens/FicheViewerScreen'), 'FicheViewerScreen');
 const FlashcardsScreen = lazyScreen(() => import('./screens/FlashcardsScreen'), 'FlashcardsScreen');
@@ -54,7 +56,7 @@ const ScreenRouter: React.FC = () => {
   }
 
   // Hard Auth Gate: visitors without an active real account must sign in or register (no demo bypass)
-  if (!activeProfile && screen !== 'welcome' && screen !== 'auth') {
+  if (!activeProfile && screen !== 'welcome' && screen !== 'auth' && screen !== 'install-app') {
     return (
       <Layout>
         <AuthScreen />
@@ -94,6 +96,8 @@ const ScreenRouter: React.FC = () => {
         return <AnnalesScreen />;
       case 'downloads':
         return <DownloadsScreen />;
+      case 'install-app':
+        return <InstallAppScreen />;
       case 'course-reader':
         return <CourseReaderScreen />;
       case 'fiche-viewer':

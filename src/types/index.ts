@@ -13,6 +13,7 @@ export type ScreenId =
   | 'chapters'
   | 'annales'
   | 'downloads'
+  | 'install-app'
   | 'course-reader'
   | 'fiche-viewer'
   | 'flashcards'

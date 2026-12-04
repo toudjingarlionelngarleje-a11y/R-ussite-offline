@@ -1,5 +1,6 @@
 /**
- * v61.0 — Guide d’installation : diagnostic réel + adaptation à l’appareil.
+ * v62.0 — Guide d’installation : téléchargement DANS la page, diagnostic réel
+ * et adaptation à l’appareil.
  *
  * Le site sert l’APK correctement ; ce script explique donc *pourquoi* un
  * téléphone peut refuser, en lisant l’environnement réel :
@@ -192,6 +193,177 @@
     });
   }
 
+  /* ------------------------------------------------------------------
+   * v62.0 — téléchargement DANS la page
+   *
+   * Le bouton classique laisse le navigateur décider : quand il refuse, rien
+   * ne se passe et l’utilisateur ne comprend pas. Ici, le script récupère le
+   * fichier lui-même, affiche les octets reçus, vérifie la taille et
+   * l’empreinte SHA-256, puis l’enregistre. Trois adresses sont essayées
+   * (site, fichier versionné, miroir GitHub) avant d’abandonner.
+   * ------------------------------------------------------------------ */
+  var MIN_APK_BYTES = 1000000;
+
+  function mirrorUrl() {
+    var link = document.getElementById('apk-mirror');
+    return (link && link.getAttribute('href')) || '';
+  }
+
+  function apkSources() {
+    var origin = window.location.origin;
+    var sources = [
+      { label: 'lien du site', url: origin + '/get/reussite-offline.apk' },
+      { label: 'fichier de la version', url: origin + '/downloads/reussite-offline-62.apk' },
+    ];
+    var mirror = mirrorUrl();
+    if (mirror) sources.push({ label: 'miroir GitHub', url: mirror });
+    return sources;
+  }
+
+  function expectedSha() {
+    var line = document.getElementById('sha-line');
+    if (!line) return '';
+    return (line.textContent || '').trim().toLowerCase();
+  }
+
+  function setProgress(ratio) {
+    var bar = document.getElementById('apk-inpage-bar');
+    var wrap = document.getElementById('apk-inpage-progress');
+    if (wrap) wrap.hidden = false;
+    if (bar) bar.style.width = Math.max(4, Math.min(100, Math.round(ratio * 100))) + '%';
+  }
+
+  function setStatus(text, kind) {
+    var status = document.getElementById('apk-inpage-status');
+    if (!status) return;
+    status.textContent = text;
+    status.className = kind || '';
+  }
+
+  function megaBytes(bytes) {
+    if (!bytes) return '0 Mo';
+    var mo = bytes / (1024 * 1024);
+    return (mo >= 10 ? mo.toFixed(0) : mo.toFixed(1)).replace('.', ',') + ' Mo';
+  }
+
+  async function fetchApk(url) {
+    var response = await fetch(url, { cache: 'no-store' });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    var type = (response.headers.get('content-type') || '').toLowerCase();
+    if (type.indexOf('text/html') >= 0) throw new Error('page HTML au lieu du fichier');
+    var total = Number(response.headers.get('content-length') || 0) || null;
+    var blob;
+    if (response.body && typeof response.body.getReader === 'function') {
+      var reader = response.body.getReader();
+      var chunks = [];
+      var received = 0;
+      for (;;) {
+        var step = await reader.read();
+        if (step.done) break;
+        if (step.value) {
+          chunks.push(step.value);
+          received += step.value.byteLength;
+          setProgress(total ? received / total : 0.5);
+          setStatus('Réception : ' + megaBytes(received) + (total ? ' sur ' + megaBytes(total) : ''));
+        }
+      }
+      blob = new Blob(chunks, { type: 'application/vnd.android.package-archive' });
+    } else {
+      blob = await response.blob();
+      setProgress(0.9);
+      setStatus('Réception : ' + megaBytes(blob.size));
+    }
+    return blob;
+  }
+
+  async function sha256Of(blob) {
+    try {
+      if (!window.crypto || !window.crypto.subtle) return null;
+      var buffer = await blob.arrayBuffer();
+      var digest = await window.crypto.subtle.digest('SHA-256', buffer);
+      return Array.prototype.map
+        .call(new Uint8Array(digest), function (byte) {
+          return ('0' + byte.toString(16)).slice(-2);
+        })
+        .join('');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveBlob(blob) {
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = 'reussite-offline.apk';
+    link.rel = 'noopener';
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function () {
+      try {
+        URL.revokeObjectURL(url);
+      } catch (_) {
+        /* rien */
+      }
+    }, 60000);
+  }
+
+  function setupInPageDownload() {
+    var button = document.getElementById('apk-inpage');
+    if (!button) return;
+    if (typeof window.fetch !== 'function' || !window.URL || typeof URL.createObjectURL !== 'function') {
+      button.hidden = true;
+      return;
+    }
+
+    var running = false;
+    button.addEventListener('click', async function () {
+      if (running) return;
+      running = true;
+      button.disabled = true;
+      button.textContent = 'Téléchargement en cours…';
+      setProgress(0.04);
+      setStatus('Connexion au serveur…');
+      var sources = apkSources();
+      var failures = [];
+      for (var index = 0; index < sources.length; index += 1) {
+        var source = sources[index];
+        try {
+          setStatus('Téléchargement depuis le ' + source.label + '…');
+          var blob = await fetchApk(source.url);
+          if (!blob || blob.size < MIN_APK_BYTES) throw new Error('fichier incomplet (' + blob.size + ' octets)');
+          setProgress(0.95);
+          setStatus('Vérification de l’empreinte…');
+          var digest = await sha256Of(blob);
+          var expected = expectedSha();
+          if (digest && expected && digest !== expected) throw new Error('empreinte différente de celle publiée');
+          setProgress(1);
+          saveBlob(blob);
+          setStatus(
+            'Fichier reçu et vérifié (' + megaBytes(blob.size) + '). Ouvre la notification de téléchargement, touche reussite-offline.apk puis Installer.',
+            'ok'
+          );
+          button.textContent = 'Télécharger à nouveau';
+          button.disabled = false;
+          running = false;
+          return;
+        } catch (error) {
+          failures.push(source.label + ' : ' + (error && error.message ? error.message : 'échec'));
+        }
+      }
+      setProgress(1);
+      setStatus(
+        'Téléchargement impossible (' + failures.join(' · ') + '). Utilise le lien direct ci-dessous ou ouvre cette page dans Chrome.',
+        'err'
+      );
+      button.textContent = 'Réessayer';
+      button.disabled = false;
+      running = false;
+    });
+  }
+
   function adaptDevice() {
     var where = device();
     var app = inAppBrowser();
@@ -206,6 +378,8 @@
     var iosCard = document.getElementById('ios-card');
 
     if (where === 'ios') {
+      var inpage = document.getElementById('apk-inpage');
+      if (inpage) inpage.hidden = true;
       if (primary) primary.hidden = true;
       if (title) title.textContent = 'Installer sur l’écran d’accueil';
       if (hint) hint.textContent = 'Aucun fichier à télécharger : Safari ajoute l’application directement.';
@@ -250,6 +424,7 @@
 
   function boot() {
     adaptDevice();
+    setupInPageDownload();
     renderDiagnostics();
     setupInstallButton();
   }

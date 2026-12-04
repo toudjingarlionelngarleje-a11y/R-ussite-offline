@@ -2,6 +2,16 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Check, Download, ExternalLink, Fingerprint, Share2, ShieldCheck, Smartphone } from 'lucide-react';
 import { openPermissionsDialog, APK_PERMISSIONS } from '../lib/permissions';
 import { readSaveData, detectInAppBrowserName } from '../lib/downloadDiagnostics';
+// v62.0 — le téléchargement se fait DANS la page : progression, vérification
+// de l’empreinte, puis enregistrement du fichier par le site lui-même.
+import {
+  formatPercent,
+  resolveApkSources,
+  saveBlobToDevice,
+  transferApk,
+  transferReasonLabel,
+  type ApkTransferProgress,
+} from '../lib/apkTransfer';
 import {
   APK_MIRROR_URL,
   blocksApkDownload,
@@ -17,11 +27,11 @@ import {
 // redirigés vers ce fichier par `vercel.json`, ce qui évite qu’un téléphone
 // garde une page en cache pointant vers un APK supprimé (le serveur renvoyait
 // alors la page HTML à la place du fichier).
-export const APK_VERSION = '61.0';
+export const APK_VERSION = '62.0';
 export const APK_FILE = '/get/reussite-offline.apk';
 export const APK_SHA256_FILE = '/get/reussite-offline.apk.sha256';
-export const APK_SIZE_BYTES = 3512054;
-export const APK_SHA256 = '1b37811e2c5a902d8dd24ccd521e79c2c3a6f2fb564ee9cbdf71cbcb1914056f';
+export const APK_SIZE_BYTES = 3524433;
+export const APK_SHA256 = '59a0284683a97c0903e6deae3e2dd307540747fcbf5268af04c5e889307a2acd';
 
 export const formatApkSize = (bytes: number = APK_SIZE_BYTES): string =>
   `${(bytes / 1024).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} Ko`;
@@ -42,6 +52,15 @@ export const ApkDownloadPanel: React.FC = () => {
   const [copiedLink, setCopiedLink] = useState(false);
   // v61.0 — cause n°1 des « rien ne se passe » : mode Économiseur de données.
   const [saveData, setSaveData] = useState(false);
+  // v62.0 — téléchargement intégré (progression + vérification + secours).
+  const [transferPhase, setTransferPhase] = useState<'idle' | 'working' | 'saved' | 'failed'>('idle');
+  const [transferProgress, setTransferProgress] = useState<ApkTransferProgress>({
+    received: 0,
+    total: APK_SIZE_BYTES,
+    ratio: 0,
+  });
+  const [transferDetail, setTransferDetail] = useState<string | null>(null);
+  const [savedToDevice, setSavedToDevice] = useState(false);
   const inApp = useMemo(() => detectInAppBrowser(), []);
   const chromeUrl = useMemo(() => {
     if (typeof window === 'undefined') return null;
@@ -61,6 +80,31 @@ export const ApkDownloadPanel: React.FC = () => {
       mounted = false;
     };
   }, []);
+
+  const startInSiteDownload = useCallback(async () => {
+    if (transferPhase === 'working') return;
+    setTransferPhase('working');
+    setTransferDetail(null);
+    setSavedToDevice(false);
+    setTransferProgress({ received: 0, total: APK_SIZE_BYTES, ratio: 0 });
+    const outcome = await transferApk({
+      sources: resolveApkSources(),
+      expectedBytes: APK_SIZE_BYTES,
+      expectedSha256: APK_SHA256,
+      onProgress: (next) => setTransferProgress(next),
+    });
+    if (outcome.ok && outcome.blob) {
+      setSavedToDevice(saveBlobToDevice(outcome.blob, APK_FILE_NAME));
+      setTransferPhase('saved');
+      return;
+    }
+    setTransferDetail(
+      outcome.attempts.length > 0
+        ? outcome.attempts.map((attempt) => `${attempt.label} : ${transferReasonLabel(attempt.reason)}`).join(' · ')
+        : transferReasonLabel(outcome.reason)
+    );
+    setTransferPhase('failed');
+  }, [transferPhase]);
 
   const copyApkLink = useCallback(async () => {
     const url = `${typeof window !== 'undefined' ? window.location.origin : ''}${APK_FILE}`;
@@ -175,16 +219,59 @@ export const ApkDownloadPanel: React.FC = () => {
         </div>
       )}
 
-      <a
-        href={APK_FILE}
-        download={APK_FILE_NAME}
-        type="application/vnd.android.package-archive"
-        rel="noopener"
+      <button
+        type="button"
+        onClick={() => void startInSiteDownload()}
         className="mt-3 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-extrabold text-white shadow-md transition hover:bg-emerald-700"
         data-testid="apk-download-link"
       >
-        <Download className="h-4 w-4" /> Télécharger l’APK ({formatApkSize()})
-      </a>
+        <Download className="h-4 w-4" />
+        {transferPhase === 'working'
+          ? `Téléchargement… ${formatPercent(transferProgress.ratio)}`
+          : `Télécharger l’APK (${formatApkSize()})`}
+      </button>
+      {transferPhase === 'working' && (
+        <div className="mt-1.5" data-testid="apk-progress">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+            <div
+              className="h-full rounded-full bg-emerald-600 transition-all"
+              style={{ width: `${Math.round((transferProgress.ratio ?? 0) * 70) + 5}%` }}
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round((transferProgress.ratio ?? 0) * 100)}
+            />
+          </div>
+        </div>
+      )}
+      {transferPhase === 'saved' && (
+        <p
+          className="mt-1.5 rounded-lg bg-emerald-50 px-2 py-1.5 text-[11px] font-bold leading-relaxed text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+          data-testid="apk-transfer-success"
+        >
+          <Check className="mr-1 inline h-3 w-3" /> Fichier reçu et vérifié.{' '}
+          {savedToDevice
+            ? 'Ouvre la notification de téléchargement, touche reussite-offline.apk puis « Installer ».'
+            : 'Utilise le lien direct ci-dessous pour l’enregistrer.'}
+        </p>
+      )}
+      {transferPhase === 'failed' && (
+        <p
+          className="mt-1.5 rounded-lg bg-rose-50 px-2 py-1.5 text-[11px] font-bold leading-relaxed text-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+          data-testid="apk-transfer-error"
+        >
+          <AlertTriangle className="mr-1 inline h-3 w-3" /> Téléchargement inachevé : {transferDetail}
+        </p>
+      )}
+      <p className="mt-1.5 text-[10.5px] font-bold">
+        <a
+          href="/telecharger"
+          className="text-emerald-700 underline underline-offset-2 dark:text-emerald-300"
+          data-testid="apk-full-page-link"
+        >
+          Ouvrir la page de téléchargement (progression et vérification)
+        </a>
+      </p>
       <p className="mt-1.5 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
         Le téléchargement ne démarre pas ?{' '}
         <a

@@ -807,12 +807,27 @@ interface AppContextValue {
   clearNotifications: (audience?: 'user' | 'owner') => void;
 }
 
+/**
+ * v62.0 — `/telecharger` (et `?telecharger=1`) ouvre directement la page de
+ * téléchargement de l’application : une adresse courte, partageable, qui
+ * fonctionne même sans compte.
+ */
+const DOWNLOAD_PAGE_REQUESTED = (() => {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (/^\/telecharger\/?$/i.test(window.location.pathname)) return true;
+    return new URLSearchParams(window.location.search).has('telecharger');
+  } catch {
+    return false;
+  }
+})();
+
 const AppContext = createContext<AppContextValue | null>(null);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<AppState>(() => createEmptyInitialState());
   const [hydrated, setHydrated] = useState(false);
-  const [screen, setScreen] = useState<ScreenId>('auth');
+  const [screen, setScreen] = useState<ScreenId>(DOWNLOAD_PAGE_REQUESTED ? 'install-app' : 'auth');
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('maths');
   const [selectedCourseId, setSelectedCourseId] = useState<string>('course-maths-second-degre');
   const [selectedFicheId, setSelectedFicheId] = useState<string>('fiche-maths-second-degre');
@@ -908,9 +923,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           },
         });
         if (validActiveProfile) {
-          setScreen(validActiveProfile.onboardingCompleted ? 'dashboard' : 'onboarding-exam');
+          setScreen(
+            DOWNLOAD_PAGE_REQUESTED
+              ? 'install-app'
+              : validActiveProfile.onboardingCompleted
+              ? 'dashboard'
+              : 'onboarding-exam'
+          );
         } else {
-          setScreen('auth');
+          setScreen(DOWNLOAD_PAGE_REQUESTED ? 'install-app' : 'auth');
         }
       } else if (urlThreat) {
         setState((prev) => {

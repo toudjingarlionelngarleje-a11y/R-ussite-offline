@@ -125,6 +125,15 @@ export const MobileDownloadBanner: React.FC = () => {
           Comment installer ?
         </button>
       </div>
+      <p className="mt-1.5 text-[10.5px] font-bold">
+        <a
+          href="/telecharger"
+          className="text-emerald-700 underline underline-offset-2 dark:text-emerald-300"
+          data-testid="mobile-banner-full-page"
+        >
+          Page de téléchargement : progression, vérification, guide
+        </a>
+      </p>
       {inApp && (
         <p
           className="mt-2 text-[10.5px] font-semibold leading-snug text-amber-900 dark:text-amber-200"
