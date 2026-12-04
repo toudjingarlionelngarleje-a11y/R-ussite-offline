@@ -57,6 +57,12 @@
       .diag-warning .diag-icon { color: #fbbf24; }
       .diag-blocked .diag-icon { color: #f87171; }
       .diag-detail { color: #cbd5e1; }
+      .bar { height: 8px; border-radius: 999px; background: rgba(148, 163, 184, .25); overflow: hidden; margin-top: 10px; }
+      .bar > span { display: block; height: 100%; width: 4%; border-radius: 999px; background: linear-gradient(90deg, #34d399, #22d3ee); transition: width .2s linear; }
+      #apk-inpage-progress { margin-top: 4px; }
+      #apk-inpage-status { font-size: 12px; font-weight: 700; }
+      #apk-inpage-status.ok { color: #6ee7b7; }
+      #apk-inpage-status.err { color: #fca5a5; }
       .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; word-break: break-all; color: #94a3b8; }
       footer { max-width: 480px; margin: 0 auto; padding: 4px 16px 0; }
     </style>
@@ -72,10 +78,15 @@
       <section class="card" id="device-card">
         <h2 id="device-title">Télécharger l’application</h2>
         <div id="device-block">
-          <a class="btn" id="apk-primary" href="/get/reussite-offline.apk" download="reussite-offline.apk"
-             type="application/vnd.android.package-archive">Télécharger l’application Android (3,4 Mo)</a>
+          <button class="btn" id="apk-inpage" type="button">Télécharger ici, sans quitter la page</button>
+          <div id="apk-inpage-progress" hidden>
+            <div class="bar"><span id="apk-inpage-bar"></span></div>
+            <p id="apk-inpage-status">Préparation…</p>
+          </div>
+          <a class="btn secondary" id="apk-primary" href="/get/reussite-offline.apk" download="reussite-offline.apk"
+             type="application/vnd.android.package-archive">Ou utiliser le lien direct (3,4 Mo)</a>
           <a class="btn secondary" id="apk-mirror" rel="noopener noreferrer"
-             href="https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v61.0/public/get/reussite-offline.apk">Autre lien (miroir)</a>
+             href="https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v62.0/public/get/reussite-offline.apk">Autre lien (miroir)</a>
           <p class="hint" id="device-hint">Fichier <b>reussite-offline.apk</b> · Android 7.0 ou plus récent.</p>
         </div>
       </section>
@@ -123,7 +134,7 @@
       <section class="card">
         <h2>Vérifier le fichier</h2>
         <p class="hint">Empreinte SHA-256 publiée à côté du fichier :</p>
-        <p class="mono" id="sha-line">1b37811e2c5a902d8dd24ccd521e79c2c3a6f2fb564ee9cbdf71cbcb1914056f</p>
+        <p class="mono" id="sha-line">59a0284683a97c0903e6deae3e2dd307540747fcbf5268af04c5e889307a2acd</p>
         <p class="hint"><a class="small" href="/get/reussite-offline.apk.sha256">Ouvrir le fichier d’empreinte</a></p>
       </section>
     </main>

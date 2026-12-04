@@ -117,6 +117,14 @@ export const WelcomeScreen: React.FC = () => {
                       </a>
                       <p className="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">
                         <a
+                          href="/telecharger"
+                          className="font-extrabold text-emerald-700 underline underline-offset-2 dark:text-emerald-300"
+                          data-testid="welcome-download-page"
+                        >
+                          Page de téléchargement (progression et vérification)
+                        </a>
+                        {' · '}
+                        <a
                           href={APK_MIRROR_URL}
                           target="_blank"
                           rel="noopener noreferrer"

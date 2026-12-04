@@ -7,7 +7,7 @@ Internet, dès le premier lancement.
 | Élément | Valeur |
 |---|---|
 | Nom du paquet | `com.reussiteoffline.app` |
-| Version | `61.0` (versionCode `61`) |
+| Version | `62.0` (versionCode `62`) |
 | APK publié | `public/get/reussite-offline.apk` (3 503 662 octets) |
 | Empreinte SHA-256 | `4a301fde1463b6a3866996ce6e65feb25efe866e37b74148ef36ab9f3438d1db` |
 | Android minimal | 7.0 (API 24) · cible API 34 |

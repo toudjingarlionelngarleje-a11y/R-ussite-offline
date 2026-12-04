@@ -24,6 +24,7 @@ import {
   RefreshCw,
   Shield,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   StickyNote,
   Sun,
@@ -102,7 +103,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     screen === 'welcome' ||
     screen === 'auth' ||
     screen === 'onboarding-exam' ||
-    screen === 'onboarding-goals';
+    screen === 'onboarding-goals' ||
+    // v62.0 — la page de téléchargement a son propre en-tête et doit rester
+    // accessible même sans compte (c’est le premier geste d’un nouvel arrivant).
+    screen === 'install-app';
 
   const isFocusLocked =
     (screen === 'mock-exam' || screen === 'training') &&
@@ -140,6 +144,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     {
       label: 'Hors ligne & Personnel',
       items: [
+        { id: 'install-app', label: 'Installer l’app (APK)', icon: Smartphone },
         { id: 'downloads', label: 'Téléchargements', icon: Download },
         { id: 'generator', label: 'Générateur de fiches', icon: Wand2 },
         { id: 'favorites', label: 'Favoris', icon: Heart },

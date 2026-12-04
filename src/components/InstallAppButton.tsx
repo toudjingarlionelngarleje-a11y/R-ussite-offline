@@ -92,7 +92,11 @@ export const InstallAppButton: React.FC<Props> = ({ variant = 'header', classNam
       notify('L’application est déjà installée : lance-la depuis ton écran d’accueil.', 'info');
       return;
     }
-    if (!promptEvent) {
+    // v62.0 — sur Android, le bouton ouvre la fenêtre de téléchargement (volet
+    // APK) plutôt que d’installer silencieusement la version web : l’APK est ce
+    // que l’utilisateur vient chercher, et le volet contient aussi la PWA.
+    if (!promptEvent || detectInstallPlatform() === 'android') {
+      setTab(defaultInstallTab(detectInstallPlatform()));
       setOpen(true);
       return;
     }
@@ -207,6 +211,16 @@ export const InstallAppButton: React.FC<Props> = ({ variant = 'header', classNam
                 </button>
               ))}
             </div>
+
+            <p className="mt-2 text-right">
+              <a
+                href="/telecharger"
+                className="text-[11px] font-bold text-emerald-700 underline underline-offset-2 dark:text-emerald-300"
+                data-testid="install-app-full-page"
+              >
+                Page de téléchargement complète →
+              </a>
+            </p>
 
             {tab === 'apk' ? (
               <div className="mt-3">

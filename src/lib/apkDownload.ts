@@ -12,8 +12,8 @@
  * d’échouer en silence.
  */
 
-export const APK_MIRROR_URL =
-  'https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v61.0/public/get/reussite-offline.apk';
+// v62.0 — une seule adresse de miroir pour tout le site (voir apkTransfer).
+export { APK_MIRROR_URL } from './apkTransfer';
 
 export type InAppBrowser = 'whatsapp' | 'facebook' | 'instagram' | 'opera-mini' | 'other' | null;
 
