@@ -28,6 +28,7 @@ export const StorageSyncScreen: React.FC = () => {
     toggleSimulateSyncError,
     syncNow,
     cloudAccounts,
+    cloudAccess,
     saveAllAccountsToCloud,
     removeDownloadedItem,
     clearAllDownloads,
@@ -245,6 +246,21 @@ export const StorageSyncScreen: React.FC = () => {
                   : `${cloudAccounts.pending + cloudAccounts.failed} en attente — reprise automatique`}
               </span>
             </div>
+            {/* v63.0 — la liaison Cloud est visible, y compris dans l’APK */}
+            <p
+              className={`mt-2 flex items-start gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-semibold leading-relaxed ${
+                cloudAccess.usable
+                  ? 'bg-emerald-100/70 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-100'
+                  : 'bg-amber-100/70 text-amber-900 dark:bg-amber-900/40 dark:text-amber-100'
+              }`}
+              data-testid="cloud-access-status"
+            >
+              <Cloud className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>
+                <strong>{cloudAccess.label}</strong>
+                {cloudAccess.host ? ` · ${cloudAccess.host}` : ''} — {cloudAccess.hint}
+              </span>
+            </p>
             <p className="mt-1 text-[11px] text-emerald-900/80 dark:text-emerald-200/80">
               {cloudAccounts.lastSavedAt
                 ? `Dernière sauvegarde confirmée : ${new Date(cloudAccounts.lastSavedAt).toLocaleString('fr-FR')}`
