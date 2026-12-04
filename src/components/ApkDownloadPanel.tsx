@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Check, Download, ExternalLink, Fingerprint, Share2, ShieldCheck, Smartphone } from 'lucide-react';
 import { openPermissionsDialog, APK_PERMISSIONS } from '../lib/permissions';
+import { readSaveData, detectInAppBrowserName } from '../lib/downloadDiagnostics';
 import {
   APK_MIRROR_URL,
   blocksApkDownload,
@@ -16,11 +17,11 @@ import {
 // redirigés vers ce fichier par `vercel.json`, ce qui évite qu’un téléphone
 // garde une page en cache pointant vers un APK supprimé (le serveur renvoyait
 // alors la page HTML à la place du fichier).
-export const APK_VERSION = '60.0';
+export const APK_VERSION = '61.0';
 export const APK_FILE = '/get/reussite-offline.apk';
 export const APK_SHA256_FILE = '/get/reussite-offline.apk.sha256';
-export const APK_SIZE_BYTES = 3512053;
-export const APK_SHA256 = '42ce3ce49cd5255ac45636434ad046fcb929a52b8e711683b2ce04f14bba6cdb';
+export const APK_SIZE_BYTES = 3512054;
+export const APK_SHA256 = '1b37811e2c5a902d8dd24ccd521e79c2c3a6f2fb564ee9cbdf71cbcb1914056f';
 
 export const formatApkSize = (bytes: number = APK_SIZE_BYTES): string =>
   `${(bytes / 1024).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} Ko`;
@@ -39,10 +40,16 @@ export const ApkDownloadPanel: React.FC = () => {
   // v59.0 — vérification réelle du fichier + navigateurs intégrés
   const [availability, setAvailability] = useState<ApkAvailability | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  // v61.0 — cause n°1 des « rien ne se passe » : mode Économiseur de données.
+  const [saveData, setSaveData] = useState(false);
   const inApp = useMemo(() => detectInAppBrowser(), []);
   const chromeUrl = useMemo(() => {
     if (typeof window === 'undefined') return null;
     return chromeIntentUrl(`${window.location.origin}${APK_FILE}?apk=1`);
+  }, []);
+
+  useEffect(() => {
+    setSaveData(readSaveData());
   }, []);
 
   useEffect(() => {
@@ -116,6 +123,22 @@ export const ApkDownloadPanel: React.FC = () => {
           </p>
         </div>
       </div>
+
+      {saveData && (
+        <div
+          className="mt-3 rounded-xl border border-rose-300 bg-rose-50 p-2.5 text-[11px] leading-relaxed text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+          data-testid="apk-savedata-warning"
+        >
+          <p className="flex items-start gap-1.5 font-bold">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            Mode « Économiseur de données » activé : Chrome bloque les téléchargements.
+          </p>
+          <p className="mt-1">
+            Désactive-le (Chrome ⋮ → Paramètres → Économiseur de données → Désactivé), recharge cette page, puis
+            retélécharge.
+          </p>
+        </div>
+      )}
 
       {inApp && blocksApkDownload(inApp) && (
         <div

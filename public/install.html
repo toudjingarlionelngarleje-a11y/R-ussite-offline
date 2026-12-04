@@ -49,6 +49,14 @@
       }
       .warn h2 { color: #fcd34d; }
       a.small { color: #93c5fd; font-size: 11.5px; }
+      #diag-list { list-style: none; margin: 0; padding: 0; }
+      #diag-list li { margin: 9px 0; font-size: 12.5px; line-height: 1.55; }
+      #diag-list li b { display: block; font-size: 13px; }
+      .diag-icon { font-weight: 800; margin-right: 6px; }
+      .diag-ok .diag-icon { color: #34d399; }
+      .diag-warning .diag-icon { color: #fbbf24; }
+      .diag-blocked .diag-icon { color: #f87171; }
+      .diag-detail { color: #cbd5e1; }
       .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; word-break: break-all; color: #94a3b8; }
       footer { max-width: 480px; margin: 0 auto; padding: 4px 16px 0; }
     </style>
@@ -67,9 +75,18 @@
           <a class="btn" id="apk-primary" href="/get/reussite-offline.apk" download="reussite-offline.apk"
              type="application/vnd.android.package-archive">Télécharger l’application Android (3,4 Mo)</a>
           <a class="btn secondary" id="apk-mirror" rel="noopener noreferrer"
-             href="https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v60.0/public/get/reussite-offline.apk">Autre lien (miroir)</a>
+             href="https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v61.0/public/get/reussite-offline.apk">Autre lien (miroir)</a>
           <p class="hint" id="device-hint">Fichier <b>reussite-offline.apk</b> · Android 7.0 ou plus récent.</p>
         </div>
+      </section>
+
+      <section class="card" id="diag-card">
+        <h2>Pourquoi ça peut refuser (vérifié sur ton téléphone)</h2>
+        <ul id="diag-list">
+          <li>Vérification de l’appareil…</li>
+        </ul>
+        <button class="btn secondary" id="pwa-install" hidden type="button">Installer sans téléchargement (recommandé)</button>
+        <p class="hint" id="pwa-note" hidden>Le navigateur installe l’application directement : aucun fichier, aucun réglage à changer.</p>
       </section>
 
       <section class="card">
@@ -106,7 +123,7 @@
       <section class="card">
         <h2>Vérifier le fichier</h2>
         <p class="hint">Empreinte SHA-256 publiée à côté du fichier :</p>
-        <p class="mono" id="sha-line">42ce3ce49cd5255ac45636434ad046fcb929a52b8e711683b2ce04f14bba6cdb</p>
+        <p class="mono" id="sha-line">1b37811e2c5a902d8dd24ccd521e79c2c3a6f2fb564ee9cbdf71cbcb1914056f</p>
         <p class="hint"><a class="small" href="/get/reussite-offline.apk.sha256">Ouvrir le fichier d’empreinte</a></p>
       </section>
     </main>
