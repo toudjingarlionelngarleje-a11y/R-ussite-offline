@@ -42,6 +42,11 @@ export const isSupabaseConfigured = Boolean(
   isTrustedSupabaseUrl(supabaseUrl) && supabaseAnonKey && supabaseAnonKey.length > 20
 );
 
+/** v63.0 — URL Cloud réellement utilisée (affichée dans l’interface). */
+export function getSupabaseUrl(): string | null {
+  return isTrustedSupabaseUrl(supabaseUrl) ? (supabaseUrl as string) : null;
+}
+
 let client: SupabaseClient | null = null;
 
 export function getSupabaseClient(): SupabaseClient | null {
@@ -1037,6 +1042,89 @@ function hydrateProfileFromCloudRow(data: Record<string, unknown>): UserProfile 
 }
 
 /**
+ * v63.0 — Recherche EXPLICITE d’un compte dans le Cloud.
+ *
+ * Contrairement à `fetchCloudProfileByEmail` (qui renvoie `null` aussi bien
+ * pour « compte absent » que pour « réseau en panne »), cette fonction
+ * distingue les deux cas : c’est ce qui permet à l’écran de récupération de
+ * dire la vérité à l’utilisateur au lieu d’un « identifiants incorrects ».
+ */
+export interface CloudAccountPreview {
+  id: string;
+  name: string;
+  email: string;
+  role: AccountRole;
+  plan: 'gratuit' | 'premium';
+  streakDays: number;
+  sessions: number;
+  notes: number;
+  flashcards: number;
+  courses: number;
+  lastUpdate: string | null;
+  hasCloudPassword: boolean;
+  requiresActivation: boolean;
+  has2fa: boolean;
+}
+
+export type CloudAccountLookup =
+  | { status: 'found'; preview: CloudAccountPreview }
+  | { status: 'not-found' }
+  | { status: 'unavailable'; error: string };
+
+export async function lookupCloudAccountByEmail(email: string): Promise<CloudAccountLookup> {
+  const sb = getSupabaseClient();
+  const cleanEmail = (email ?? '').trim().toLowerCase();
+  if (!sb) return { status: 'unavailable', error: 'Cloud non configuré dans cette installation.' };
+  if (!cleanEmail) return { status: 'unavailable', error: 'Adresse e-mail vide.' };
+  try {
+    const { data, error } = await sb
+      .from('user_profiles')
+      .select(
+        'id, email, name, role, plan, streak_days, password_hash, cloud_state_json, updated_at, mfa_enabled'
+      )
+      .ilike('email', cleanEmail)
+      .order('updated_at', { ascending: false })
+      .limit(5);
+    if (error) return { status: 'unavailable', error: error.message };
+    if (!data || data.length === 0) return { status: 'not-found' };
+    const rows = data as Record<string, unknown>[];
+    const row = rows.find((r) => r.role === 'owner') ?? rows[0];
+    const json =
+      row.cloud_state_json && typeof row.cloud_state_json === 'object'
+        ? (row.cloud_state_json as Partial<PortableCloudAccountData>)
+        : {};
+    const hasCloudPassword = isUsablePasswordHash(row.password_hash as string | null);
+    return {
+      status: 'found',
+      preview: {
+        id: String(row.id ?? ''),
+        name: String(row.name ?? 'Compte Réussite'),
+        email: String(row.email ?? cleanEmail),
+        role: (row.role as AccountRole) ?? 'user',
+        plan: row.plan === 'premium' ? 'premium' : 'gratuit',
+        streakDays: Math.max(1, Number(row.streak_days ?? json.streakDays ?? 1)),
+        sessions: Array.isArray(json.sessions) ? json.sessions.length : 0,
+        notes: Array.isArray(json.notes) ? json.notes.length : 0,
+        flashcards:
+          json.flashcardProgress && typeof json.flashcardProgress === 'object'
+            ? Object.keys(json.flashcardProgress).length
+            : 0,
+        courses: Array.isArray(json.completedCourseIds) ? json.completedCourseIds.length : 0,
+        lastUpdate: row.updated_at ? String(row.updated_at) : null,
+        hasCloudPassword,
+        requiresActivation: !hasCloudPassword,
+        has2fa: Boolean(row.mfa_enabled),
+      },
+    };
+  } catch (err) {
+    return {
+      status: 'unavailable',
+      error: err instanceof Error ? err.message : 'Réseau indisponible.',
+    };
+  }
+}
+
+/**
  * Fetches an existing user profile from Supabase Cloud by email so an existing user
  * opening the link on a new browser or device can log straight into their account.
  */
@@ -1188,12 +1276,14 @@ export async function fetchCloudAccountBundleByEmail(
         courses: Array.isArray(rawJson.favorites?.courses) ? rawJson.favorites.courses : [],
         questions: Array.isArray(rawJson.favorites?.questions) ? rawJson.favorites.questions : [],
       },
+      // v63.0 — tri défensif : une sauvegarde Cloud partielle ne doit jamais
+      // faire échouer toute la récupération du compte (ancien « compte absent »).
       sessions: Array.from(sessionMap.values()).sort((a, b) =>
-        b.completedAt.localeCompare(a.completedAt)
+        String(b?.completedAt ?? '').localeCompare(String(a?.completedAt ?? ''))
       ),
       flashcardProgress: fcMap,
       notes: Array.from(noteMap.values()).sort((a, b) =>
-        b.updatedAt.localeCompare(a.updatedAt)
+        String(b?.updatedAt ?? '').localeCompare(String(a?.updatedAt ?? ''))
       ),
       highlights: Array.isArray(rawJson.highlights) ? rawJson.highlights : [],
       studyPlan: Array.isArray(rawJson.studyPlan) ? rawJson.studyPlan : [],

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { CHAPTERS, SUBJECTS, USER_CATEGORIES } from '../data';
 import { LegacyCloudAccountPreview, useApp } from '../context/AppContext';
+import { CloudRecoveryPanel } from '../components/CloudRecoveryPanel';
 import { isTwoFactorMandatoryForProfile } from '../lib/twoFactor';
 import { UserCategory } from '../types';
 
@@ -424,6 +425,21 @@ export const AuthScreen: React.FC = () => {
                 : 'Se connecter à mon compte'}
             </button>
 
+            {tab === 'login' && (
+              <button
+                type="button"
+                onClick={() => {
+                  const field = document.getElementById('cloud-recovery-email');
+                  field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  (field as HTMLInputElement | null)?.focus();
+                }}
+                className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-indigo-300 bg-indigo-50 px-3 text-xs font-extrabold text-indigo-900 hover:bg-indigo-100 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200"
+                data-testid="auth-open-recovery"
+              >
+                <Cloud className="h-3.5 w-3.5" /> Je n’arrive pas à récupérer mon compte → chercher dans le Cloud
+              </button>
+            )}
+
             <div className="pt-1 text-center text-xs text-slate-500 dark:text-slate-400">
               {tab === 'register' ? (
                 <>
@@ -498,6 +514,18 @@ export const AuthScreen: React.FC = () => {
               </div>
             </div>
           )}
+
+          <CloudRecoveryPanel
+            defaultEmail={email}
+            onNeedsActivation={(preview) => {
+              setLegacyAccount(preview);
+              setCloudNewPassword('');
+              setCloudConfirmPassword('');
+              setCloudMfaInput('');
+              setError(null);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
 
           <div className="hc-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">

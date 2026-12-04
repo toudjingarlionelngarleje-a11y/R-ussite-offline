@@ -64,7 +64,10 @@ import {
   checkCloudEmailExists,
   fetchCloudAccountBundleByEmail,
   fetchProfileMfaFromCloud,
+  getSupabaseUrl,
   isSupabaseConfigured,
+  lookupCloudAccountByEmail,
+  type CloudAccountLookup,
   PortableCloudAccountData,
   publishOwnerCloudQuestion,
   registerProfileToCloudWithRetry,
@@ -75,7 +78,10 @@ import {
   verifyProfileInCloud,
 } from '../lib/supabaseSync';
 import { hasPremiumAccess } from '../lib/premiumAccess';
-import { isLocalBundle, isOfflineAccount } from '../lib/offlineAccess';
+import { isOfflineAccount } from '../lib/offlineAccess';
+// v63.0 — Cloud joignable depuis l’application installée (APK / PWA), sans le
+// blocage historique « isLocalBundle » qui rendait la récupération impossible.
+import { cloudAccessBlockedMessage, readCloudAccess, type CloudAccess } from '../lib/cloudAccess';
 import {
   buildPaymentOrderId,
   extendPremiumUntil,
@@ -525,6 +531,10 @@ export interface LoginAccountResult {
   error?: string;
   requiresCloudActivation?: boolean;
   legacyAccount?: LegacyCloudAccountPreview;
+  /** v63.0 — le Cloud a-t-il réellement été interrogé pour cette tentative ? */
+  cloudChecked?: boolean;
+  /** v63.0 — un compte existe-t-il dans le Cloud avec cet e-mail ? */
+  cloudAccountExists?: boolean;
 }
 
 function mergeRevisionProgress(
@@ -676,6 +686,10 @@ interface AppContextValue {
     category: UserCategory;
   }) => Promise<{ ok: boolean; error?: string }>;
   loginAccount: (email: string, password: string) => Promise<LoginAccountResult>;
+  /** v63.0 — état réel de la liaison Cloud (APK, PWA, navigateur). */
+  cloudAccess: CloudAccess;
+  /** v63.0 — recherche d’un compte déjà créé dans le Cloud (sans mot de passe). */
+  lookupCloudAccount: (email: string) => Promise<CloudAccountLookup>;
   activateLegacyCloudAccount: (input: {
     email: string;
     newPassword: string;
@@ -1086,6 +1100,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const isOnline = browserOnline && !state.simulatedOffline;
 
+  // v63.0 — liaison Cloud réelle : l’APK (127.0.0.1) n’est PLUS exclue.
+  const cloudAccess = useMemo<CloudAccess>(
+    () =>
+      readCloudAccess({
+        configured: isSupabaseConfigured,
+        online: browserOnline,
+        simulatedOffline: Boolean(state.simulatedOffline),
+        supabaseUrl: getSupabaseUrl(),
+      }),
+    [browserOnline, state.simulatedOffline]
+  );
+
+  const lookupCloudAccount = useCallback(
+    async (email: string): Promise<CloudAccountLookup> => {
+      if (!cloudAccess.usable) {
+        return {
+          status: 'unavailable',
+          error:
+            cloudAccessBlockedMessage(cloudAccess, 'chercher ton compte') || 'Le Cloud est indisponible.',
+        };
+      }
+      return lookupCloudAccountByEmail(email);
+    },
+    [cloudAccess]
+  );
+
   const activeProfile = useMemo(() => {
     const raw = state.profiles.find((p) => p.id === state.activeProfileId) ?? null;
     return raw ? applyOwnerEntitlements(raw) : null;
@@ -1202,16 +1242,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           );
         }
         return { ok: true, saved: 0, failed: 0, pending: 0 };
-      }
-      if (isLocalBundle()) {
-        const pending = buildCloudAccountReport(entries, cloudProfiles).pending;
-        if (!silent) {
-          notify(
-            'Version installée hors ligne : le Cloud reste optionnel. Ouvre le site avec Internet pour synchroniser tes comptes.',
-            'info'
-          );
-        }
-        return { ok: false, saved: 0, failed: 0, pending };
       }
       if (!isSupabaseConfigured) {
         const pending = buildCloudAccountReport(entries, cloudProfiles).pending;
@@ -1333,7 +1363,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       return { ok: failures.length === 0, saved, failed: failures.length, pending: report.pending };
     },
-    [state, isOnline, notify, persistCloudLedger]
+    [state, isOnline, cloudAccess, notify, persistCloudLedger]
   );
 
   // Reprise automatique : tout compte non confirmé est renvoyé dès que possible.
@@ -1892,7 +1922,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // (il reste « en attente » tant que le Cloud ne l’a pas relu et confirmé).
       persistCloudLedger(upsertProfilesIntoLedger(cloudLedgerRef.current, [...state.profiles, newProfile]));
 
-      if (isOnline && isSupabaseConfigured && !isLocalBundle()) {
+      if (cloudAccess.usable) {
         persistCloudLedger(markAccountAttempt(cloudLedgerRef.current, newProfile.email, new Date().toISOString()));
         const initialSnapshot = buildPortableCloudSnapshot(state);
         const cloudRes = await registerProfileToCloudWithRetry(newProfile, initialSnapshot, 3);
@@ -1960,7 +1990,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
       return { ok: true };
     },
-    [state, isOnline, guardInput, logSecurityEvent, enqueueSync, notify, persistCloudLedger]
+    [state, isOnline, cloudAccess, guardInput, logSecurityEvent, enqueueSync, notify, persistCloudLedger]
   );
 
   const loginAccount = useCallback(
@@ -2035,10 +2065,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       // Always consult Supabase Cloud when online so cross-device accounts, legacy accounts,
       // Owner entitlements, 2FA, and full progress (sessions, notes, flashcards) stay unified.
-      const cloudBundle =
-        isOnline && isSupabaseConfigured && !isLocalBundle()
-          ? await fetchCloudAccountBundleByEmail(trimmedEmail)
-          : null;
+      // v63.0 — le Cloud est interrogé depuis TOUS les environnements (site,
+      // PWA, APK). C’est ce qui permet de retrouver un compte créé ailleurs.
+      const cloudBundle = cloudAccess.usable ? await fetchCloudAccountBundleByEmail(trimmedEmail) : null;
 
       // Case 1: Account exists in Cloud without a Cloud password_hash yet (pre-v17 legacy user or Owner on a new device)
       const localPasswordOk = localFound
@@ -2105,11 +2134,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             },
           };
         });
+        // v63.0 — message honnête : on sait si le Cloud a été interrogé et si
+        // le compte y existe. Fini le « e-mail ou mot de passe incorrect »
+        // alors que le compte est bien dans le Cloud.
+        const cloudMessage = cloudBundle
+          ? `Le compte ${trimmedEmail} existe bien dans le Cloud, mais le mot de passe saisi ne correspond pas. Saisis le mot de passe créé sur ton autre appareil.`
+          : cloudAccess.usable
+            ? `Aucun compte avec l’adresse ${trimmedEmail} : ni sur cet appareil, ni dans le Cloud. Vérifie l’orthographe de l’adresse, ou crée le compte.`
+            : `Impossible de vérifier ton compte dans le Cloud (${cloudAccess.label}). ${cloudAccess.hint}`;
         return {
           ok: false,
+          cloudChecked: cloudAccess.usable,
+          cloudAccountExists: Boolean(cloudBundle),
           error: triggerLock
             ? '5 échecs détectés : compte temporairement verrouillé pendant 5 minutes (anti-bruteforce).'
-            : 'E-mail ou mot de passe incorrect. Si tu n’as pas encore de compte, utilise l’onglet « Créer un compte ».',
+            : cloudMessage,
         };
       }
 
@@ -2160,7 +2199,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
 
       // Always ensure this authenticated account + its password hash + snapshot are synced to Cloud
-      if (isOnline && isSupabaseConfigured && !isLocalBundle()) {
+      if (cloudAccess.usable) {
         const snapshot = buildPortableCloudSnapshot({
           ...state,
           ...mergedCloudPatch,
@@ -2181,9 +2220,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : `Bon retour, ${normalizedFound.name} ! Compte synchronisé avec le Cloud.`,
         needs2fa ? 'info' : 'success'
       );
-      return { ok: true };
+      return { ok: true, cloudChecked: cloudAccess.usable, cloudAccountExists: Boolean(cloudBundle) };
     },
-    [state, isOnline, guardInput, notify]
+    [state, cloudAccess, guardInput, notify]
   );
 
   const activateLegacyCloudAccount = useCallback(
@@ -4489,6 +4528,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveAllAccountsToCloud,
     registerAccount,
     loginAccount,
+    cloudAccess,
+    lookupCloudAccount,
     activateLegacyCloudAccount,
     connectAllAccountsToCloud,
     switchProfile,

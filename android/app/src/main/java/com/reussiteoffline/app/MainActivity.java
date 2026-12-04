@@ -35,7 +35,7 @@ import android.widget.TextView;
 import java.util.Calendar;
 
 /**
- * v62.0 — Coque Android officielle de Réussite Offline, **autonome hors ligne**.
+ * v63.0 — Coque Android officielle de Réussite Offline, **autonome hors ligne**.
  *
  * L’APK embarque la totalité du site dans `assets/www` et le sert depuis un
  * petit serveur HTTP local (`http://127.0.0.1:<port>`). L’application s’ouvre
@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
         try {
             assetServer = new LocalAssetServer(getApplicationContext(), LOCAL_ASSETS_ROOT);
             int port = assetServer.start();
-            return "http://" + LOCAL_HOST + ":" + port + "/index.html?source=apk&v=62";
+            return "http://" + LOCAL_HOST + ":" + port + "/index.html?source=apk&v=63";
         } catch (Exception e) {
             assetServer = null;
             return null;
@@ -141,7 +141,7 @@ public class MainActivity extends Activity {
         view.addJavascriptInterface(new NativeStorageBridge(), JS_BRIDGE);
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString() + " ReussiteOffline/62.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " ReussiteOffline/63.0");
 
         view.setBackgroundColor(Color.WHITE);
         view.setWebViewClient(new WebViewClient() {
