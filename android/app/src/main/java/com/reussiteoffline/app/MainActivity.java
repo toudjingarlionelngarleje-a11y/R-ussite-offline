@@ -35,10 +35,13 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 import java.util.Calendar;
+import java.util.Locale;
 
 /**
- * v66.0 — Coque Android officielle de Réussite Offline, **autonome hors ligne**.
+ * v67.0 — Coque Android officielle de Réussite Offline, **autonome hors ligne**.
  *
  * L’APK embarque la totalité du site dans `assets/www` et le sert depuis un
  * petit serveur HTTP local (`http://127.0.0.1:<port>`). L’application s’ouvre
@@ -64,6 +67,9 @@ public class MainActivity extends Activity {
     private ProgressBar progress;
     private View offlineView;
     private PermissionRequest pendingMicrophoneRequest;
+    /** v67.0 — lien profond Google reçu avant que le WebView ne soit prêt. */
+    private String pendingAuthCallback;
+    private boolean pageReady;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -101,6 +107,10 @@ public class MainActivity extends Activity {
         }
 
         askNotificationPermission();
+
+        // v67.0 — l’application a pu être relancée par le retour Google
+        // (processus tué pendant la connexion dans le navigateur).
+        dispatchAuthCallback(getIntent());
     }
 
     /** Démarre le serveur local d’assets et renvoie l’URL de l’application. */
@@ -108,11 +118,46 @@ public class MainActivity extends Activity {
         try {
             assetServer = new LocalAssetServer(getApplicationContext(), LOCAL_ASSETS_ROOT);
             int port = assetServer.start();
-            return "http://" + LOCAL_HOST + ":" + port + "/index.html?source=apk&v=66";
+            return "http://" + LOCAL_HOST + ":" + port + "/index.html?source=apk&v=67";
         } catch (Exception e) {
             assetServer = null;
             return null;
         }
+    }
+
+    /**
+     * v67.0 — retour de la connexion Google : le navigateur rouvre
+     * `reussiteoffline://auth-callback?code=…` et on transmet le lien au WebView,
+     * qui échange le code puis ouvre la session.
+     */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        dispatchAuthCallback(intent);
+    }
+
+    private void dispatchAuthCallback(Intent intent) {
+        if (intent == null || intent.getData() == null) return;
+        Uri data = intent.getData();
+        if (!"reussiteoffline".equals(data.getScheme()) || !"auth-callback".equals(data.getHost())) return;
+        deliverAuthCallback(data.toString());
+    }
+
+    /** Transmet le lien de retour au WebView (ou le garde pour la fin du chargement). */
+    private void deliverAuthCallback(final String url) {
+        pendingAuthCallback = url;
+        if (webView == null || !pageReady) return;
+        pendingAuthCallback = null;
+        final String script =
+                "window.__reussiteHandleAuthCallback && window.__reussiteHandleAuthCallback("
+                        + JSONObject.quote(url) + ");";
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                webView.evaluateJavascript(script, null);
+            }
+        });
     }
 
     @Override
@@ -144,7 +189,7 @@ public class MainActivity extends Activity {
         view.addJavascriptInterface(new NativeStorageBridge(), JS_BRIDGE);
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString() + " ReussiteOffline/66.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " ReussiteOffline/67.0");
 
         view.setBackgroundColor(Color.WHITE);
         view.setWebViewClient(new WebViewClient() {
@@ -158,6 +203,11 @@ public class MainActivity extends Activity {
                     return false;
                 }
                 if ("file".equals(scheme)) return false;
+                if ("reussiteoffline".equals(scheme)) {
+                    // Retour Google attrapé dans le WebView : on le traite nous-mêmes.
+                    deliverAuthCallback(uri.toString());
+                    return true;
+                }
                 openExternally(uri);
                 return true;
             }
@@ -166,6 +216,10 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView v, String url) {
                 progress.setVisibility(View.GONE);
                 offlineView.setVisibility(View.GONE);
+                pageReady = true;
+                if (pendingAuthCallback != null) {
+                    deliverAuthCallback(pendingAuthCallback);
+                }
             }
 
             @Override
@@ -236,6 +290,43 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String storageKind() {
             return "app-sandbox";
+        }
+
+        /* ——— v67.0 — connexion Google (navigateur système) ————————————— */
+
+        /** Permet à l’interface de savoir qu’elle tourne dans l’APK. */
+        @JavascriptInterface
+        public boolean isNativeApp() {
+            return true;
+        }
+
+        /**
+         * Ouvre la page de connexion Google dans le **navigateur du téléphone** :
+         * Google refuse les WebView intégrés, et le retour se fait par le lien
+         * profond `reussiteoffline://auth-callback`. Seules les adresses de
+         * confiance sont acceptées (Supabase et Google).
+         */
+        @JavascriptInterface
+        public boolean openAuthUrl(String url) {
+            if (url == null || url.length() < 12 || url.length() > 4096) return false;
+            Uri uri;
+            try {
+                uri = Uri.parse(url);
+            } catch (Exception e) {
+                return false;
+            }
+            if (!"https".equals(uri.getScheme())) return false;
+            String host = uri.getHost();
+            if (host == null) return false;
+            String lower = host.toLowerCase(Locale.US);
+            boolean trusted = lower.endsWith(".supabase.co")
+                    || "supabase.co".equals(lower)
+                    || "accounts.google.com".equals(lower)
+                    || HOST.equals(lower)
+                    || lower.endsWith(".vercel.app");
+            if (!trusted) return false;
+            openExternally(uri);
+            return true;
         }
 
         /* ——— v66.0 — mise à jour intégrée des données ————————————————— */

@@ -64,9 +64,30 @@ final class LocalAssetServer {
         this.root = assetRoot;
     }
 
+    /**
+     * v67.0 — ports **fixes** (essayés dans l’ordre) : l’origine
+     * `http://127.0.0.1:<port>` reste la même d’un lancement à l’autre. C’est ce
+     * qui permet à IndexedDB/localStorage de conserver les comptes et la session
+     * (« rester connecté »). Un port libre parmi une petite liste suffit en
+     * pratique ; le port dynamique reste le dernier recours.
+     */
+    static final int[] PREFERRED_PORTS = { 47821, 47822, 47823, 47824, 47825, 47826 };
+
     /** Démarre le serveur sur une boucle locale et renvoie son port. */
     int start() throws IOException {
-        serverSocket = new ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"));
+        IOException last = null;
+        for (int candidate : PREFERRED_PORTS) {
+            try {
+                serverSocket = new ServerSocket(candidate, 8, InetAddress.getByName("127.0.0.1"));
+                break;
+            } catch (IOException e) {
+                last = e;
+            }
+        }
+        if (serverSocket == null) {
+            if (last == null) throw new IOException("Aucun port local disponible");
+            serverSocket = new ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"));
+        }
         running = true;
         thread = new Thread(new Runnable() {
             @Override

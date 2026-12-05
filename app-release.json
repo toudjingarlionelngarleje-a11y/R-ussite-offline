@@ -1,7 +1,7 @@
 {
-  "releaseId": "v66.0",
-  "version": "66.0",
-  "code": 66,
+  "releaseId": "v67.0",
+  "version": "67.0",
+  "code": 67,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 240,
@@ -15,17 +15,17 @@
     "languages": 50
   },
   "highlights": [
-    "Mise à jour intégrée : l’application te prévient dès que le catalogue change et t’installe les nouvelles données en un geste.",
-    "50 langues au catalogue, dont 28 nouvelles matières complètes (igbo, lingala, wolof, malgache, arabe tchadien, grec, ukrainien, thaï, khmer…).",
-    "240 matières et 124 800 chapitres, tous disponibles hors ligne après la mise à jour.",
-    "Tes comptes, ta progression, tes fiches et tes réglages sont conservés."
+    "Connexion avec ton compte Google : un seul geste, aucun mot de passe à retenir (sur mobile, la page Google s’ouvre dans ton navigateur et tu reviens directement dans l’application).",
+    "Rester connecté : une fois entré, tu n’as plus besoin de te reconnecter à chaque ouverture, même après avoir fermé l’application ou redémarré le téléphone.",
+    "La session est conservée 30 jours, révocable à tout moment (bouton « Se déconnecter »), et le mode « téléphone partagé » réactive le verrouillage automatique.",
+    "Tes comptes, ta progression, tes fiches et tes réglages restent conservés et disponibles hors ligne."
   ],
   "apk": {
-    "version": "66.0",
-    "versionCode": 66,
-    "bytes": 3553099,
-    "sha256": "831cc3672c6b00bc9feaed775c106fa4fd50847c860f0cc8634592bc0d77dd92",
+    "version": "67.0",
+    "versionCode": 67,
+    "bytes": 3561297,
+    "sha256": "72e528de3c331c2b391e113949519ddb474e5afad5a0980f3fc0b3757598969e",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-66.apk"
+    "versionedPath": "/downloads/reussite-offline-67.apk"
   }
 }

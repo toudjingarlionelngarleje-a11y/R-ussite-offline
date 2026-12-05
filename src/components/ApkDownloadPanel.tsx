@@ -28,11 +28,11 @@ import {
 // redirigés vers ce fichier par `vercel.json`, ce qui évite qu’un téléphone
 // garde une page en cache pointant vers un APK supprimé (le serveur renvoyait
 // alors la page HTML à la place du fichier).
-export const APK_VERSION = '66.0';
+export const APK_VERSION = '67.0';
 export const APK_FILE = '/get/reussite-offline.apk';
 export const APK_SHA256_FILE = '/get/reussite-offline.apk.sha256';
-export const APK_SIZE_BYTES = 3553099;
-export const APK_SHA256 = '831cc3672c6b00bc9feaed775c106fa4fd50847c860f0cc8634592bc0d77dd92';
+export const APK_SIZE_BYTES = 3561297;
+export const APK_SHA256 = '72e528de3c331c2b391e113949519ddb474e5afad5a0980f3fc0b3757598969e';
 
 export const formatApkSize = (bytes: number = APK_SIZE_BYTES): string =>
   `${(bytes / 1024).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} Ko`;

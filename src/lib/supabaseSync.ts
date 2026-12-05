@@ -53,7 +53,14 @@ export function getSupabaseClient(): SupabaseClient | null {
   if (!isSupabaseConfigured || !supabaseUrl || !supabaseAnonKey) return null;
   if (!client) {
     client = createClient(supabaseUrl, supabaseAnonKey, {
-      auth: { persistSession: false },
+      auth: {
+        // v67.0 — la session (mot de passe Google/OAuth) survit à la fermeture :
+        // l’élève n’a plus à se reconnecter à chaque ouverture.
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: false, // le retour OAuth est traité par googleAuth.ts
+        flowType: 'pkce',
+      },
     });
   }
   return client;
@@ -235,6 +242,7 @@ function buildSafeProfileUpsertRow(
       Number(streakDaysOverride ?? existingCloudRow?.streak_days ?? 1)
     ),
     password_hash: effectivePasswordHash,
+    auth_provider: normalizedProfile.authProvider === 'google' ? 'google' : 'password',
     onboarding_completed: Boolean(normalizedProfile.onboardingCompleted),
     cloud_connected: true,
     cloud_migrated_at:
@@ -283,7 +291,7 @@ async function findExistingCloudRowByEmail(
   const { data, error } = await sb
     .from('user_profiles')
     .select(
-      'id, email, name, role, category, country, study_level, exam_id, selected_subject_ids, exam_date, current_level, daily_minutes, rest_days, target_score, plan, streak_days, password_hash, onboarding_completed, cloud_connected, cloud_migrated_at, cloud_state_json, created_at, updated_at, mfa_required, mfa_enabled, mfa_method, mfa_webauthn_credential_id, mfa_webauthn_device_label, mfa_pin_hash, mfa_recovery_hashes, mfa_configured_at, mfa_last_verified_at'
+      'id, email, name, role, category, country, study_level, exam_id, selected_subject_ids, exam_date, current_level, daily_minutes, rest_days, target_score, plan, streak_days, password_hash, onboarding_completed, cloud_connected, cloud_migrated_at, cloud_state_json, created_at, updated_at, mfa_required, mfa_enabled, mfa_method, mfa_webauthn_credential_id, mfa_webauthn_device_label, mfa_pin_hash, mfa_recovery_hashes, mfa_configured_at, mfa_last_verified_at, auth_provider'
     )
     .ilike('email', cleanEmail)
     .order('updated_at', { ascending: false })
@@ -797,7 +805,7 @@ export async function fetchProfileMfaFromCloud(
     const { data, error } = await sb
       .from('user_profiles')
       .select(
-        'mfa_required, mfa_enabled, mfa_method, mfa_webauthn_credential_id, mfa_webauthn_device_label, mfa_pin_hash, mfa_recovery_hashes, mfa_configured_at, mfa_last_verified_at'
+        'mfa_required, mfa_enabled, mfa_method, mfa_webauthn_credential_id, mfa_webauthn_device_label, mfa_pin_hash, mfa_recovery_hashes, mfa_configured_at, mfa_last_verified_at, auth_provider'
       )
       .eq('email', email.trim().toLowerCase())
       .maybeSingle();
@@ -1016,6 +1024,7 @@ function hydrateProfileFromCloudRow(data: Record<string, unknown>): UserProfile 
     name: String(data.name ?? 'Étudiant'),
     email: String(data.email).toLowerCase(),
     passwordHash: String(data.password_hash ?? ''),
+    authProvider: data.auth_provider === 'google' ? 'google' : 'password',
     role: (data.role as AccountRole) ?? 'user',
     twoFactor,
     category: (data.category as UserProfile['category']) ?? 'lyceen',

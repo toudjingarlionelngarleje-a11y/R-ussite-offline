@@ -196,6 +196,10 @@ export interface UserProfile {
   name: string;
   email: string;
   passwordHash: string;
+  /** v67.0 — mode de connexion du compte : mot de passe ou compte Google. */
+  authProvider?: 'password' | 'google';
+  /** v67.0 — identifiant Google stable (`sub`) du compte lié. */
+  googleSub?: string;
   role?: AccountRole;
   twoFactor?: TwoFactorConfig;
   category: UserCategory;
@@ -882,6 +886,11 @@ export interface AppState {
   paymentOrders?: PaymentOrder[];
   /** v48.0 — centre de notifications : rappels de série et alertes propriétaire. */
   notifications?: AppNotification[];
+  /**
+   * v67.0 — « Rester connecté sur cet appareil » : la session survit à la fermeture
+   * de l’application et le verrouillage automatique est désactivé (défaut : activé).
+   */
+  keepSignedIn?: boolean;
 }
 
 /* ------------------------------------------------------------------ */
