@@ -34,6 +34,12 @@ export interface CloudAccountEntry {
   lastError?: string;
   /** Horodatage ISO avant lequel il est inutile de réessayer. */
   nextRetryAt?: string;
+  /**
+   * v64.0 — empreinte du contenu du compte au dernier envoi réussi.
+   * Tant qu’elle ne change pas, inutile de renvoyer ; dès qu’elle change
+   * (progression, profil, plan…), le compte repart au Cloud.
+   */
+  signature?: string;
 }
 
 export interface CloudAccountReport {
@@ -85,6 +91,7 @@ function sanitizeEntry(raw: unknown): CloudAccountEntry | null {
     lastSavedAt: typeof value.lastSavedAt === 'string' ? value.lastSavedAt : undefined,
     lastError: typeof value.lastError === 'string' ? value.lastError.slice(0, 200) : undefined,
     nextRetryAt: typeof value.nextRetryAt === 'string' ? value.nextRetryAt : undefined,
+    signature: typeof value.signature === 'string' && value.signature ? value.signature : undefined,
   };
 }
 
@@ -124,19 +131,36 @@ export function writeCloudAccountLedger(entries: CloudAccountEntry[], storage?: 
   return clean;
 }
 
-/** Crée les entrées manquantes et met à jour le nom des comptes déjà suivis. */
+/**
+ * Crée les entrées manquantes et met à jour le nom des comptes déjà suivis.
+ *
+ * v64.0 — quand `signatures` est fourni (empreinte par e-mail), un compte dont
+ * le contenu a changé repasse en « à sauvegarder », **même s’il était déjà
+ * confirmé** : la sauvegarde Cloud devient continue pour chaque compte.
+ */
 export function upsertProfilesIntoLedger(
   entries: CloudAccountEntry[],
   profiles: UserProfile[],
-  now: string = new Date().toISOString()
+  now: string = new Date().toISOString(),
+  signatures?: Record<string, string>
 ): CloudAccountEntry[] {
   const byEmail = new Map(entries.map((entry) => [entry.email, entry]));
   profiles.forEach((profile) => {
     const email = normalizeAccountEmail(profile.email);
     if (!email) return;
+    const signature = signatures?.[email];
     const previous = byEmail.get(email);
     if (previous) {
-      byEmail.set(email, { ...previous, name: profile.name || previous.name, localId: profile.id || previous.localId });
+      const changed = Boolean(signature) && previous.signature !== signature;
+      byEmail.set(email, {
+        ...previous,
+        name: profile.name || previous.name,
+        localId: profile.id || previous.localId,
+        ...(signature ? { signature } : {}),
+        ...(changed
+          ? { status: 'pending' as CloudAccountStatus, nextRetryAt: undefined }
+          : {}),
+      });
       return;
     }
     byEmail.set(email, {
@@ -146,6 +170,7 @@ export function upsertProfilesIntoLedger(
       status: 'pending',
       attempts: 0,
       createdAt: now,
+      ...(signature ? { signature } : {}),
     });
   });
   return Array.from(byEmail.values()).slice(0, MAX_ENTRIES);
@@ -205,6 +230,10 @@ export function markAccountFailure(
 /**
  * Comptes à (re)envoyer maintenant : présents sur l’appareil, non confirmés dans le Cloud
  * et dont le délai de nouvelle tentative est écoulé (`force` ignore le délai).
+ *
+ * v64.0 — un compte déjà confirmé mais dont l’empreinte a changé est repassé en
+ * « pending » par `upsertProfilesIntoLedger`, il est donc renvoyé ici : la
+ * sauvegarde de chaque compte est continue, sans renvoi inutile.
  */
 export function selectAccountsToSave(
   entries: CloudAccountEntry[],

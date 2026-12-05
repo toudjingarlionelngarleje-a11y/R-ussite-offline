@@ -5,6 +5,7 @@ import { readSaveData, detectInAppBrowserName } from '../lib/downloadDiagnostics
 // v62.0 — le téléchargement se fait DANS la page : progression, vérification
 // de l’empreinte, puis enregistrement du fichier par le site lui-même.
 import {
+  fetchPublishedApkSha256,
   formatPercent,
   resolveApkSources,
   saveBlobToDevice,
@@ -27,11 +28,11 @@ import {
 // redirigés vers ce fichier par `vercel.json`, ce qui évite qu’un téléphone
 // garde une page en cache pointant vers un APK supprimé (le serveur renvoyait
 // alors la page HTML à la place du fichier).
-export const APK_VERSION = '63.0';
+export const APK_VERSION = '64.0';
 export const APK_FILE = '/get/reussite-offline.apk';
 export const APK_SHA256_FILE = '/get/reussite-offline.apk.sha256';
-export const APK_SIZE_BYTES = 3528529;
-export const APK_SHA256 = 'ec17c2b84122e394c25f7bbcf867ad027b6d758795bb3f12aa5b9483b9144c63';
+export const APK_SIZE_BYTES = 3528523;
+export const APK_SHA256 = '33e4820711ca6a7ae79e06eed58190e697fa6d3cdc87cf89b93896efd8be7168';
 
 export const formatApkSize = (bytes: number = APK_SIZE_BYTES): string =>
   `${(bytes / 1024).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} Ko`;
@@ -87,10 +88,12 @@ export const ApkDownloadPanel: React.FC = () => {
     setTransferDetail(null);
     setSavedToDevice(false);
     setTransferProgress({ received: 0, total: APK_SIZE_BYTES, ratio: 0 });
+    // v64.0 — l’empreinte publiée par le serveur prime sur la constante embarquée.
+    const publishedSha = await fetchPublishedApkSha256();
     const outcome = await transferApk({
       sources: resolveApkSources(),
       expectedBytes: APK_SIZE_BYTES,
-      expectedSha256: APK_SHA256,
+      expectedSha256: publishedSha ?? APK_SHA256,
       onProgress: (next) => setTransferProgress(next),
     });
     if (outcome.ok && outcome.blob) {

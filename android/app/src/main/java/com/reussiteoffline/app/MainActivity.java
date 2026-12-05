@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
         try {
             assetServer = new LocalAssetServer(getApplicationContext(), LOCAL_ASSETS_ROOT);
             int port = assetServer.start();
-            return "http://" + LOCAL_HOST + ":" + port + "/index.html?source=apk&v=63";
+            return "http://" + LOCAL_HOST + ":" + port + "/index.html?source=apk&v=64";
         } catch (Exception e) {
             assetServer = null;
             return null;
@@ -141,7 +141,7 @@ public class MainActivity extends Activity {
         view.addJavascriptInterface(new NativeStorageBridge(), JS_BRIDGE);
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString() + " ReussiteOffline/63.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " ReussiteOffline/64.0");
 
         view.setBackgroundColor(Color.WHITE);
         view.setWebViewClient(new WebViewClient() {

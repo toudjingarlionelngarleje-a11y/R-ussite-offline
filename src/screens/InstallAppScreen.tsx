@@ -22,6 +22,7 @@ import {
   formatApkSize,
 } from '../components/ApkDownloadPanel';
 import {
+  fetchPublishedApkSha256,
   formatMegaBytes,
   formatPercent,
   resolveApkSources,
@@ -120,10 +121,12 @@ export const InstallAppScreen: React.FC = () => {
     const controller = new AbortController();
     abortRef.current = controller;
 
+    // v64.0 — l’empreinte publiée par le serveur prime sur la constante embarquée.
+    const publishedSha = await fetchPublishedApkSha256();
     const outcome = await transferApk({
       sources: resolveApkSources(),
       expectedBytes: APK_SIZE_BYTES,
-      expectedSha256: APK_SHA256,
+      expectedSha256: publishedSha ?? APK_SHA256,
       onProgress: (next) => setProgress(next),
       onAttempt: (attempt) => setAttempts((previous) => [...previous, attempt]),
       signal: controller.signal,

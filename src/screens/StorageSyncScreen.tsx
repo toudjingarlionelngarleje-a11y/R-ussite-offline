@@ -261,6 +261,18 @@ export const StorageSyncScreen: React.FC = () => {
                 {cloudAccess.host ? ` · ${cloudAccess.host}` : ''} — {cloudAccess.hint}
               </span>
             </p>
+            {/* v64.0 — sauvegarde automatique et continue de chaque compte */}
+            <p
+              className="mt-2 flex items-start gap-1.5 rounded-lg bg-emerald-100/60 px-2 py-1.5 text-[11px] font-semibold leading-relaxed text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-100"
+              data-testid="cloud-auto-backup"
+            >
+              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-300" />
+              <span>
+                <strong>Sauvegarde automatique : activée pour chaque compte.</strong> Dès qu’un
+                compte change (profil, plan, sessions, notes, flashcards, cours terminés), il est
+                renvoyé au Cloud puis relu pour vérification — sans aucune action de ta part.
+              </span>
+            </p>
             <p className="mt-1 text-[11px] text-emerald-900/80 dark:text-emerald-200/80">
               {cloudAccounts.lastSavedAt
                 ? `Dernière sauvegarde confirmée : ${new Date(cloudAccounts.lastSavedAt).toLocaleString('fr-FR')}`
@@ -290,6 +302,11 @@ export const StorageSyncScreen: React.FC = () => {
                         )}
                       </p>
                       <p className="text-[11px] text-slate-500">{prof.email}</p>
+                      {entry?.lastSavedAt && !failed && (
+                        <p className="text-[10px] text-slate-400 dark:text-slate-500">
+                          Sauvegardé le {new Date(entry.lastSavedAt).toLocaleString('fr-FR')}
+                        </p>
+                      )}
                       {failed && entry?.lastError && (
                         <p className="text-[10px] font-semibold text-rose-600 dark:text-rose-400">
                           {entry.lastError}
