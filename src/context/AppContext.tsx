@@ -79,6 +79,7 @@ import {
 } from '../lib/supabaseSync';
 import { hasPremiumAccess } from '../lib/premiumAccess';
 import { isOfflineAccount } from '../lib/offlineAccess';
+import { AUTO_BACKUP_DELAY_MS, computeAccountSignatures, computeBackupTrigger } from '../lib/cloudBackup';
 // v63.0 — Cloud joignable depuis l’application installée (APK / PWA), sans le
 // blocage historique « isLocalBundle » qui rendait la récupération impossible.
 import { cloudAccessBlockedMessage, readCloudAccess, type CloudAccess } from '../lib/cloudAccess';
@@ -1228,9 +1229,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     async (options?: { force?: boolean; silent?: boolean }) => {
       const force = options?.force ?? false;
       const silent = options?.silent ?? false;
-      // v54.0 — les comptes locaux hors ligne ne quittent jamais l’appareil.
+      // v54.0 — les comptes locaux hors ligne (adresses internes `@hors-ligne…`) ne quittent
+      // jamais l’appareil : ils n’ont pas d’adresse e-mail réelle, donc pas de compte Cloud.
+      // v64.0 — TOUS les autres comptes sont sauvegardés, en continu (voir `signatures`).
       const cloudProfiles = state.profiles.filter((profile) => !isOfflineAccount(profile));
-      let entries = persistCloudLedger(upsertProfilesIntoLedger(cloudLedgerRef.current, cloudProfiles));
+      const signatures = computeAccountSignatures(cloudProfiles, state);
+      let entries = persistCloudLedger(
+        upsertProfilesIntoLedger(cloudLedgerRef.current, cloudProfiles, undefined, signatures)
+      );
 
       if (cloudProfiles.length === 0) {
         if (!silent) {
@@ -1290,12 +1296,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (!profile) continue;
           const now = new Date().toISOString();
           entries = persistCloudLedger(markAccountAttempt(entries, account.email, now));
-          const isActive = profile.id === state.activeProfileId;
-          const res = await upsertProfileToCloud(
-            profile,
-            isActive ? snapshot : undefined,
-            isActive ? state.streakDays : undefined
-          );
+          // v64.0 — chaque compte reçoit le profil **et** la progression : un compte
+          // secondaire n’est plus sauvegardé « à moitié » (profil sans données).
+          const res = await upsertProfileToCloud(profile, snapshot, state.streakDays);
           if (!res.ok) {
             failures.push({ email: account.email, error: res.error ?? 'Échec Cloud inconnu.' });
             entries = persistCloudLedger(
@@ -1405,11 +1408,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!hydrated) return undefined;
     const timer = window.setInterval(() => {
       if (!isOnline || !isSupabaseConfigured) return;
-      if (!cloudLedgerRef.current.some((entry) => entry.status !== 'synced')) return;
+      // v64.0 — l’appel recalcule les empreintes : un compte modifié entre-temps
+      // redevient « à sauvegarder », rien n’est renvoyé inutilement sinon.
       void saveAllAccountsToCloud({ silent: true });
     }, 60_000);
     return () => window.clearInterval(timer);
   }, [hydrated, isOnline, saveAllAccountsToCloud]);
+
+  // ——— v64.0 — sauvegarde Cloud automatique et continue de CHAQUE compte
+  const cloudBackupTrigger = useMemo(
+    () => (hydrated ? computeBackupTrigger(state.profiles, state) : ''),
+    [hydrated, state]
+  );
+
+  // Référence stable : l’identité de la fonction change à chaque rendu, elle ne doit
+  // pas relancer le minuteur (sinon un écran animé reporterait l’envoi indéfiniment).
+  const saveAllAccountsRef = useRef(saveAllAccountsToCloud);
+  useEffect(() => {
+    saveAllAccountsRef.current = saveAllAccountsToCloud;
+  }, [saveAllAccountsToCloud]);
+
+  useEffect(() => {
+    if (!hydrated || !cloudBackupTrigger) return undefined;
+    if (!isOnline || !isSupabaseConfigured) return undefined;
+    if (typeof window === 'undefined') return undefined;
+    // Anti-rebond : on laisse l’élève terminer son action (QCM, fiche, note…)
+    // avant d’envoyer, pour ne pas écrire dix fois par minute dans le Cloud.
+    const timer = window.setTimeout(() => {
+      void saveAllAccountsRef.current({ silent: true });
+    }, AUTO_BACKUP_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [hydrated, cloudBackupTrigger, isOnline]);
 
   const allQuestions = useMemo(
     () => [...QUESTIONS, ...state.customQuestions],

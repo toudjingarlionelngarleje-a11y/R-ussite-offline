@@ -20,9 +20,9 @@
  */
 
 export const APK_SITE_PATH = '/get/reussite-offline.apk';
-export const APK_VERSIONED_PATH = '/downloads/reussite-offline-63.apk';
+export const APK_VERSIONED_PATH = '/downloads/reussite-offline-64.apk';
 export const APK_MIRROR_URL =
-  'https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v63.0/public/get/reussite-offline.apk';
+  'https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v64.0/public/get/reussite-offline.apk';
 
 /** En dessous de cette taille, ce n’est pas un APK : c’est une page d’erreur. */
 export const APK_MIN_BYTES = 1_000_000;
@@ -122,6 +122,27 @@ export function resolveApkSources(options?: {
 }
 
 /** Empreinte SHA-256 d’un Blob, ou `null` si le navigateur ne la calcule pas. */
+/**
+ * v64.0 — Empreinte **publiée** à côté du fichier (`/get/reussite-offline.apk.sha256`).
+ *
+ * L’APK embarque une constante SHA-256, mais un APK ne peut pas contenir sa
+ * propre empreinte définitive (elle change à chaque recompilation). L’empreinte
+ * publiée par le serveur est donc prioritaire : la vérification reste exacte
+ * même pour une version installée plus ancienne.
+ */
+export async function fetchPublishedApkSha256(signal?: AbortSignal): Promise<string | null> {
+  try {
+    if (typeof fetch !== 'function') return null;
+    const res = await fetch('/get/reussite-offline.apk.sha256', { cache: 'no-store', signal });
+    if (!res.ok) return null;
+    const text = (await res.text()).trim();
+    const match = text.match(/[a-f0-9]{64}/i);
+    return match ? match[0].toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function sha256OfBlob(blob: Blob): Promise<string | null> {
   try {
     const cryptoApi: Crypto | undefined = typeof crypto !== 'undefined' ? crypto : undefined;
