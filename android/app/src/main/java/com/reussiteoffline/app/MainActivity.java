@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlarmManager;
 import android.app.AlertDialog;
+import android.app.DownloadManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -14,6 +15,7 @@ import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -31,11 +33,12 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.Calendar;
 
 /**
- * v63.0 — Coque Android officielle de Réussite Offline, **autonome hors ligne**.
+ * v66.0 — Coque Android officielle de Réussite Offline, **autonome hors ligne**.
  *
  * L’APK embarque la totalité du site dans `assets/www` et le sert depuis un
  * petit serveur HTTP local (`http://127.0.0.1:<port>`). L’application s’ouvre
@@ -105,7 +108,7 @@ public class MainActivity extends Activity {
         try {
             assetServer = new LocalAssetServer(getApplicationContext(), LOCAL_ASSETS_ROOT);
             int port = assetServer.start();
-            return "http://" + LOCAL_HOST + ":" + port + "/index.html?source=apk&v=64";
+            return "http://" + LOCAL_HOST + ":" + port + "/index.html?source=apk&v=66";
         } catch (Exception e) {
             assetServer = null;
             return null;
@@ -141,7 +144,7 @@ public class MainActivity extends Activity {
         view.addJavascriptInterface(new NativeStorageBridge(), JS_BRIDGE);
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString() + " ReussiteOffline/65.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " ReussiteOffline/66.0");
 
         view.setBackgroundColor(Color.WHITE);
         view.setWebViewClient(new WebViewClient() {
@@ -233,6 +236,101 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String storageKind() {
             return "app-sandbox";
+        }
+
+        /* ——— v66.0 — mise à jour intégrée des données ————————————————— */
+
+        /** Version installée (« 66.0 »), affichée dans la fenêtre de mise à jour. */
+        @JavascriptInterface
+        public String appVersion() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        /** Numéro de version (66), comparé au manifeste publié. */
+        @JavascriptInterface
+        public int appVersionCode() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            } catch (Exception e) {
+                return 0;
+            }
+        }
+
+        /**
+         * Télécharge le nouvel APK avec le gestionnaire du système : la barre de
+         * notifications suit la progression et Android propose « Installer » dès
+         * la fin. Même paquet, même signature : comptes et progression sont
+         * conservés.
+         */
+        @JavascriptInterface
+        public boolean downloadApkUpdate(String url) {
+            final Uri uri = safeUpdateUri(url);
+            if (uri == null) return false;
+            try {
+                DownloadManager manager = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+                if (manager == null) return false;
+                String fileName = "reussite-offline-" + appVersionCode() + "-maj.apk";
+                DownloadManager.Request request = new DownloadManager.Request(uri);
+                request.setTitle("Réussite Offline — mise à jour");
+                request.setDescription("Téléchargement de la nouvelle version de l’application");
+                request.setMimeType("application/vnd.android.package-archive");
+                request.setAllowedOverMetered(true);
+                request.setAllowedOverRoaming(false);
+                request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
+                manager.enqueue(request);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        Toast.makeText(
+                                MainActivity.this,
+                                "Mise à jour en téléchargement : ouvre la notification pour installer.",
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** Secours : ouvre la page de téléchargement dans le navigateur du téléphone. */
+        @JavascriptInterface
+        public boolean openUpdate(String url) {
+            final Uri uri = safeUpdateUri(url);
+            if (uri == null) return false;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    openExternally(uri);
+                }
+            });
+            return true;
+        }
+    }
+
+    /**
+     * Seules les adresses de publication connues sont acceptées : une page
+     * piégée ne peut pas faire installer un fichier arbitraire.
+     */
+    private Uri safeUpdateUri(String url) {
+        try {
+            Uri uri = Uri.parse(url);
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (!"https".equals(scheme) || host == null) return null;
+            boolean allowed = HOST.equals(host)
+                    || "cdn.jsdelivr.net".equals(host)
+                    || host.endsWith(".vercel.app");
+            if (!allowed) return null;
+            if (!uri.getPath().endsWith(".apk")) return null;
+            return uri;
+        } catch (Exception e) {
+            return null;
         }
     }
 

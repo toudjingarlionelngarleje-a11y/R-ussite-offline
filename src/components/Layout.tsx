@@ -45,6 +45,8 @@ import { NotificationBell } from './NotificationCenter';
 import { InstallAppButton } from './InstallAppButton';
 import { PermissionsDialog } from './PermissionsDialog';
 import { MobileDownloadBanner } from './MobileDownloadBanner';
+// v66.0 — « Nouvelles données disponibles » : proposition de mise à jour intégrée.
+import { AppUpdatePrompt } from './AppUpdatePrompt';
 import {
   PERMISSIONS_DIALOG_EVENT,
   hasAskedPermissions,
@@ -458,6 +460,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
         {/* Main Content Area */}
         <main className={`min-w-0 flex-1 px-3 py-5 sm:px-6 ${!isFocusLocked ? 'pb-28 lg:pb-10' : 'pb-8'}`}>
+          {!isFocusLocked && <AppUpdatePrompt />}
           {!isFocusLocked && <MobileDownloadBanner />}
           {children}
         </main>

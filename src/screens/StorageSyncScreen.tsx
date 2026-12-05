@@ -13,6 +13,8 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { SyncBadge } from '../components/SyncBadge';
+// v66.0 — version des données + vérification manuelle des mises à jour.
+import { DataVersionCard } from '../components/AppUpdatePrompt';
 import { useApp } from '../context/AppContext';
 import { isOwnerProfile } from '../lib/owner';
 import { formatBytesFromKb } from '../lib/storage';
@@ -180,6 +182,9 @@ export const StorageSyncScreen: React.FC = () => {
         </div>
         <SyncBadge status={syncStatus} pendingCount={state.syncQueue.length} />
       </div>
+
+      {/* v66.0 — les données de l’application ont-elles changé ? */}
+      <DataVersionCard />
 
       {/* Main Sync Status Card */}
       <section className="hc-card rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">

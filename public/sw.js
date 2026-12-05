@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reussite-offline-secure-v65-1';
+const CACHE_NAME = 'reussite-offline-secure-v66-1';
 const STATIC_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apk/icon-192.png'];
 // v57.0 — liste des fichiers du build injectée par scripts/inject-sw-precache.mjs.
 // L’installation ne précache que le squelette (HTML, CSS, JS principal, icônes) :
@@ -126,6 +126,12 @@ self.addEventListener('message', (event) => {
   if (data && data.type === 'PRECACHE_DEFERRED') {
     if (typeof event.waitUntil === 'function') event.waitUntil(precacheDeferred(0));
     else void precacheDeferred(0);
+    return;
+  }
+  // v66.0 — « Mettre à jour maintenant » : le nouveau service worker prend la
+  // main immédiatement, la page recharge ensuite sur le nouveau build.
+  if (data && data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
   }
 });
 
@@ -180,6 +186,27 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/get/') ||
     url.pathname.startsWith('/apk/')
   ) {
+    return;
+  }
+
+  // v66.0 — manifeste de version : TOUJOURS le réseau d’abord. Servi depuis le
+  // cache, il annoncerait indéfiniment l’ancienne version et l’application ne
+  // proposerait jamais la mise à jour.
+  if (url.pathname === '/app-release.json') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => response)
+        .catch(() =>
+          caches.match(request).then(
+            (hit) =>
+              hit ||
+              new Response('{"unreachable":true}', {
+                status: 503,
+                headers: { 'Content-Type': 'application/json' },
+              })
+          )
+        )
+    );
     return;
   }
 

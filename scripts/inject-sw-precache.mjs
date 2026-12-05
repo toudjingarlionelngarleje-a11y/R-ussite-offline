@@ -7,10 +7,13 @@
  * Worker précache tout le build pendant l’installation : l’application
  * s’ouvre sans réseau dès le premier lancement suivant.
  */
-import { readdirSync, readFileSync, statSync, writeFileSync, existsSync } from 'node:fs';
+import { copyFileSync, readdirSync, readFileSync, statSync, writeFileSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 const DIST = 'dist';
+// v66.0 — le manifeste de version publié est copié à la racine du build : c’est
+// lui que l’application compare à sa version embarquée pour proposer la mise à jour.
+const RELEASE_SOURCE = 'app-release.json';
 const SW = join(DIST, 'sw.js');
 const MAX_ASSETS = 420; // aligné sur MAX_CACHE_ENTRIES du Service Worker
 
@@ -21,6 +24,13 @@ if (!existsSync(SW)) {
 
 const skipDirs = new Set(['downloads', 'get']); // APK : téléchargement explicite, pas de précache
 const skipFiles = new Set(['sw.js']);
+
+if (existsSync(RELEASE_SOURCE)) {
+  copyFileSync(RELEASE_SOURCE, join(DIST, 'app-release.json'));
+} else {
+  console.error('inject-sw-precache : app-release.json introuvable à la racine.');
+  process.exit(1);
+}
 
 function walk(dir, out = []) {
   for (const entry of readdirSync(dir)) {
