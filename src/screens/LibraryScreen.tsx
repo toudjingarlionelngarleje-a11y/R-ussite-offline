@@ -34,6 +34,7 @@ import {
 import { ClassLevelId, SchoolCycleId } from '../types';
 import { DEEP_DIVE_EXERCISES_PER_CHAPTER } from '../lib/chapterDeepDive';
 import {
+  LANGUAGE_CATALOG,
   LANGUAGE_SUBJECT_COUNT,
   NEW_LANGUAGE_COUNT,
   buildLanguageFilters,
@@ -704,7 +705,7 @@ export const LibraryScreen: React.FC = () => {
         </div>
       </div>
 
-      {/* v51.0 — Langues à apprendre : 22 matières, 12 nouvelles */}
+      {/* v51.0 → v65.0 — Langues à apprendre : 50 matières, 40 nouvelles */}
       <section
         data-testid="languages-hub"
         className="hc-card space-y-3 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/70 to-white p-4 dark:border-emerald-900/60 dark:from-emerald-950/30 dark:to-slate-900"
@@ -722,10 +723,11 @@ export const LibraryScreen: React.FC = () => {
         </div>
         <p className="text-xs text-slate-600 dark:text-slate-400">
           {languageChapterCount.toLocaleString('fr-FR')} chapitres de langues vivantes : saluer, se
-          présenter, compter et négocier, tenir un entretien, se soigner, voyager, réussir l’oral.
-          Anglais, espagnol, allemand, arabe, portugais, chinois, italien, russe, swahili, haoussa,
-          japonais, coréen, turc, hindi, néerlandais, yoruba, bambara, peul, tamazight, zoulou,
-          vietnamien et amharique — gratuites jusqu’en Première.
+          présenter, compter et négocier, tenir un entretien, se soigner, voyager, réussir l’oral.{' '}
+          {LANGUAGE_CATALOG.slice(0, 12)
+            .map((lang) => lang.label)
+            .join(', ')}{' '}
+          … et {LANGUAGE_SUBJECT_COUNT - 12} autres langues — gratuites jusqu’en Première.
         </p>
         <div className="flex flex-wrap gap-2">
           <button

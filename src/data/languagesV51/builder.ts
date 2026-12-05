@@ -8,7 +8,7 @@ import {
 import { getSubjectClassLevels } from '../hyperExpansion72/classLevels';
 import { getSubjectDiagramGallery } from '../../lib/subjectDiagrams';
 import { LANGUAGE_MODULES } from './modules';
-import { ExtensionModuleTuple } from '../extensionV23/types';
+import { ExtensionModuleTuple, ExtensionSubjectModules } from '../extensionV23/types';
 
 interface Stage {
   suffix: string;
@@ -145,16 +145,21 @@ function illustrateBundle(
  * v51.0 — Douze langues × 12 modules × 10 étapes = 1 440 chapitres dédiés
  * (cours, fiches, QCM corrigés, flashcards et trois annales par langue).
  */
-export function buildLanguagesV51(existing: Chapter[], subjects: Subject[]): V51Bundle {
+export function buildLanguageBundleFor(
+  existing: Chapter[],
+  subjects: Subject[],
+  modulesBySubject: ExtensionSubjectModules,
+  options: { idPrefix: string; zone: string; annalesCount: number }
+): V51Bundle {
   const maxOrder = maxOrders(existing);
   const bundles: CenturionBundle[] = [];
   const covered = new Set<string>();
   let illustrated = 0;
 
   for (const subject of subjects) {
-    const modules = LANGUAGE_MODULES[subject.id];
+    const modules = modulesBySubject[subject.id];
     if (!modules || modules.length === 0) {
-      throw new Error(`[v51.0] Aucun module de langue pour la matière « ${subject.id} ».`);
+      throw new Error(`[langues] Aucun module de langue pour la matière « ${subject.id} ».`);
     }
 
     const levels = getSubjectClassLevels(subject.id);
@@ -200,11 +205,11 @@ export function buildLanguagesV51(existing: Chapter[], subjects: Subject[]): V51
       subjectName: subject.name,
       primaryExamId: subject.examIds[0] ?? 'certif-pro',
       examIds: subject.examIds,
-      zone: 'Langue vivante v51.0 — expression réelle, prononciation et épreuve',
+      zone: options.zone,
       startOrder,
-      annalesCount: 3,
+      annalesCount: options.annalesCount,
       totalChapters: startOrder - 1 + topics.length,
-      idPrefix: 'lang51',
+      idPrefix: options.idPrefix,
       topics: topics.map(
         (topic, topicIndex) =>
           [`${topic[0]}-${topicIndex}`, ...topic.slice(1)] as CenturionTopicTuple
@@ -217,4 +222,16 @@ export function buildLanguagesV51(existing: Chapter[], subjects: Subject[]): V51
 
   const merged = mergeCenturionBundles(bundles);
   return { ...merged, subjectsCovered: covered.size, illustratedChapters: illustrated };
+}
+
+/**
+ * v51.0 — Douze langues × 12 modules × 10 étapes = 1 440 chapitres dédiés
+ * (cours, fiches, QCM corrigés, flashcards et trois annales par langue).
+ */
+export function buildLanguagesV51(existing: Chapter[], subjects: Subject[]): V51Bundle {
+  return buildLanguageBundleFor(existing, subjects, LANGUAGE_MODULES, {
+    idPrefix: 'lang51',
+    zone: 'Langue vivante v51.0 — expression réelle, prononciation et épreuve',
+    annalesCount: 3,
+  });
 }

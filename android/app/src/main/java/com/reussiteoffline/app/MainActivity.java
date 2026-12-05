@@ -141,7 +141,7 @@ public class MainActivity extends Activity {
         view.addJavascriptInterface(new NativeStorageBridge(), JS_BRIDGE);
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString() + " ReussiteOffline/64.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " ReussiteOffline/65.0");
 
         view.setBackgroundColor(Color.WHITE);
         view.setWebViewClient(new WebViewClient() {

@@ -578,7 +578,42 @@ export const LANGUAGE_STREAM_SUBJECT_IDS_V51: string[] = [
   'lang_amharique',
 ];
 
-for (const languageId of LANGUAGE_STREAM_SUBJECT_IDS_V51) {
+/**
+ * v65.0 — Les vingt-huit langues ajoutées en v65.0 rejoignent les mêmes filières
+ * de Seconde et de Première : elles restent gratuites (cursus jusqu’en Première).
+ */
+export const LANGUAGE_STREAM_SUBJECT_IDS_V65: string[] = [
+  'lang_igbo',
+  'lang_lingala',
+  'lang_wolof',
+  'lang_malgache',
+  'lang_somali',
+  'lang_afrikaans',
+  'lang_kinyarwanda',
+  'lang_shona',
+  'lang_sesotho',
+  'lang_tigrinya',
+  'lang_arabe_tchadien',
+  'lang_grec',
+  'lang_polonais',
+  'lang_suedois',
+  'lang_norvegien',
+  'lang_danois',
+  'lang_finnois',
+  'lang_ukrainien',
+  'lang_roumain',
+  'lang_persan',
+  'lang_hebreu',
+  'lang_ourdou',
+  'lang_bengali',
+  'lang_tamoul',
+  'lang_thai',
+  'lang_indonesien',
+  'lang_tagalog',
+  'lang_khmer',
+];
+
+for (const languageId of [...LANGUAGE_STREAM_SUBJECT_IDS_V51, ...LANGUAGE_STREAM_SUBJECT_IDS_V65]) {
   if (!SECONDE_SCIENCE_SUBJECT_IDS.includes(languageId)) SECONDE_SCIENCE_SUBJECT_IDS.push(languageId);
   if (!SECONDE_LITTERAIRE_SUBJECT_IDS.includes(languageId)) SECONDE_LITTERAIRE_SUBJECT_IDS.push(languageId);
   if (!PREMIERE_SCIENCE_SUBJECT_IDS.includes(languageId)) PREMIERE_SCIENCE_SUBJECT_IDS.push(languageId);
