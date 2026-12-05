@@ -3,6 +3,7 @@ import {
   BatteryCharging,
   Download,
   Eye,
+  KeyRound,
   Lock,
   Moon,
   Shield,
@@ -25,6 +26,12 @@ export const PrivacySettingsScreen: React.FC = () => {
     clearAllDownloads,
     deleteActiveAccount,
     resetAllLocalData,
+    keepSignedIn,
+    setKeepSignedIn,
+    googleProvider,
+    refreshGoogleProvider,
+    lockSession,
+    logout,
   } = useApp();
 
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -182,6 +189,64 @@ export const PrivacySettingsScreen: React.FC = () => {
         </div>
 
         <div className="space-y-2.5">
+          <label
+            data-testid="keep-signed-in-toggle"
+            className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 p-3.5 text-xs font-semibold dark:border-slate-700"
+          >
+            <span className="flex items-start gap-2">
+              <ShieldCheck className="mt-0.5 h-4 w-4 text-emerald-600" />
+              <span>
+                Rester connecté sur cet appareil
+                <span className="mt-0.5 block text-[11px] font-normal text-slate-500 dark:text-slate-400">
+                  La session survit à la fermeture de l’application et le verrouillage automatique
+                  après inactivité est désactivé. Décoche-le sur un appareil partagé.
+                </span>
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={keepSignedIn}
+              onChange={(e) => setKeepSignedIn(e.target.checked)}
+              className="h-5 w-5 accent-emerald-600"
+            />
+          </label>
+
+          <div className="rounded-xl border border-slate-200 p-3.5 text-xs font-semibold dark:border-slate-700">
+            <span className="flex items-center gap-2 text-slate-800 dark:text-slate-100">
+              <KeyRound className="h-4 w-4 text-blue-600" />
+              Connexion Google
+            </span>
+            <p className="mt-1 text-[11px] font-normal leading-relaxed text-slate-600 dark:text-slate-300">
+              {googleProvider?.configured
+                ? 'Disponible : tu peux entrer avec ton compte Google, sans mot de passe, et rester connecté.'
+                : googleProvider?.message ??
+                  'Vérification en cours : la connexion Google se prépare sur ce serveur.'}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void refreshGoogleProvider()}
+                className="rounded-lg border border-slate-300 px-3 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                Revérifier
+              </button>
+              <button
+                type="button"
+                onClick={lockSession}
+                className="rounded-lg border border-slate-300 px-3 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                Verrouiller maintenant
+              </button>
+              <button
+                type="button"
+                onClick={logout}
+                className="rounded-lg border border-red-200 px-3 py-1.5 text-[11px] font-bold text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40"
+              >
+                Se déconnecter complètement
+              </button>
+            </div>
+          </div>
+
           <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 p-3.5 text-xs font-semibold dark:border-slate-700">
             <span className="flex items-center gap-2">
               <Lock className="h-4 w-4 text-emerald-600" />

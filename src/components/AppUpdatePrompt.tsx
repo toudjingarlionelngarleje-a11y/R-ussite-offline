@@ -42,9 +42,10 @@ function statusLabel(state: AppUpdateState): string {
     case 'checking':
       return 'Vérification des données…';
     case 'available':
-      return state.remote
+      if (!state.remote) return 'Mise à jour disponible';
+      return state.changes.length
         ? `Nouvelles données disponibles (${state.remote.releaseId})`
-        : 'Nouvelles données disponibles';
+        : `Nouvelle version disponible (${state.remote.releaseId})`;
     case 'current':
       return 'Tes données sont à jour';
     case 'offline':
@@ -127,6 +128,8 @@ export const AppUpdatePrompt: React.FC<{ autoCheck?: boolean }> = ({ autoCheck =
     }
   };
 
+  const hasDataChanges = state.changes.length > 0;
+
   return (
     <>
       {!open && (
@@ -144,12 +147,14 @@ export const AppUpdatePrompt: React.FC<{ autoCheck?: boolean }> = ({ autoCheck =
                 className="text-[13px] font-extrabold leading-tight text-slate-900 dark:text-white"
                 data-testid="app-update-title"
               >
-                Nouvelles données disponibles — {remote.releaseId}
+                {hasDataChanges
+                  ? `Nouvelles données disponibles — ${remote.releaseId}`
+                  : `Nouvelle version disponible — ${remote.releaseId}`}
               </p>
               <p className="mt-0.5 text-[11px] font-semibold leading-snug text-slate-600 dark:text-slate-300">
-                {state.summary
+                {hasDataChanges
                   ? `${state.summary} : le catalogue a été enrichi.`
-                  : 'Le catalogue a été enrichi depuis ta version.'}{' '}
+                  : 'Nouvelles fonctions et corrections : installe cette version pour en profiter.'}{' '}
                 {onApk
                   ? 'Installe la nouvelle version : tes comptes et ta progression sont conservés.'
                   : 'Recharge l’application pour en profiter.'}
@@ -206,7 +211,7 @@ export const AppUpdatePrompt: React.FC<{ autoCheck?: boolean }> = ({ autoCheck =
                 </span>
                 <div>
                   <h2 className="text-sm font-extrabold leading-tight text-slate-900 dark:text-white">
-                    Mise à jour des données — {remote.releaseId}
+                    {hasDataChanges ? 'Mise à jour des données' : 'Mise à jour de l’application'} — {remote.releaseId}
                   </h2>
                   <p className="mt-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     {local ? `${local.releaseId} → ${remote.releaseId}` : remote.releaseId}

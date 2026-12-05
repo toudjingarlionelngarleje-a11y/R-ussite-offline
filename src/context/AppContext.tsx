@@ -114,6 +114,19 @@ import {
   writeCloudAccountLedger,
 } from '../lib/cloudAccountLedger';
 import {
+  completeGoogleOAuth,
+  effectiveAutoLockMinutes,
+  fetchGoogleProviderStatus,
+  googlePasswordMarker,
+  isGoogleAccountProfile,
+  readKeepSignedInPreference,
+  signOutGoogleSession,
+  startGoogleOAuth,
+  writeKeepSignedInPreference,
+  type GoogleIdentity,
+  type GoogleProviderStatus,
+} from '../lib/googleAuth';
+import {
   clearTwoFactorSessionVerification,
   generateRecoveryCodes,
   hashRecoveryCodes,
@@ -687,6 +700,21 @@ interface AppContextValue {
     category: UserCategory;
   }) => Promise<{ ok: boolean; error?: string }>;
   loginAccount: (email: string, password: string) => Promise<LoginAccountResult>;
+  /* v67.0 — connexion Google et session qui reste ouverte */
+  /** Vrai quand la session doit survivre à la fermeture de l’application (défaut : vrai). */
+  keepSignedIn: boolean;
+  setKeepSignedIn: (value: boolean) => void;
+  /** Verrouille l’appareil sans fermer la session Google (déverrouillage immédiat). */
+  lockSession: () => void;
+  /** État réel du fournisseur Google côté serveur (`/auth/v1/settings`). */
+  googleProvider: GoogleProviderStatus | null;
+  /** Vrai entre l’ouverture du navigateur et le retour Google. */
+  googleSignInPending: boolean;
+  googleSignInBusy: boolean;
+  refreshGoogleProvider: () => Promise<void>;
+  startGoogleSignIn: () => Promise<{ ok: boolean; error?: string }>;
+  /** Traite le retour Google (lien profond Android ou URL du site). */
+  completeGoogleSignIn: (callbackUrl: string) => Promise<{ ok: boolean; error?: string }>;
   /** v63.0 — état réel de la liaison Cloud (APK, PWA, navigateur). */
   cloudAccess: CloudAccess;
   /** v63.0 — recherche d’un compte déjà créé dans le Cloud (sans mot de passe). */
@@ -1038,7 +1066,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [state.security?.adminLockdownUntil]);
 
   // Auto-lock session after prolonged inactivity
-  const autoLockMinutes = state.security?.config.autoLockMinutes ?? 30;
+  const keepSignedIn = state.keepSignedIn ?? readKeepSignedInPreference() ?? true;
+  const autoLockMinutes = effectiveAutoLockMinutes(
+    keepSignedIn,
+    state.security?.config.autoLockMinutes ?? 30
+  );
   useEffect(() => {
     if (!autoLockMinutes || !state.activeProfileId) return;
     let timer = window.setTimeout(() => {
@@ -2091,12 +2123,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       const trimmedEmail = emailGuard.cleanText.toLowerCase();
       const localFound = state.profiles.find((p) => p.email.toLowerCase() === trimmedEmail);
+      if (localFound && isGoogleAccountProfile(localFound)) {
+        return {
+          ok: false,
+          error:
+            'Ce compte a été créé avec Google : touche « Continuer avec Google » pour entrer sans mot de passe.',
+        };
+      }
 
       // Always consult Supabase Cloud when online so cross-device accounts, legacy accounts,
       // Owner entitlements, 2FA, and full progress (sessions, notes, flashcards) stay unified.
       // v63.0 — le Cloud est interrogé depuis TOUS les environnements (site,
       // PWA, APK). C’est ce qui permet de retrouver un compte créé ailleurs.
       const cloudBundle = cloudAccess.usable ? await fetchCloudAccountBundleByEmail(trimmedEmail) : null;
+      if (!localFound && cloudBundle && isGoogleAccountProfile(cloudBundle.profile)) {
+        return {
+          ok: false,
+          error:
+            'Ce compte est lié à Google. Utilise « Continuer avec Google » : aucune activation par mot de passe n’est nécessaire.',
+        };
+      }
 
       // Case 1: Account exists in Cloud without a Cloud password_hash yet (pre-v17 legacy user or Owner on a new device)
       const localPasswordOk = localFound
@@ -2254,6 +2300,240 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [state, cloudAccess, guardInput, notify]
   );
 
+
+  /* ------------------------------------------------------------------ */
+  /* v67.0 — Connexion Google + session qui reste ouverte                */
+  /* ------------------------------------------------------------------ */
+
+  const [googleProvider, setGoogleProvider] = useState<GoogleProviderStatus | null>(null);
+  const [googleSignInPending, setGoogleSignInPending] = useState(false);
+  const [googleSignInBusy, setGoogleSignInBusy] = useState(false);
+
+  const refreshGoogleProvider = useCallback(async () => {
+    if (!isOnline || !isSupabaseConfigured) {
+      setGoogleProvider({
+        configured: false,
+        checked: false,
+        source: 'none',
+        message: isOnline ? 'Cloud non configuré dans cette installation.' : 'Hors ligne : vérification impossible.',
+      });
+      return;
+    }
+    const status = await fetchGoogleProviderStatus();
+    setGoogleProvider(status);
+  }, [isOnline]);
+
+  useEffect(() => {
+    void refreshGoogleProvider();
+  }, [refreshGoogleProvider]);
+
+  const setKeepSignedIn = useCallback(
+    (value: boolean) => {
+      writeKeepSignedInPreference(value);
+      setState((prev) => ({ ...prev, keepSignedIn: value }));
+      notify(
+        value
+          ? 'Tu resteras connecté sur cet appareil : plus besoin de ressaisir ton mot de passe à chaque ouverture.'
+          : 'Verrouillage automatique réactivé : la session se fermera après une longue inactivité.',
+        'info'
+      );
+    },
+    [notify]
+  );
+
+  /** Verrouille l’appareil sans fermer la session Google (déverrouillage immédiat). */
+  const lockSession = useCallback(() => {
+    clearTwoFactorSessionVerification();
+    setTwoFactorVerifiedProfileId(null);
+    setState((prev) => ({ ...prev, activeProfileId: null }));
+    setScreen('auth');
+    notify('Application verrouillée. Touche « Continuer avec Google » ou entre ton mot de passe pour revenir.', 'info');
+  }, [notify]);
+
+  /** Ouvre la connexion Google (navigateur sur mobile, redirection sur le web). */
+  const startGoogleSignIn = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    if (googleSignInBusy) return { ok: false, error: 'Connexion Google déjà en cours.' };
+    setGoogleSignInBusy(true);
+    const res = await startGoogleOAuth();
+    setGoogleSignInBusy(false);
+    if (!res.ok) {
+      notify(res.error ?? 'Connexion Google impossible.', 'error');
+      return { ok: false, error: res.error };
+    }
+    setGoogleSignInPending(true);
+    notify(
+      'Termine la connexion dans ton navigateur : dès que c’est fait, tu reviens automatiquement ici.',
+      'info'
+    );
+    return { ok: true };
+  }, [googleSignInBusy, notify]);
+
+  /**
+   * Crée ou retrouve le compte local correspondant à l’identité Google vérifiée,
+   * puis ouvre la session — sans mot de passe.
+   */
+  const attachGoogleIdentity = useCallback(
+    async (identity: GoogleIdentity): Promise<{ ok: boolean; error?: string }> => {
+      const email = identity.email.trim().toLowerCase();
+      const localProfile =
+        state.profiles.find((p) => p.email.trim().toLowerCase() === email) ?? null;
+
+      let profile: UserProfile | null = localProfile;
+      let cloudData: PortableCloudAccountData | null | undefined = null;
+
+      if (!profile && isOnline && cloudAccess.usable) {
+        const bundle = await fetchCloudAccountBundleByEmail(email);
+        if (bundle) {
+          profile = applyOwnerEntitlements({
+            ...bundle.profile,
+            authProvider: bundle.profile.authProvider === 'google' ? 'google' : 'password',
+            googleSub: identity.sub,
+          });
+          cloudData = bundle.cloudData;
+        }
+      }
+
+      let created = false;
+      if (profile) {
+        // Compte existant : on lie simplement l’identité Google, sans changer
+        // la façon dont l’élève se connectait (mot de passe toujours possible).
+        profile = applyOwnerEntitlements({
+          ...profile,
+          googleSub: identity.sub,
+          authProvider: profile.authProvider === 'google' ? 'google' : profile.authProvider ?? 'password',
+        });
+      } else {
+        created = true;
+        const examDate = new Date();
+        examDate.setDate(examDate.getDate() + 60);
+        profile = applyOwnerEntitlements({
+          id: `profile-${Date.now()}`,
+          name: identity.name || email.split('@')[0],
+          email,
+          passwordHash: googlePasswordMarker(identity.sub),
+          authProvider: 'google',
+          googleSub: identity.sub,
+          category: 'lyceen',
+          country: 'Tchad',
+          studyLevel: 'Terminale (Baccalauréat)',
+          examId: 'bac-scientifique',
+          selectedSubjectIds: ['maths', 'physique', 'svt'],
+          examDate: formatIsoDate(examDate),
+          currentLevel: 'intermediaire',
+          dailyMinutes: 45,
+          restDays: [0],
+          targetScore: 70,
+          plan: state.ownerSettings?.freePremiumEvent ? 'premium' : 'gratuit',
+          createdAt: new Date().toISOString(),
+          onboardingCompleted: false,
+        });
+      }
+
+      const finalProfile = profile;
+      const needs2fa = isTwoFactorMandatoryForProfile(finalProfile);
+      if (needs2fa) {
+        clearTwoFactorSessionVerification();
+        setTwoFactorVerifiedProfileId(null);
+      }
+
+      writeKeepSignedInPreference(true);
+      setState((prev) => {
+        const pSec = prev.security ?? createInitialSecurityState();
+        const withoutDuplicate = prev.profiles.filter(
+          (p) => p.email.trim().toLowerCase() !== email
+        );
+        const patch = cloudData ? mergeCloudDataIntoState(prev, cloudData) : {};
+        return {
+          ...prev,
+          ...patch,
+          profiles: [...withoutDuplicate, finalProfile],
+          activeProfileId: finalProfile.id,
+          keepSignedIn: true,
+          lastSyncAt: cloudData ? new Date().toISOString() : prev.lastSyncAt,
+          security: { ...pSec, failedLoginAttempts: 0, lockoutUntil: null },
+        };
+      });
+
+      if (cloudAccess.usable) {
+        const snapshot = buildPortableCloudSnapshot(
+          cloudData ? { ...state, ...mergeCloudDataIntoState(state, cloudData) } : state
+        );
+        void upsertProfileToCloud(finalProfile, snapshot, state.streakDays);
+      }
+
+      setScreen(finalProfile.onboardingCompleted ? 'dashboard' : 'onboarding-exam');
+      notify(
+        created
+          ? `Compte créé avec Google pour ${finalProfile.name} : tes données restent synchronisées et accessibles hors ligne.`
+          : needs2fa
+          ? `Bon retour ${finalProfile.name} ! Valide maintenant ta double authentification (2FA).`
+          : `Bon retour ${finalProfile.name} ! Tu restes connecté sur cet appareil.`,
+        needs2fa ? 'info' : 'success'
+      );
+      return { ok: true };
+    },
+    [state, cloudAccess, notify]
+  );
+
+  /** Traite le retour Google : le code est échangé puis l’identité revérifiée. */
+  const completeGoogleSignIn = useCallback(
+    async (callbackUrl: string): Promise<{ ok: boolean; error?: string }> => {
+      setGoogleSignInBusy(true);
+      setGoogleSignInPending(false);
+      const res = await completeGoogleOAuth(callbackUrl);
+      if (!res.ok || !res.identity) {
+        setGoogleSignInBusy(false);
+        notify(res.error ?? 'Connexion Google impossible.', 'error');
+        return { ok: false, error: res.error };
+      }
+      const linked = await attachGoogleIdentity(res.identity);
+      setGoogleSignInBusy(false);
+      return linked;
+    },
+    [attachGoogleIdentity, notify]
+  );
+
+  const completeGoogleRef = useRef(completeGoogleSignIn);
+  useEffect(() => {
+    completeGoogleRef.current = completeGoogleSignIn;
+  }, [completeGoogleSignIn]);
+
+  // Retour depuis le navigateur Android : MainActivity transmet le lien profond.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const w = window as unknown as { __reussiteHandleAuthCallback?: (url: string) => void };
+    w.__reussiteHandleAuthCallback = (url: string) => {
+      void completeGoogleRef.current(String(url ?? ''));
+    };
+    return () => {
+      delete w.__reussiteHandleAuthCallback;
+    };
+  }, []);
+
+  // Retour OAuth sur le web : `?auth=google&code=…` puis nettoyage de l’URL.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !hydrated) return;
+    const href = window.location?.href ?? '';
+    if (!href.includes('auth=google') || !href.includes('code=')) return;
+    void completeGoogleRef.current(href).finally(() => {
+      try {
+        window.history.replaceState({}, '', window.location.pathname);
+      } catch {
+        /* historique indisponible */
+      }
+    });
+  }, [hydrated]);
+
+  /** Fermeture complète : la session Google est révoquée côté serveur. */
+  const logoutAndForgetGoogle = useCallback(() => {
+    void signOutGoogleSession();
+    clearTwoFactorSessionVerification();
+    setTwoFactorVerifiedProfileId(null);
+    setState((prev) => ({ ...prev, activeProfileId: null }));
+    setScreen('auth');
+    notify('Tu es déconnecté de cet appareil. Tu pourras te reconnecter avec Google en un geste.', 'info');
+  }, [notify]);
+
   const activateLegacyCloudAccount = useCallback(
     async (input: {
       email: string;
@@ -2292,6 +2572,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const bundle = await fetchCloudAccountBundleByEmail(trimmedEmail);
       if (!bundle) {
         return { ok: false, error: 'Aucun compte Cloud trouvé avec cette adresse e-mail.' };
+      }
+      if (isGoogleAccountProfile(bundle.profile)) {
+        return {
+          ok: false,
+          error:
+            'Ce compte est lié à Google : aucune activation par mot de passe n’est nécessaire ni possible. Utilise « Continuer avec Google ».',
+        };
       }
       if (!bundle.needsCloudPasswordActivation) {
         return {
@@ -2440,6 +2727,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const logout = useCallback(() => {
+    // v67.0 — la déconnexion révoque aussi la session Google (aucun jeton oublié).
+    void signOutGoogleSession();
     clearTwoFactorSessionVerification();
     setTwoFactorVerifiedProfileId(null);
     setState((prev) => ({ ...prev, activeProfileId: null }));
@@ -4557,6 +4846,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveAllAccountsToCloud,
     registerAccount,
     loginAccount,
+    keepSignedIn,
+    setKeepSignedIn,
+    lockSession,
+    googleProvider,
+    googleSignInPending,
+    googleSignInBusy,
+    refreshGoogleProvider,
+    startGoogleSignIn,
+    completeGoogleSignIn,
     cloudAccess,
     lookupCloudAccount,
     activateLegacyCloudAccount,
