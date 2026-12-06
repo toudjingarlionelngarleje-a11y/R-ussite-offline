@@ -47,7 +47,7 @@ export const FavoritesNotesScreen: React.FC = () => {
       <div className="mx-auto max-w-4xl space-y-6">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-            Mes favoris hors ligne
+            Mes favoris
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Retrouve en un clic tes sujets, fiches, cours et questions mis de côté.
@@ -272,7 +272,7 @@ export const FavoritesNotesScreen: React.FC = () => {
           type="submit"
           className="rounded-xl bg-blue-700 px-4 py-2 text-xs font-bold text-white hover:bg-blue-800"
         >
-          Enregistrer hors ligne
+          Enregistrer
         </button>
       </form>
 

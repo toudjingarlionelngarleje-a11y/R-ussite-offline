@@ -5,7 +5,7 @@ import { CourseSection, Subject } from '../types';
  *
  * Objectif : toute matière qui a besoin d'une représentation visuelle (anatomie,
  * biologie, trading, géologie, électricité, droit, économie…) affiche
- * automatiquement des graphiques pédagogiques SVG 100 % hors ligne, sans image
+ * automatiquement des graphiques pédagogiques SVG , sans image
  * distante ni CDN.
  */
 
@@ -608,6 +608,6 @@ export function getDiagramMeta(id: DiagramId): DiagramMeta {
   return {
     id,
     title: pretty.charAt(0).toUpperCase() + pretty.slice(1),
-    summary: 'Schéma pédagogique hors ligne.',
+    summary: 'Schéma pédagogique.',
   };
 }

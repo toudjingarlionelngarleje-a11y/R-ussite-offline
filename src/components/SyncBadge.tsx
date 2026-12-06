@@ -46,8 +46,8 @@ const CONFIG: Record<
     Icon: DownloadCloud,
   },
   offline: {
-    label: 'Mode hors ligne',
-    shortLabel: 'Hors ligne',
+    label: 'Sans connexion',
+    shortLabel: 'Sans connexion',
     classes:
       'bg-slate-800 text-white border-slate-700 dark:bg-slate-200 dark:text-slate-900 dark:border-slate-300',
     Icon: WifiOff,

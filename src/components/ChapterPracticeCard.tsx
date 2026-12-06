@@ -75,7 +75,7 @@ const PracticeSvg: React.FC<{ guide: PracticeGuide; accent: string }> = ({ guide
         </text>
       ))}
       <text x="20" y={headerHeight - 16} fontSize="10" fill="#E0E7FF">
-        Illustration pratique du chapitre — démarche, notions, pièges et vérification · 100 % hors ligne
+        Illustration pratique du chapitre — démarche, notions, pièges et vérification
       </text>
 
       {/* Démarche en quatre temps */}

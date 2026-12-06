@@ -4,7 +4,7 @@ import { SecuritySeverity, SecurityThreatCategory } from '../types';
  * v17.5 — CATALOGUE DE 100 PARE-FEUX (WAF) RÉELLEMENT ARMÉS
  *
  * Chaque pare-feu est adossé à une signature RegExp exécutée côté client
- * (aucun serveur, 100 % hors ligne). Les 100 signatures couvrent 18 familles
+ * (aucun serveur, ). Les 100 signatures couvrent 18 familles
  * d'attaques : XSS, SQLi, RCE, traversée de répertoires, pollution de prototype,
  * SSRF/redirections, XXE, LDAP/NoSQL, injection de templates, injection d'en-têtes,
  * JWT, upload malveillant, fuite de secrets, évasion d'encodage, prompt injection IA,

@@ -94,7 +94,7 @@ export const PlanModal: React.FC = () => {
             </p>
             <ul className="mt-4 space-y-2 text-sm text-slate-700 dark:text-slate-200">
               {[
-                'Fonctionnement complet hors ligne',
+                'Fonctionnement complet',
                 'Plusieurs matières (Maths, Physique, SVT, Droit, Éco...)',
                 'Sélection d’annales et examens blancs',
                 'Fiches synthétiques & flashcards SM-2',

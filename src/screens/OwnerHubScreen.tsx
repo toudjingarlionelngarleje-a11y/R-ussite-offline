@@ -298,7 +298,7 @@ export const OwnerHubScreen: React.FC = () => {
               className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-extrabold text-slate-950 shadow transition hover:bg-amber-300"
             >
               <Download className="h-4 w-4" />
-              Pack Offline 100 %
+              Pack complet
             </button>
             <button
               onClick={exportMasterBackup}
@@ -337,7 +337,7 @@ export const OwnerHubScreen: React.FC = () => {
               {cloudData?.ok ? cloudData.users.length : state.profiles.length} compte(s)
             </p>
             <p className="text-[11px] text-emerald-300">
-              {cloudData?.ok ? `${cloudData.totalSessionsCount} sessions Cloud` : 'Mode hors ligne'}
+              {cloudData?.ok ? `${cloudData.totalSessionsCount} sessions Cloud` : 'Sans connexion'}
             </p>
           </div>
           <div className="rounded-xl bg-white/10 p-3">
@@ -592,7 +592,7 @@ export const OwnerHubScreen: React.FC = () => {
 
           {!isOnline ? (
             <p className="rounded-xl bg-amber-50 p-4 text-xs font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-              Mode hors ligne actif : reconnecte Internet pour gérer les comptes Cloud Supabase.
+              Sans connexion : reconnecte Internet pour gérer les comptes Cloud Supabase.
             </p>
           ) : (
             <div className="overflow-x-auto">

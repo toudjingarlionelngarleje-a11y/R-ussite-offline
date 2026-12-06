@@ -110,7 +110,7 @@ export const TeacherScreen: React.FC = () => {
       subjectId: fSubject,
       chapterId: ch.id,
       title: fTitle.trim(),
-      subtitle: 'Fiche créée dans l’espace enseignant (hors ligne)',
+      subtitle: 'Fiche créée dans l’espace enseignant',
       sizeKb: 42,
       notionsEssentielles: fNotions
         .split('\n')
@@ -205,7 +205,7 @@ export const TeacherScreen: React.FC = () => {
             Espace Enseignant & Formateur
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Crée, valide et publie des questions et fiches synthétiques directement utilisables hors ligne par tes élèves.
+            Crée, valide et publie des questions et fiches synthétiques directement utilisables par tes élèves.
           </p>
         </div>
         <button
@@ -477,7 +477,7 @@ export const TeacherScreen: React.FC = () => {
       {tab === 'validation' && (
         <div className="space-y-4">
           <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 text-xs text-blue-950 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
-            <strong>Contrôle qualité avant publication hors ligne :</strong> chaque contenu doit être vérifié contre les doublons, erreurs de corrigé, sources manquantes et informations obsolètes avant d’être diffusé aux apprenants.
+            <strong>Contrôle qualité avant publication :</strong> chaque contenu doit être vérifié contre les doublons, erreurs de corrigé, sources manquantes et informations obsolètes avant d’être diffusé aux apprenants.
           </div>
 
           {state.teacherDrafts.length === 0 ? (
@@ -568,8 +568,8 @@ export const TeacherScreen: React.FC = () => {
                     >
                       <CheckCircle2 className="h-4 w-4" />
                       {draft.status === 'publie'
-                        ? 'Publié dans le catalogue hors ligne'
-                        : 'Publier la version hors ligne'}
+                        ? 'Publié dans le catalogue'
+                        : 'Publier la version'}
                     </button>
                   </div>
                 </div>

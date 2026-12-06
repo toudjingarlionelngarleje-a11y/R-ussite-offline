@@ -82,7 +82,7 @@ export function getInstallSteps(platform: InstallPlatform): InstallStep[] {
         },
         {
           title: 'Ouvre l’icône Nova Éducation',
-          detail: 'L’application démarre en plein écran, puis fonctionne sans réseau après un premier chargement.',
+          detail: 'L’application s’ouvre en plein écran, directement depuis ton écran d’accueil.',
         },
       ];
     case 'android':
@@ -131,11 +131,11 @@ export function getInstallSteps(platform: InstallPlatform): InstallStep[] {
         },
         {
           title: 'Confirme l’ajout',
-          detail: 'L’icône Réussite est ajoutée à ton écran d’accueil ou à ton bureau.',
+          detail: 'L’icône Nova Éducation est ajoutée à ton écran d’accueil ou à ton bureau.',
         },
         {
           title: 'Utilise-la sans le lien',
-          detail: 'L’application s’ouvre ensuite directement, en plein écran, et fonctionne hors ligne.',
+          detail: 'L’application s’ouvre ensuite directement, en plein écran, et reste à portée de main.',
         },
       ];
   }

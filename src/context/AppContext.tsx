@@ -322,7 +322,7 @@ function createCleanBaseState(): AppState {
             id: 'msg-3',
             author: 'Moussa Oumar',
             role: 'eleve',
-            text: 'Je viens de télécharger le sujet ENAM 2024 hors ligne pour le traiter ce soir dans les transports.',
+            text: 'Je viens de télécharger le sujet ENAM 2024 sur mon téléphone pour le traiter ce soir dans les transports.',
             createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
           },
         ],
@@ -1121,7 +1121,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     const onOffline = () => {
       setBrowserOnline(false);
-      notify('Mode hors ligne activé : tous tes contenus téléchargés restent disponibles.', 'warning');
+      notify('Coupure simulée : tous tes contenus téléchargés restent disponibles.', 'warning');
     };
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
@@ -1261,7 +1261,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     async (options?: { force?: boolean; silent?: boolean }) => {
       const force = options?.force ?? false;
       const silent = options?.silent ?? false;
-      // v54.0 — les comptes locaux hors ligne (adresses internes `@hors-ligne…`) ne quittent
+      // v54.0 — les comptes locaux (adresses internes `@hors-ligne…`) ne quittent
       // jamais l’appareil : ils n’ont pas d’adresse e-mail réelle, donc pas de compte Cloud.
       // v64.0 — TOUS les autres comptes sont sauvegardés, en continu (voir `signatures`).
       const cloudProfiles = state.profiles.filter((profile) => !isOfflineAccount(profile));
@@ -1274,7 +1274,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!silent) {
           notify(
             state.profiles.length > 0
-              ? 'Compte local hors ligne : aucune sauvegarde Cloud nécessaire, tes progrès restent sur cet appareil.'
+              ? 'Compte local : aucune sauvegarde Cloud nécessaire, tes progrès restent sur cet appareil.'
               : 'Aucun compte à sauvegarder sur le Cloud pour le moment.',
             'info'
           );
@@ -1295,7 +1295,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const pending = buildCloudAccountReport(entries, cloudProfiles).pending;
         if (!silent) {
           notify(
-            `Hors ligne : ${pending || cloudProfiles.length} compte(s) seront sauvegardés automatiquement dès le retour d’Internet.`,
+            `Sans connexion : ${pending || cloudProfiles.length} compte(s) seront sauvegardés automatiquement dès le retour d’Internet.`,
             'warning'
           );
         }
@@ -1722,7 +1722,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const syncNow = useCallback(async () => {
     if (!isOnline) {
-      notify('Impossible de synchroniser en mode hors ligne. Tes données restent sécurisées sur l’appareil.', 'warning');
+      notify('Impossible de synchroniser sans connexion. Tes données restent sécurisées sur l’appareil.', 'warning');
       return;
     }
     const secCfg = state.security?.config ?? DEFAULT_SECURITY_CONFIG;
@@ -1747,7 +1747,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setSyncingNow(false);
         setSyncFailed(true);
         notify(
-          `Erreur de synchronisation Supabase : ${result.errorMessage ?? 'réseau indisponible'}. Tes données restent sauvegardées hors ligne.`,
+          `Erreur de synchronisation Supabase : ${result.errorMessage ?? 'réseau indisponible'}. Tes données restent sauvegardées sur cet appareil.`,
           'error'
         );
         return;
@@ -1815,7 +1815,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const nextOffline = !prev.simulatedOffline;
       notify(
         nextOffline
-          ? 'Mode hors ligne simulé activé — teste l’application sans connexion !'
+          ? 'Coupure réseau simulée activée — teste l’application sans connexion !'
           : 'Connexion rétablie — synchronisation prête.',
         nextOffline ? 'warning' : 'success'
       );
@@ -2046,7 +2046,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ? `Compte créé pour ${finalProfile.name} : présent dans le Cloud et vérifié par relecture !`
           : isOnline && isSupabaseConfigured
             ? `Compte créé pour ${finalProfile.name} — enregistrement Cloud en cours de reprise automatique.`
-            : `Compte créé hors ligne pour ${finalProfile.name} — enregistrement automatique sur le Cloud dès le retour d’Internet.`,
+            : `Compte créé sur cet appareil pour ${finalProfile.name} — enregistrement automatique sur le Cloud dès le retour d’Internet.`,
         'success'
       );
       return { ok: true };
@@ -2315,7 +2315,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         configured: false,
         checked: false,
         source: 'none',
-        message: isOnline ? 'Cloud non configuré dans cette installation.' : 'Hors ligne : vérification impossible.',
+        message: isOnline ? 'Cloud non configuré dans cette installation.' : 'Sans connexion : vérification impossible.',
       });
       return;
     }
@@ -2464,7 +2464,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setScreen(finalProfile.onboardingCompleted ? 'dashboard' : 'onboarding-exam');
       notify(
         created
-          ? `Compte créé avec Google pour ${finalProfile.name} : tes données restent synchronisées et accessibles hors ligne.`
+          ? `Compte créé avec Google pour ${finalProfile.name} : tes données restent synchronisées et accessibles sur cet appareil.`
           : needs2fa
           ? `Bon retour ${finalProfile.name} ! Valide maintenant ta double authentification (2FA).`
           : `Bon retour ${finalProfile.name} ! Tu restes connecté sur cet appareil.`,
@@ -2990,7 +2990,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
       if (!isOnline) {
-        notify('Téléchargement impossible en mode hors ligne. Reconnecte-toi pour télécharger de nouveaux contenus.', 'warning');
+        notify('Téléchargement impossible sans connexion. Reconnecte-toi pour télécharger de nouveaux contenus.', 'warning');
         return;
       }
       if (downloadingIds[key] !== undefined) return;
@@ -3019,7 +3019,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 },
               },
             }));
-            notify(`Téléchargé hors ligne : ${item.title} (${item.sizeKb} Ko)`, 'success');
+            notify(`Téléchargé sur ton appareil : ${item.title} (${item.sizeKb} Ko)`, 'success');
           }
         }, (idx + 1) * 260);
       });
@@ -3194,7 +3194,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notify(
         isOnline
           ? `Session terminée (${record.scorePercent}%) et synchronisée !`
-          : `Session terminée (${record.scorePercent}%) — enregistrée hors ligne, en attente de synchronisation.`,
+          : `Session terminée (${record.scorePercent}%) — enregistrée, en attente de synchronisation.`,
         'success'
       );
     },
@@ -3235,7 +3235,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       });
       if (!isOnline) {
-        enqueueSync('flashcard_review', `Révision flashcard enregistrée hors ligne`, 1);
+        enqueueSync('flashcard_review', `Révision flashcard enregistrée`, 1);
       }
     },
     [isOnline, enqueueSync]
@@ -3270,7 +3270,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
       setState((prev) => ({ ...prev, notes: [created, ...prev.notes] }));
       enqueueSync('note_save', `Note personnelle : ${note.targetTitle}`, 2);
-      notify('Note enregistrée hors ligne.', 'success');
+      notify('Note enregistrée.', 'success');
     },
     [guardInput, enqueueSync, notify]
   );
@@ -3303,7 +3303,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         createdAt: new Date().toISOString(),
       };
       setState((prev) => ({ ...prev, highlights: [created, ...prev.highlights] }));
-      notify('Passage surligné et enregistré hors ligne.', 'success');
+      notify('Passage surligné et enregistré.', 'success');
     },
     [notify]
   );
@@ -3488,7 +3488,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .sort((a, b) => a.date.localeCompare(b.date));
       return { ...prev, studyPlan: updated };
     });
-    notify('Session déplacée dans ton planning hors ligne.', 'info');
+    notify('Session déplacée dans ton planning.', 'info');
   }, [notify]);
 
   const updatePlanItemDuration = useCallback((id: string, minutes: number) => {
@@ -3553,7 +3553,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : [draft, ...prev.teacherDrafts],
         };
       });
-      notify('Brouillon enseignant enregistré hors ligne.', 'info');
+      notify('Brouillon enseignant enregistré.', 'info');
     },
     [notify]
   );
@@ -3570,7 +3570,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         checks.curriculumCompliant &&
         checks.upToDate;
       if (!allOk) {
-        notify('Valide tous les critères qualité avant de publier ce contenu hors ligne.', 'warning');
+        notify('Valide tous les critères qualité avant de publier ce contenu.', 'warning');
         return;
       }
       setState((prev) => ({
@@ -3588,7 +3588,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : prev.customFiches,
       }));
       enqueueSync('teacher_publish', `Publication enseignant : ${draft.title}`, 12);
-      notify('Contenu validé et publié dans la bibliothèque hors ligne !', 'success');
+      notify('Contenu validé et publié dans la bibliothèque !', 'success');
     },
     [state.teacherDrafts, enqueueSync, notify]
   );
@@ -3671,7 +3671,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notify(
         applyToProfile
           ? 'Bilan de positionnement enregistré et programme personnalisé mis à jour !'
-          : 'Bilan de positionnement enregistré hors ligne.',
+          : 'Bilan de positionnement enregistré.',
         'success'
       );
     },
@@ -3711,7 +3711,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       });
       enqueueSync('generated_content', 'Sauvegarde de contenus générés (fiche / QCM / flashcards)', 8);
-      notify('Contenus générés enregistrés et disponibles 100 % hors ligne !', 'success');
+      notify('Contenus générés enregistrés et disponibles !', 'success');
     },
     [enqueueSync, notify]
   );
@@ -4080,7 +4080,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setState((prev) => ({ ...prev, downloadedItems: nextDownloads }));
     notify(
-      `👑 Pack Propriétaire complet installé hors ligne (${COURSES.length} cours, ${FICHES.length} fiches, ${ANNALES.length} annales) !`,
+      `👑 Pack Propriétaire complet installé sur cet appareil (${COURSES.length} cours, ${FICHES.length} fiches, ${ANNALES.length} annales) !`,
       'success'
     );
   }, [isOwner, state.downloadedItems, notify]);
@@ -4122,7 +4122,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const backup = {
       exportedAt: new Date().toISOString(),
       owner: activeProfile?.email,
-      appVersion: `Nova Éducation v43.0 — ${EXAMS.length} examens & concours, ${SUBJECTS.length} matières et ${CHAPTERS.length} chapitres illustrés, Coach IA ${COACH_KNOWLEDGE_STATS.notions} notions & ${COACH_KNOWLEDGE_STATS.methods} méthodes hors ligne + Bouclier 36 + Console Propriétaire`,
+      appVersion: `Nova Éducation v43.0 — ${EXAMS.length} examens & concours, ${SUBJECTS.length} matières et ${CHAPTERS.length} chapitres illustrés, Coach IA ${COACH_KNOWLEDGE_STATS.notions} notions & ${COACH_KNOWLEDGE_STATS.methods} méthodes + Bouclier 36 + Console Propriétaire`,
       catalogSummary: {
         exams: EXAMS.length,
         subjects: SUBJECTS.length,

@@ -164,7 +164,7 @@ export const CommunityAdminScreen: React.FC = () => {
         {/* Editorial Catalog Audit */}
         <section className="hc-card rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
-            Audit éditorial des matières (couverture hors ligne)
+            Audit éditorial des matières (couverture du programme)
           </h2>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-xs">

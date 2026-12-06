@@ -54,9 +54,9 @@ export function generateOfflineQuestionExplanation(
     keyTip,
     confidenceLabel: question.disputable
       ? 'Nuance pédagogique détectée — vérifie avec ton cours'
-      : 'Aligné sur la correction officielle enregistrée hors ligne',
+      : 'Aligné sur la correction officielle enregistrée',
     disclaimer:
-      'Explication générée localement par l’assistant pédagogique (hors ligne). Elle complète la correction officielle sans jamais la remplacer. Vérifie toujours tes références auprès de ton enseignant ou du programme officiel.',
+      'Explication générée localement par l’assistant pédagogique. Elle complète la correction officielle sans jamais la remplacer. Vérifie toujours tes références auprès de ton enseignant ou du programme officiel.',
     isOfflineGenerated: true,
   };
 }
@@ -76,6 +76,6 @@ export function generateOfflineCourseSummary(course: Course): {
     summary: takeaways.join('\n'),
     generatedFlashcards: cards,
     disclaimer:
-      'Synthèse et cartes proposées automatiquement hors ligne à partir du texte du cours. Relis-les et confirme avant de les enregistrer dans tes révisions.',
+      'Synthèse et cartes proposées automatiquement à partir du texte du cours. Relis-les et confirme avant de les enregistrer dans tes révisions.',
   };
 }

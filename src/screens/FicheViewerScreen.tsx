@@ -127,7 +127,7 @@ export const FicheViewerScreen: React.FC = () => {
             Fiches synthétiques de révision ({allFiches.length})
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            6 formats disponibles hors ligne : détaillée, express, tableau, cartes mémoire, imprimable PDF et audio.
+            6 formats disponibles : détaillée, express, tableau, cartes mémoire, imprimable PDF et audio.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -316,7 +316,7 @@ export const FicheViewerScreen: React.FC = () => {
                 }`}
               >
                 {downloaded ? <CheckCircle2 className="h-4 w-4" /> : <Download className="h-4 w-4" />}
-                {downloaded ? 'Hors ligne' : `${fiche.sizeKb} Ko`}
+                {downloaded ? 'Sur l’appareil' : `${fiche.sizeKb} Ko`}
               </button>
               <button
                 type="button"

@@ -398,7 +398,7 @@ export const LibraryScreen: React.FC = () => {
                 {isPackDownloaded ? (
                   <>
                     <CheckCircle2 className="h-4 w-4" />
-                    Pack hors ligne prêt ({selectedSubject.sizeKb} Ko)
+                    Pack prêt ({selectedSubject.sizeKb} Ko)
                   </>
                 ) : progressPct !== undefined ? (
                   `Téléchargement ${progressPct}%...`
@@ -603,7 +603,7 @@ export const LibraryScreen: React.FC = () => {
                 Cartes mémoire & Fiches de {selectedSubject.shortName}
               </h3>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Mémorise les formules, définitions et repères grâce à la répétition espacée hors ligne.
+                Mémorise les formules, définitions et repères grâce à la répétition espacée.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <button
@@ -684,7 +684,7 @@ export const LibraryScreen: React.FC = () => {
             Bibliothèque de contenus · 6e → Université
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            {SUBJECTS.length} matières · {CHAPTERS.length.toLocaleString('fr-FR')} chapitres · {allFiches.length.toLocaleString('fr-FR')} fiches · {SELECTABLE_CLASS_LEVELS.length} niveaux (dont 1ère S et 1ère L) 100 % hors ligne.
+            {SUBJECTS.length} matières · {CHAPTERS.length.toLocaleString('fr-FR')} chapitres · {allFiches.length.toLocaleString('fr-FR')} fiches · {SELECTABLE_CLASS_LEVELS.length} niveaux (dont 1ère S et 1ère L).
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -929,7 +929,7 @@ export const LibraryScreen: React.FC = () => {
             onChange={(e) => setOnlyDownloaded(e.target.checked)}
             className="accent-blue-700"
           />
-          Téléchargés hors ligne uniquement
+          Contenus téléchargés uniquement
         </label>
       </div>
 
@@ -1064,7 +1064,7 @@ export const LibraryScreen: React.FC = () => {
                   {downloaded && (
                     <>
                       <span>·</span>
-                      <span className="text-emerald-700 dark:text-emerald-400">Hors ligne OK</span>
+                      <span className="text-emerald-700 dark:text-emerald-400">Sur l’appareil</span>
                     </>
                   )}
                 </div>
@@ -1096,7 +1096,7 @@ export const LibraryScreen: React.FC = () => {
                       ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
                       : 'border-slate-300 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200'
                   }`}
-                  title="Télécharger cette matière hors ligne"
+                  title="Télécharger cette matière"
                 >
                   {downloaded ? (
                     <CheckCircle2 className="h-4 w-4" />

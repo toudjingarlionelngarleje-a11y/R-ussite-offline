@@ -37,7 +37,7 @@ export const DownloadsScreen: React.FC = () => {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-            Téléchargements hors ligne
+            Téléchargements
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Télécharge uniquement ce dont tu as besoin. Les fichiers déjà enregistrés ne sont jamais re-téléchargés.
@@ -64,7 +64,7 @@ export const DownloadsScreen: React.FC = () => {
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {isOnline
                 ? 'Connexion disponible — tu peux télécharger de nouveaux packs optimisés.'
-                : 'Mode hors ligne : consulte tes contenus déjà téléchargés ci-dessous.'}
+                : 'Sans connexion : consulte tes contenus déjà téléchargés ci-dessous.'}
             </p>
           </div>
         </div>
@@ -252,7 +252,7 @@ const DownloadRow: React.FC<{
         <>
           <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
             <CheckCircle2 className="h-4 w-4" />
-            Prêt hors ligne
+            Sur l’appareil
           </span>
           {onRemove && (
             <button

@@ -70,10 +70,10 @@ export const MobileDownloadBanner: React.FC = () => {
           </p>
           <p className="mt-0.5 text-[11px] font-semibold leading-snug text-slate-600 dark:text-slate-300">
             {isAndroid
-              ? `APK Android · ${formatApkSize()} · s’ouvre en plein écran et marche sans Internet`
+              ? `APK Android · ${formatApkSize()} · s’ouvre en plein écran depuis ton écran d’accueil`
               : isIos
-              ? 'Ajoute Réussite sur ton écran d’accueil : plein écran, sans le lien, hors ligne'
-              : 'Icône sur l’écran d’accueil, ouverture plein écran et fonctionnement hors ligne'}
+              ? 'Ajoute Nova Éducation sur ton écran d’accueil : plein écran, sans le lien'
+              : 'Icône sur l’écran d’accueil, ouverture plein écran'}
           </p>
         </div>
         <button

@@ -28,11 +28,11 @@ import {
 // redirigés vers ce fichier par `vercel.json`, ce qui évite qu’un téléphone
 // garde une page en cache pointant vers un APK supprimé (le serveur renvoyait
 // alors la page HTML à la place du fichier).
-export const APK_VERSION = '70.0';
+export const APK_VERSION = '71.0';
 export const APK_FILE = '/get/reussite-offline.apk';
 export const APK_SHA256_FILE = '/get/reussite-offline.apk.sha256';
-export const APK_SIZE_BYTES = 3635254;
-export const APK_SHA256 = '5e21d42d0329c791f264a285cc9f9845170cf3e002cf9a8a569a0d9334a00652';
+export const APK_SIZE_BYTES = 3635259;
+export const APK_SHA256 = '4aa1e773b228d74bb548d1b516b89b3f9c5a6432ba874df0d1a7f8a0314b6a6b';
 
 export const formatApkSize = (bytes: number = APK_SIZE_BYTES): string =>
   `${(bytes / 1024).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} Ko`;
@@ -50,6 +50,9 @@ export const ApkDownloadPanel: React.FC = () => {
   const [shareState, setShareState] = useState<'idle' | 'copied' | 'shared' | 'error'>('idle');
   // v59.0 — vérification réelle du fichier + navigateurs intégrés
   const [availability, setAvailability] = useState<ApkAvailability | null>(null);
+  // v71.0 — l’empreinte publiée par le serveur est affichée dès qu’elle est connue :
+  // la constante embarquée n’est qu’un repli (un APK ne peut pas contenir sa propre empreinte).
+  const [publishedSha256, setPublishedSha256] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   // v61.0 — cause n°1 des « rien ne se passe » : mode Économiseur de données.
   const [saveData, setSaveData] = useState(false);
@@ -76,6 +79,9 @@ export const ApkDownloadPanel: React.FC = () => {
     let mounted = true;
     void checkApkAvailability(APK_FILE).then((result) => {
       if (mounted) setAvailability(result);
+    });
+    void fetchPublishedApkSha256().then((value) => {
+      if (mounted && value) setPublishedSha256(value);
     });
     return () => {
       mounted = false;
@@ -417,7 +423,7 @@ export const ApkDownloadPanel: React.FC = () => {
       </button>
       {showHash && (
         <p className="mt-1 break-all rounded-lg bg-slate-100 px-2 py-1.5 font-mono text-[10px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-          {APK_SHA256}
+          {publishedSha256 ?? APK_SHA256}
         </p>
       )}
       <p className="mt-2 text-[10px] leading-relaxed text-slate-400 dark:text-slate-500">

@@ -312,7 +312,7 @@ export async function syncStateWithSupabase(
 ): Promise<CloudSyncResult> {
   const sb = getSupabaseClient();
   const blockedCloudThreats: SecurityEvent[] = [];
-  // v54.0 — un compte local hors ligne n’a pas d’identité Cloud : rien à envoyer.
+  // v54.0 — un compte local n’a pas d’identité Cloud : rien à envoyer.
   const offlineOnlyProfile =
     Boolean(activeProfile?.offlineOnly) ||
     Boolean(activeProfile?.email?.toLowerCase().endsWith('@hors-ligne.reussite.local'));
@@ -1328,7 +1328,7 @@ export async function activateLegacyCloudAccountPassword(
   newPasswordHash: string
 ): Promise<{ ok: boolean; error?: string }> {
   const sb = getSupabaseClient();
-  if (!sb) return { ok: false, error: 'Supabase Cloud indisponible hors ligne.' };
+  if (!sb) return { ok: false, error: 'Supabase Cloud indisponible.' };
   if (!isUsablePasswordHash(newPasswordHash)) {
     return { ok: false, error: 'Hash de mot de passe invalide.' };
   }

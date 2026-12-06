@@ -128,7 +128,7 @@ export const AnnalesScreen: React.FC = () => {
     notify(
       includeCorrection
         ? `Sujet + corrigé « ${annale.title} » téléchargé (imprimable en PDF).`
-        : `Sujet à traiter « ${annale.title} » téléchargé sur ton appareil (prêt à imprimer ou traiter hors ligne).`,
+        : `Sujet à traiter « ${annale.title} » téléchargé sur ton appareil (prêt à imprimer ou à traiter).`,
       'success'
     );
   };
@@ -148,7 +148,7 @@ export const AnnalesScreen: React.FC = () => {
           Banque de sujets & d’annales
         </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Filtre par matière, année, difficulté ou durée. Télécharge les sujets une fois et passe-les hors ligne.
+          Filtre par matière, année, difficulté ou durée. Télécharge les sujets une fois et passe-les quand tu veux.
         </p>
       </div>
 
@@ -367,7 +367,7 @@ export const AnnalesScreen: React.FC = () => {
                       {downloaded && (
                         <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
                           <CheckCircle2 className="h-3 w-3" />
-                          Hors ligne
+                          Sur l’appareil
                         </span>
                       )}
                     </div>
@@ -409,7 +409,7 @@ export const AnnalesScreen: React.FC = () => {
                           handleDownloadPaper(a.id, false);
                         }}
                         className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-blue-50 hover:text-blue-800 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-blue-950 dark:hover:text-blue-200"
-                        title="Télécharger l'énoncé seul en fichier hors ligne (imprimable en PDF) pour le traiter sur papier"
+                        title="Télécharger l'énoncé seul en fichier (imprimable en PDF) pour le traiter sur papier"
                       >
                         <FileDown className="h-3.5 w-3.5 text-blue-700 dark:text-blue-400" />
                         Télécharger l’énoncé à traiter
@@ -528,7 +528,7 @@ export const AnnalesScreen: React.FC = () => {
                         }
                         disabled={downloaded || pct !== undefined}
                         className="inline-flex h-10 items-center gap-1 rounded-xl border border-slate-300 px-3 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200"
-                        title="Télécharger hors ligne"
+                        title="Télécharger"
                       >
                         <Download className="h-4 w-4" />
                         {pct !== undefined ? `${pct}%` : downloaded ? 'OK' : `${a.sizeKb} Ko`}

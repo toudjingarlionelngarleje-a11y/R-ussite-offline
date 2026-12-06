@@ -59,7 +59,7 @@ export const FlashcardsScreen: React.FC = () => {
             Cartes mémoire & Répétition espacée
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Algorithme SM-2 100 % hors ligne : les notions difficiles reviennent plus vite, les notions maîtrisées s’espacent.
+            Algorithme SM-2 : les notions difficiles reviennent plus vite, les notions maîtrisées s’espacent.
           </p>
         </div>
         <div className="flex gap-2 text-xs font-bold">
@@ -221,7 +221,7 @@ export const FlashcardsScreen: React.FC = () => {
           <div className="space-y-2">
             <p className="text-center text-xs font-semibold text-slate-500">
               {flipped
-                ? 'Évalue ton niveau de maîtrise pour programmer la prochaine révision hors ligne :'
+                ? 'Évalue ton niveau de maîtrise pour programmer la prochaine révision :'
                 : 'Retourne la carte puis indique ton niveau de maîtrise'}
             </p>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">

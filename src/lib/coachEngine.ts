@@ -11,7 +11,7 @@ import {
 } from '../data/coachKnowledge';
 
 /**
- * v18.0 — Moteur du Coach IA, 100 % hors ligne.
+ * v18.0 — Moteur du Coach IA, .
  *
  * Aucune requête réseau : la recherche s’effectue dans la base de connaissances
  * locale (`src/data/coachKnowledge`), enrichie par les fiches, cours et questions
@@ -479,7 +479,7 @@ export function answerCoachQuery(request: CoachRequest): CoachAnswer {
   if (intent === 'salutation') {
     return {
       text:
-        'Bonjour ! Je suis ton coach hors ligne. Je connais ' +
+        'Bonjour ! Je suis ton coach pédagogique. Je connais ' +
         `${COACH_KNOWLEDGE_STATS.notions} notions du collège au supérieur et ${COACH_METHODS.length} méthodes d’épreuve. ` +
         'Demande-moi une définition, une formule, un piège, ou dis-moi « je stresse » / « organise ma semaine ».',
       intent,

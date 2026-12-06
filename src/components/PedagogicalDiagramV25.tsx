@@ -2,7 +2,7 @@ import React from 'react';
 import { CourseSection } from '../types';
 
 /**
- * v25.0 — Vingt nouvelles illustrations pédagogiques SVG, 100 % hors ligne.
+ * v25.0 — Vingt nouvelles illustrations pédagogiques SVG, .
  * Aucune image distante : les schémas restent nets à tout zoom et fonctionnent
  * sans réseau. Chaque illustration est doublée d'une légende lisible.
  */

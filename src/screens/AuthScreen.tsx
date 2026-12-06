@@ -119,7 +119,7 @@ export const AuthScreen: React.FC = () => {
           <div>
             <p className="text-base font-extrabold text-slate-900 dark:text-white">Nova Éducation</p>
             <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-              {SUBJECTS.length} matières · {CHAPTERS.length.toLocaleString('fr-FR')} chapitres · 100 % Hors ligne
+              {SUBJECTS.length} matières · {CHAPTERS.length.toLocaleString('fr-FR')} chapitres
             </p>
           </div>
         </div>
@@ -259,8 +259,7 @@ export const AuthScreen: React.FC = () => {
                   <span className="font-bold">Connexion Google en préparation.</span>{' '}
                   {googleProvider.message ??
                     'Le Propriétaire doit activer Google sur le serveur (identifiant Google Cloud).'}{' '}
-                  En attendant, crée ton compte avec ton e-mail : tout fonctionne, y compris hors
-                  ligne.
+                  En attendant, crée ton compte avec ton e-mail : tout fonctionne.
                   {isOnline && (
                     <button
                       type="button"
@@ -644,7 +643,7 @@ export const AuthScreen: React.FC = () => {
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
                 <span>
-                  Tes progrès, notes, flashcards et examens blancs sont sauvegardés localement hors ligne et synchronisés sur le cloud Supabase.
+                  Tes progrès, notes, flashcards et examens blancs sont sauvegardés sur l’appareil et synchronisés sur le cloud Supabase.
                 </span>
               </li>
               <li className="flex items-start gap-2">

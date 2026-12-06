@@ -1,7 +1,7 @@
 {
   "name": "Nova Éducation",
   "short_name": "Nova Éducation",
-  "description": "Préparateur d'examens et de concours hors ligne — cours, annales, fiches, flashcards et examens blancs.",
+  "description": "Préparateur d'examens et de concours — cours, annales, fiches, flashcards et examens blancs.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F8FAFC",

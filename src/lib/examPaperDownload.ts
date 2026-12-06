@@ -187,7 +187,7 @@ export function buildExamPaperHtml(params: {
     </div>
 
     <header class="header">
-      <div class="brand">Nova Éducation — Ancien sujet d’examen téléchargé hors ligne</div>
+      <div class="brand">Nova Éducation — Ancien sujet d’examen téléchargé sur ton appareil</div>
       <h1>${escapeHtml(annale.title)}</h1>
       <div class="meta-grid">
         <span><strong>Examen :</strong> ${escapeHtml(exam?.name ?? annale.examType)}</span>

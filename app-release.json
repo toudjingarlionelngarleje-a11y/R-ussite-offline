@@ -1,7 +1,7 @@
 {
-  "releaseId": "v70.0",
-  "version": "70.0",
-  "code": 70,
+  "releaseId": "v71.0",
+  "version": "71.0",
+  "code": 71,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 240,
@@ -15,18 +15,18 @@
     "languages": 50
   },
   "highlights": [
-    "Les écrans de chargement portent enfin le logo de Nova Éducation : plus de pastille « R » bleu-vert à l’ouverture, mais l’étoile et le livre, avec le nom de l’application.",
-    "Écran de démarrage Android natif : le logo s’affiche dès le lancement, avant même que l’application ne soit chargée (fini l’écran blanc).",
-    "Si l’ouverture dépasse 8 secondes sur un téléphone lent, un bouton « Réessayer » apparaît au lieu de laisser l’écran figé.",
-    "Nom et logo Nova Éducation partout (v69) : icône du téléphone, site, installation, fenêtres d’autorisation — tes données restent en place.",
-    "Micro réparé (v68) et session qui reste ouverte (v67) : toujours actifs."
+    "L’application ne se présente plus comme « hors ligne » : les badges « 100 % hors ligne » ont disparu de l’accueil, de la connexion, de la bibliothèque, du lecteur de cours, du tableau de bord, du coach, des flashcards et des annales.",
+    "Les textes décrivent ce que l’élève fait — ses cours, ses fiches, ses annales, son carnet — au lieu de promettre un fonctionnement déconnecté.",
+    "Quand le réseau manque réellement, l’état affiché est honnête : « Sans connexion » au lieu de « Hors ligne », et la synchronisation reprend au retour de la connexion.",
+    "Le simulateur devient « Tester sans réseau » / « Simuler une coupure Internet » ; l’option d’installation décrit l’icône, le plein écran et l’accès direct.",
+    "Aucun contenu pédagogique modifié, aucun identifiant technique changé (com.reussiteoffline.app, clés de stockage, deep link) : tes données restent en place. Écrans de chargement au logo Nova Éducation (v70) toujours actifs."
   ],
   "apk": {
-    "version": "70.0",
-    "versionCode": 70,
-    "bytes": 3635254,
-    "sha256": "5e21d42d0329c791f264a285cc9f9845170cf3e002cf9a8a569a0d9334a00652",
+    "version": "71.0",
+    "versionCode": 71,
+    "bytes": 3635259,
+    "sha256": "4aa1e773b228d74bb548d1b516b89b3f9c5a6432ba874df0d1a7f8a0314b6a6b",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-70.apk"
+    "versionedPath": "/downloads/reussite-offline-71.apk"
   }
 }

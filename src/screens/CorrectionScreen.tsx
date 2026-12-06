@@ -67,14 +67,14 @@ export const CorrectionScreen: React.FC = () => {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800 dark:bg-blue-950 dark:text-blue-200">
-              Correction détaillée hors ligne
+              Correction détaillée
             </span>
             <h1 className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white">
               {session.title}
             </h1>
             <p className="mt-1 text-xs text-slate-500">
               Réalisée le {new Date(session.completedAt).toLocaleString('fr-FR')} ·{' '}
-              {session.synced ? 'Synchronisée' : 'Enregistrée hors ligne (en attente de sync)'}
+              {session.synced ? 'Synchronisée' : 'Enregistrée (en attente de sync)'}
             </p>
           </div>
           <div className="rounded-2xl bg-gradient-to-br from-blue-700 to-emerald-600 px-5 py-3 text-center text-white">
@@ -333,7 +333,7 @@ export const CorrectionScreen: React.FC = () => {
                   className="inline-flex items-center gap-1 rounded-xl border border-purple-300 bg-purple-50 px-3 py-1.5 text-xs font-bold text-purple-800 hover:bg-purple-100 dark:border-purple-800 dark:bg-purple-950 dark:text-purple-200"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  Explication IA personnalisée (hors ligne)
+                  Explication IA personnalisée 
                 </button>
 
                 <button

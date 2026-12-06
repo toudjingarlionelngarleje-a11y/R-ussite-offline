@@ -63,7 +63,7 @@ export const PERMISSION_DESCRIPTORS: PermissionDescriptor[] = [
   {
     id: 'storage',
     emoji: '💾',
-    title: 'Cours gardés hors ligne',
+    title: 'Cours gardés sur l’appareil',
     description:
       'Ton navigateur peut effacer les données quand il manque de place. Le stockage persistant protège tes chapitres téléchargés (plus de 110 000, langues comprises) et tes progrès.',
     grantedText: 'Stockage protégé',

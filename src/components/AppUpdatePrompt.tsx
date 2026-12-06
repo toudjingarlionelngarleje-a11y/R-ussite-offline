@@ -49,7 +49,7 @@ function statusLabel(state: AppUpdateState): string {
     case 'current':
       return 'Tes données sont à jour';
     case 'offline':
-      return 'Hors ligne : vérification impossible';
+      return 'Sans connexion : vérification impossible';
     case 'error':
       return 'Vérification impossible pour le moment';
     case 'applying':

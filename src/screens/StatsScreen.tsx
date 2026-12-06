@@ -121,7 +121,7 @@ export const StatsScreen: React.FC = () => {
           Statistiques & Progression pédagogique
         </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Toutes tes statistiques sont calculées localement hors ligne pour t’aider à cibler tes révisions.
+          Toutes tes statistiques sont calculées localement pour t’aider à cibler tes révisions.
         </p>
       </div>
 
@@ -382,7 +382,7 @@ export const StatsScreen: React.FC = () => {
       {/* Session History */}
       <section className="hc-card rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-base font-bold text-slate-900 dark:text-white">
-          Historique complet des sessions (disponible hors ligne)
+          Historique complet des sessions (disponible)
         </h2>
         <div className="mt-3 space-y-2">
           {state.sessions.map((s) => (

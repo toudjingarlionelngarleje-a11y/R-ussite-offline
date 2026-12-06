@@ -82,7 +82,7 @@ export const USER_CATEGORIES: {
   {
     id: 'etablissement',
     label: 'Établissement / Organisme',
-    description: 'Déploiement hors ligne pour un centre de formation',
+    description: 'Déploiement pour un centre de formation',
   },
 ];
 

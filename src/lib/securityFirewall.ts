@@ -836,7 +836,7 @@ export const FIREWALL_SYSTEMS: SecuritySystemItem[] = WAF_RULE_DEFS.map((rule, i
   layer: 'Pare-feu WAF',
   code: `WAF-${String(idx + 1).padStart(3, '0')}`,
   name: rule.description,
-  description: `Signature ${rule.ruleId} · famille « ${WAF_FAMILY_LABELS[rule.family]} » · sévérité ${rule.severity}. Détection temps réel hors ligne, 0 ms réseau.`,
+  description: `Signature ${rule.ruleId} · famille « ${WAF_FAMILY_LABELS[rule.family]} » · sévérité ${rule.severity}. Détection en temps réel, 0 ms de réseau.`,
   isActive: (s: AppState) => s.security?.config.firewallEnabled ?? true,
 }));
 
@@ -1054,7 +1054,7 @@ export const SECURITY_SYSTEMS_CATALOG: SecuritySystemItem[] = [
     id: 'sys-sw-dos',
     layer: 'Service Worker PWA',
     code: 'PWA-04',
-    name: 'Plafond Anti-DoS du Cache Hors-Ligne (150 entrées)',
+    name: 'Plafond Anti-DoS du cache PWA (150 entrées)',
     description: 'Empêche le remplissage malveillant du disque et exclut les endpoints privés/API.',
     isActive: () => true,
   },

@@ -120,7 +120,7 @@ export function diagnoseEnvironment(env: DownloadEnvironment): DownloadIssue[] {
       level: 'blocked',
       title: 'iPhone / iPad : l’APK ne peut pas s’installer',
       detail:
-        'Apple n’accepte pas les fichiers Android. Ouvre le site dans Safari → bouton Partager → « Sur l’écran d’accueil ». L’application fonctionne alors hors ligne.',
+        'Apple n’accepte pas les fichiers Android. Ouvre le site dans Safari → bouton Partager → « Sur l’écran d’accueil ». L’application reste alors accessible en plein écran.',
     });
   }
 
@@ -148,7 +148,7 @@ export function diagnoseEnvironment(env: DownloadEnvironment): DownloadIssue[] {
     issues.push({
       id: 'offline',
       level: 'blocked',
-      title: 'Tu es hors ligne',
+      title: 'Tu es sans connexion',
       detail: 'Le téléchargement a besoin d’Internet une seule fois. Reconnecte-toi puis relance.',
     });
   }
@@ -166,8 +166,8 @@ export function diagnoseEnvironment(env: DownloadEnvironment): DownloadIssue[] {
     issues.push({
       id: 'sw',
       level: 'warning',
-      title: 'Mode hors ligne indisponible dans ce navigateur',
-      detail: 'Utilise Chrome ou Samsung Internet pour profiter de l’application hors ligne.',
+      title: 'Mode sans connexion indisponible dans ce navigateur',
+      detail: 'Utilise Chrome ou Samsung Internet pour installer l’application sur ton écran d’accueil.',
     });
   }
 

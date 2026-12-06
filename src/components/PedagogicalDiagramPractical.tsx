@@ -4,7 +4,7 @@ import { CourseSection } from '../types';
 /**
  * v28.0 — Six illustrations pratiques et transversales, utilisables par toutes
  * les matières : démarche, causes/effets, frise, comparaison, carte de notions
- * et liste de vérification. 100 % hors ligne, aucune image distante.
+ * et liste de vérification. , aucune image distante.
  */
 
 export type PracticalDiagramId =

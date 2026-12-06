@@ -145,7 +145,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       ],
     },
     {
-      label: 'Hors ligne & Personnel',
+      label: 'Personnel & appareil',
       items: [
         { id: 'install-app', label: 'Installer l’app (APK)', icon: Smartphone },
         { id: 'downloads', label: 'Téléchargements', icon: Download },
@@ -273,11 +273,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                     ? 'border-slate-700 bg-slate-800 text-white dark:border-slate-300 dark:bg-slate-200 dark:text-slate-900'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
                 }`}
-                title="Simuler la coupure Internet pour tester le mode hors ligne"
+                title="Simuler la coupure Internet pour tester l’application"
               >
                 {isOnline ? <Wifi className="h-3.5 w-3.5 text-emerald-600" /> : <WifiOff className="h-3.5 w-3.5" />}
                 <span className="hidden xl:inline">
-                  {isOnline ? 'Tester hors ligne' : 'Reconnecter'}
+                  {isOnline ? 'Tester sans réseau' : 'Reconnecter'}
                 </span>
               </button>
 
@@ -286,7 +286,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 onClick={() => setPermissionsOpen(true)}
                 className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 sm:inline-flex dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                 aria-label="Autorisations de l’application"
-                title="Autorisations : notifications, micro, stockage hors ligne"
+                title="Autorisations : notifications, micro, stockage de l’appareil"
                 data-testid="permissions-shield-button"
               >
                 <ShieldCheck className="h-4 w-4" />
@@ -365,7 +365,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       {state.ownerSettings?.maintenanceMode && !isFocusLocked && (
         <div className="no-print w-full bg-red-600" data-testid="maintenance-bar">
           <p className="mx-auto max-w-7xl px-3 py-1.5 text-center text-xs font-bold text-white sm:px-6">
-            ⚠️ Mode maintenance activé par le Propriétaire — tes contenus hors ligne restent lisibles.
+            ⚠️ Mode maintenance activé par le Propriétaire — tes contenus restent lisibles.
           </p>
         </div>
       )}
@@ -375,7 +375,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         <div className="no-print w-full bg-slate-900 dark:bg-slate-200" data-testid="offline-bar">
           <p className="mx-auto flex max-w-7xl items-center justify-center px-3 py-2 text-center text-xs font-medium text-slate-100 sm:px-6 dark:text-slate-900">
             <WifiOff className="mr-1.5 h-3.5 w-3.5 shrink-0" />
-            <span>Mode hors ligne actif : tes cours, fiches, flashcards, examens blancs et notes restent 100 % accessibles. La synchronisation reprendra automatiquement au retour du réseau.</span>
+            <span>Sans connexion : tes cours, fiches, flashcards, examens blancs et notes restent accessibles. La synchronisation reprendra automatiquement au retour du réseau.</span>
           </p>
         </div>
       )}
@@ -628,7 +628,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   data-testid="drawer-offline"
                 >
                   {isOnline ? <WifiOff className="h-4 w-4 shrink-0" /> : <Wifi className="h-4 w-4 shrink-0" />}
-                  {isOnline ? 'Tester hors ligne' : 'Reconnecter'}
+                  {isOnline ? 'Tester sans réseau' : 'Reconnecter'}
                 </button>
                 <button
                   type="button"

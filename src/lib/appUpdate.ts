@@ -235,7 +235,7 @@ export async function checkForAppUpdate(options: CheckOptions = {}): Promise<App
         prompt: false,
         message: online
           ? 'La version de tes données n’a pas pu être lue.'
-          : 'Hors ligne : la vérification reprendra au retour d’Internet.',
+          : 'Sans connexion : la vérification reprendra au retour d’Internet.',
       });
       return state;
     }
@@ -258,7 +258,7 @@ export async function checkForAppUpdate(options: CheckOptions = {}): Promise<App
         lastCheckedAt: now,
         message: online
           ? 'Impossible de vérifier la dernière version pour le moment.'
-          : 'Hors ligne : la vérification reprendra au retour d’Internet.',
+          : 'Sans connexion : la vérification reprendra au retour d’Internet.',
       });
       return state;
     }

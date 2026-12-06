@@ -18,8 +18,8 @@ for f in "$AAPT2" "$D8" "$SIGNER" "$ANDROID_JAR"; do
   [ -f "$f" ] || { echo "outil manquant : $f (lancez scripts/setup-android-tools.sh)"; exit 1; }
 done
 
-VERSION_CODE=70
-VERSION_NAME="70.0"
+VERSION_CODE=71
+VERSION_NAME="71.0"
 APK_NAME="reussite-offline-${VERSION_CODE}.apk"
 RES="$ROOT/android/app/src/main/res"
 MANIFEST="$ROOT/android/app/src/main/AndroidManifest.xml"
@@ -29,7 +29,7 @@ KS_PASS="reussite-offline-2026"
 
 rm -rf "$OUT"; mkdir -p "$OUT"/{res,gen,classes,dex}
 
-echo "→ 0/6 construction de la copie web embarquée (hors ligne)"
+echo "→ 0/6 construction de la copie web embarquée"
 rm -rf "$ROOT/dist-mobile"
 ( cd "$ROOT" && npx vite build --base=./ --outDir=dist-mobile --emptyOutDir >/dev/null )
 [ -f "$ROOT/dist-mobile/index.html" ] || { echo "dist-mobile/index.html manquant"; exit 1; }

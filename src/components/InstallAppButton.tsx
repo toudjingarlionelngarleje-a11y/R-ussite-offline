@@ -55,7 +55,7 @@ export const InstallAppButton: React.FC<Props> = ({ variant = 'header', classNam
       setInstalled(true);
       setPromptEvent(null);
       setOpen(false);
-      notify('Application installée : ouvre-la depuis ton écran d’accueil, même sans réseau.', 'success');
+      notify('Application installée : ouvre-la depuis ton écran d’accueil.', 'success');
     };
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onInstalled);
@@ -106,7 +106,7 @@ export const InstallAppButton: React.FC<Props> = ({ variant = 'header', classNam
       const choice = await promptEvent.userChoice;
       if (choice?.outcome === 'accepted') {
         setInstalled(true);
-        notify('Installation lancée : l’icône Réussite apparaît sur ton écran d’accueil.', 'success');
+        notify('Installation lancée : l’icône Nova Éducation apparaît sur ton écran d’accueil.', 'success');
       } else {
         notify('Installation annulée. Tu peux réessayer quand tu veux avec le bouton Télécharger.', 'info');
       }
@@ -231,7 +231,7 @@ export const InstallAppButton: React.FC<Props> = ({ variant = 'header', classNam
 
             <p className="mt-3 rounded-xl bg-blue-50 px-3 py-2 text-xs font-semibold leading-relaxed text-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
               L’application s’installe sur ton téléphone comme une application normale : icône sur l’écran
-              d’accueil, ouverture en plein écran et fonctionnement <strong>hors ligne</strong> après un premier
+              d’accueil, ouverture en plein écran après un premier
               chargement en Wi-Fi.
             </p>
 
