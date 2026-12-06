@@ -1,5 +1,6 @@
 import React, { Suspense } from 'react';
 import { Layout } from './components/Layout';
+import { LoadingScreen } from './components/LoadingScreen';
 import { AppProvider, useApp } from './context/AppContext';
 
 // v57.0 — écrans chargés à la demande : l’ouverture ne télécharge plus tout le catalogue.
@@ -44,9 +45,10 @@ const ScreenRouter: React.FC = () => {
 
   if (!hydrated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm font-semibold text-slate-600 dark:bg-slate-950 dark:text-slate-300">
-        Chargement de ton espace hors ligne...
-      </div>
+      <LoadingScreen
+        message="Chargement de ton espace hors ligne…"
+        hint="Tes cours et tes progrès sont déjà dans l’appareil : rien n’est téléchargé."
+      />
     );
   }
 
@@ -144,14 +146,7 @@ const ScreenRouter: React.FC = () => {
   return <Layout>{renderScreen()}</Layout>;
 };
 
-const ScreenFallback: React.FC = () => (
-  <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 px-6 text-center dark:bg-slate-950">
-    <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-700 to-emerald-600 text-lg font-extrabold text-white">
-      R
-    </span>
-    <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Ouverture de l’écran…</p>
-  </div>
-);
+const ScreenFallback: React.FC = () => <LoadingScreen />;
 
 export const App: React.FC = () => (
   <AppProvider>
