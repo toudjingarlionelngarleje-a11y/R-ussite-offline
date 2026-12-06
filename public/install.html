@@ -18,11 +18,12 @@
       }
       header { padding: 22px 18px 6px; text-align: center; }
       .badge {
-        width: 68px; height: 68px; margin: 0 auto 10px; border-radius: 20px;
+        width: 76px; height: 76px; margin: 0 auto 10px; border-radius: 22px;
         display: flex; align-items: center; justify-content: center;
-        background: linear-gradient(135deg, #2563eb, #059669);
-        font-size: 30px; font-weight: 800; box-shadow: 0 16px 34px rgba(2, 6, 23, .55);
+        background: #f8fafc; box-shadow: 0 16px 34px rgba(2, 6, 23, .55);
+        overflow: hidden;
       }
+      .badge img { width: 100%; height: 100%; object-fit: contain; padding: 5px; }
       h1 { margin: 0; font-size: 21px; letter-spacing: -.3px; }
       .sub { margin: 6px auto 0; max-width: 420px; font-size: 12.5px; line-height: 1.6; color: #cbd5e1; }
       main { max-width: 480px; margin: 0 auto; padding: 16px 16px 0; }
@@ -69,7 +70,7 @@
   </head>
   <body>
     <header>
-      <div class="badge" aria-hidden="true">R</div>
+      <div class="badge" aria-hidden="true"><img src="/logo-nova.png" alt="" /></div>
       <h1>Installer Nova Éducation</h1>
       <p class="sub">212 matières · 110 240 chapitres · 100 % hors ligne. Choisis la méthode qui correspond à ton téléphone.</p>
     </header>
@@ -86,7 +87,7 @@
           <a class="btn secondary" id="apk-primary" href="/get/reussite-offline.apk" download="reussite-offline.apk"
              type="application/vnd.android.package-archive">Ou utiliser le lien direct (3,4 Mo)</a>
           <a class="btn secondary" id="apk-mirror" rel="noopener noreferrer"
-             href="https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v69.0/public/get/reussite-offline.apk">Autre lien (miroir)</a>
+             href="https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v70.0/public/get/reussite-offline.apk">Autre lien (miroir)</a>
           <p class="hint" id="device-hint">Fichier <b>reussite-offline.apk</b> · Android 7.0 ou plus récent.</p>
         </div>
       </section>
@@ -134,7 +135,7 @@
       <section class="card">
         <h2>Vérifier le fichier</h2>
         <p class="hint">Empreinte SHA-256 publiée à côté du fichier :</p>
-        <p class="mono" id="sha-line">d5071682b051d764a23f87cf330d20781f9634556d109d40922b297344ed5308</p>
+        <p class="mono" id="sha-line">5e21d42d0329c791f264a285cc9f9845170cf3e002cf9a8a569a0d9334a00652</p>
         <p class="hint"><a class="small" href="/get/reussite-offline.apk.sha256">Ouvrir le fichier d’empreinte</a></p>
       </section>
     </main>

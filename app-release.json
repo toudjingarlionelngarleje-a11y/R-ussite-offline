@@ -1,7 +1,7 @@
 {
-  "releaseId": "v69.0",
-  "version": "69.0",
-  "code": 69,
+  "releaseId": "v70.0",
+  "version": "70.0",
+  "code": 70,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 240,
@@ -15,18 +15,18 @@
     "languages": 50
   },
   "highlights": [
-    "Nouveau nom : l’application s’appelle désormais Nova Éducation — sur l’écran d’accueil du téléphone, dans le navigateur, sur la page d’installation et dans toutes les fenêtres de l’application.",
-    "Nouveau logo : l’étoile dorée et le livre bleu remplacent l’ancienne icône, du lanceur Android jusqu’à l’écran d’ouverture, en passant par l’application installée (icône adaptative Android 8+) et le site.",
-    "Rien ne change pour tes données : tes comptes, ta progression, tes fiches et tes réglages restent en place après la mise à jour.",
-    "Micro réparé (v68) : la vraie fenêtre d’autorisation Android s’ouvre, et un refus se rétablit via « Ouvrir les réglages Android ».",
-    "Connexion avec ton compte Google et session qui reste ouverte (v67) : tu n’as plus à te reconnecter à chaque ouverture."
+    "Les écrans de chargement portent enfin le logo de Nova Éducation : plus de pastille « R » bleu-vert à l’ouverture, mais l’étoile et le livre, avec le nom de l’application.",
+    "Écran de démarrage Android natif : le logo s’affiche dès le lancement, avant même que l’application ne soit chargée (fini l’écran blanc).",
+    "Si l’ouverture dépasse 8 secondes sur un téléphone lent, un bouton « Réessayer » apparaît au lieu de laisser l’écran figé.",
+    "Nom et logo Nova Éducation partout (v69) : icône du téléphone, site, installation, fenêtres d’autorisation — tes données restent en place.",
+    "Micro réparé (v68) et session qui reste ouverte (v67) : toujours actifs."
   ],
   "apk": {
-    "version": "69.0",
-    "versionCode": 69,
-    "bytes": 3499590,
-    "sha256": "d5071682b051d764a23f87cf330d20781f9634556d109d40922b297344ed5308",
+    "version": "70.0",
+    "versionCode": 70,
+    "bytes": 3635254,
+    "sha256": "5e21d42d0329c791f264a285cc9f9845170cf3e002cf9a8a569a0d9334a00652",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-69.apk"
+    "versionedPath": "/downloads/reussite-offline-70.apk"
   }
 }
