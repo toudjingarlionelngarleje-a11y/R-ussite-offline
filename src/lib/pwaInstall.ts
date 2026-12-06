@@ -78,10 +78,10 @@ export function getInstallSteps(platform: InstallPlatform): InstallStep[] {
         },
         {
           title: 'Choisis « Sur l’écran d’accueil »',
-          detail: 'Fais défiler le menu puis touche « Ajouter ». L’icône Nova apparaît sur ton écran d’accueil.',
+          detail: 'Fais défiler le menu puis touche « Ajouter ». L’icône Nova Éducation apparaît sur ton écran d’accueil.',
         },
         {
-          title: 'Ouvre l’icône Nova',
+          title: 'Ouvre l’icône Nova Éducation',
           detail: 'L’application démarre en plein écran, puis fonctionne sans réseau après un premier chargement.',
         },
       ];
@@ -97,7 +97,7 @@ export function getInstallSteps(platform: InstallPlatform): InstallStep[] {
         },
         {
           title: 'Confirme l’installation',
-          detail: 'Touche « Installer ». L’icône Nova reste sur ton écran d’accueil, sans passer par le lien.',
+          detail: 'Touche « Installer ». L’icône Nova Éducation reste sur ton écran d’accueil, sans passer par le lien.',
         },
         {
           title: 'Ouvre l’application',
@@ -112,7 +112,7 @@ export function getInstallSteps(platform: InstallPlatform): InstallStep[] {
         },
         {
           title: 'Clique sur « Installer »',
-          detail: 'Si l’icône est absente : menu ⋮ → « Installer Nova » (ou « Applications »).',
+          detail: 'Si l’icône est absente : menu ⋮ → « Installer Nova Éducation » (ou « Applications »).',
         },
         {
           title: 'Lance l’application installée',

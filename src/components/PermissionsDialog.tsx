@@ -103,7 +103,7 @@ export const PermissionsDialog: React.FC<{ open: boolean; onClose: () => void }>
       } else if (id === 'microphone' && status === 'denied') {
         notify(
           nativeMic
-            ? 'Android a refusé le micro et ne reproposera plus la fenêtre : touche « Réglages Android » puis autorise le microphone pour Nova.'
+            ? 'Android a refusé le micro et ne reproposera plus la fenêtre : touche « Réglages Android » puis autorise le microphone pour Nova Éducation.'
             : 'Le micro est refusé par le navigateur. Autorise-le dans les réglages du site (icône cadenas à côté de l’adresse).',
           'warning'
         );

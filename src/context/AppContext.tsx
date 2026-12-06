@@ -4122,7 +4122,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const backup = {
       exportedAt: new Date().toISOString(),
       owner: activeProfile?.email,
-      appVersion: `Nova v43.0 — ${EXAMS.length} examens & concours, ${SUBJECTS.length} matières et ${CHAPTERS.length} chapitres illustrés, Coach IA ${COACH_KNOWLEDGE_STATS.notions} notions & ${COACH_KNOWLEDGE_STATS.methods} méthodes hors ligne + Bouclier 36 + Console Propriétaire`,
+      appVersion: `Nova Éducation v43.0 — ${EXAMS.length} examens & concours, ${SUBJECTS.length} matières et ${CHAPTERS.length} chapitres illustrés, Coach IA ${COACH_KNOWLEDGE_STATS.notions} notions & ${COACH_KNOWLEDGE_STATS.methods} méthodes hors ligne + Bouclier 36 + Console Propriétaire`,
       catalogSummary: {
         exams: EXAMS.length,
         subjects: SUBJECTS.length,
@@ -4632,14 +4632,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     if (typeof Notification !== 'undefined') {
       if (Notification.permission === 'granted') {
-        new Notification('Nova — Rappel de révision', { body });
+        new Notification('Nova Éducation — Rappel de révision', { body });
         notify('Notification locale envoyée !', 'success');
         return;
       }
       if (Notification.permission !== 'denied') {
         Notification.requestPermission().then((perm) => {
           if (perm === 'granted') {
-            new Notification('Nova — Rappel de révision', { body });
+            new Notification('Nova Éducation — Rappel de révision', { body });
           } else {
             notify(`Rappel local programmé : ${body}`, 'info');
           }
@@ -4683,7 +4683,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (permission === 'granted') {
         notify('Notifications activées : tu recevras les rappels de série et les alertes.', 'success');
         try {
-          new Notification('Nova — Notifications activées', {
+          new Notification('Nova Éducation — Notifications activées', {
             body: 'Tu recevras un rappel pour garder ta série de travail, et le propriétaire les alertes d’inscription et de paiement.',
             icon: '/icon.svg',
             tag: 'reussite-offline-welcome',

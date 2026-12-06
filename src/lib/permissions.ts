@@ -237,7 +237,7 @@ export function describeMicrophoneFailure(reason?: string): string {
     case 'media-devices-absent':
       return 'Ce navigateur ne donne pas accès au micro. Dans l’application Android, la demande est gérée directement par le téléphone.';
     case 'denied':
-      return 'Le micro est refusé. Autorise-le dans les réglages du téléphone (Applications → Nova → Autorisations → Microphone).';
+      return 'Le micro est refusé. Autorise-le dans les réglages du téléphone (Applications → Nova Éducation → Autorisations → Microphone).';
     default:
       return 'Le micro n’a pas pu démarrer. Réessaie dans un instant.';
   }

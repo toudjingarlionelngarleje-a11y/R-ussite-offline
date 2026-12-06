@@ -3,7 +3,7 @@ import { COACH_KNOWLEDGE_STATS } from '../data/coachKnowledge';
 import { CHAPTERS, EXAMS, SUBJECTS, X19_COVERAGE, X20_COVERAGE, X21_COVERAGE, X23_COVERAGE, X24_EXTENSION, X25_EXTENSION, X25_NEW_SUBJECTS_EXTENSION, X26_EXTENSION, X26_NEW_SUBJECTS_EXTENSION, X27_EXTENSION, X27_NEW_SUBJECTS_EXTENSION } from '../data';
 
 /**
- * Official Owner identity for Nova.
+ * Official Owner identity for Nova Éducation.
  * Automatically grants Owner / Founder privileges (role='owner', plan='premium')
  * both offline in IndexedDB and online in Supabase.
  */
@@ -13,7 +13,7 @@ export const OWNER_PROFILE_IDS = ['profile-1795361028411'];
 export const DEFAULT_OWNER_SETTINGS: OwnerGlobalSettings = {
   announcementEnabled: false,
   announcementText:
-    `Bienvenue sur Nova ! Prépare tes examens et concours 2026 avec **${EXAMS.length} examens & concours**, ${SUBJECTS.length} matières et ${CHAPTERS.length} chapitres, 100 pare-feux WAF et 134 systèmes de sécurité actifs. Nouveautés v43.0 : **paiement Réussite Plus par Airtel Money, Moov Money ou espèces chez un agent** — 1 500 FCFA/semaine, 6 000 FCFA/mois, 72 000 FCFA/an. L’élève déclare son transfert (numéro expéditeur + identifiant de transaction), le propriétaire valide depuis son espace « Paiements Mobile Money » et l’abonnement est activé avec sa date d’expiration, relu dans le Cloud. Rappel v42.0 : 87 matières et 38 571 chapitres Terminale → Master en Premium. Rappel v41.0 : sauvegarde Cloud automatique et vérifiée des comptes. Coach IA : ${COACH_KNOWLEDGE_STATS.notions} notions / ${COACH_KNOWLEDGE_STATS.methods} méthodes.`,
+    `Bienvenue sur Nova Éducation ! Prépare tes examens et concours 2026 avec **${EXAMS.length} examens & concours**, ${SUBJECTS.length} matières et ${CHAPTERS.length} chapitres, 100 pare-feux WAF et 134 systèmes de sécurité actifs. Nouveautés v43.0 : **paiement Réussite Plus par Airtel Money, Moov Money ou espèces chez un agent** — 1 500 FCFA/semaine, 6 000 FCFA/mois, 72 000 FCFA/an. L’élève déclare son transfert (numéro expéditeur + identifiant de transaction), le propriétaire valide depuis son espace « Paiements Mobile Money » et l’abonnement est activé avec sa date d’expiration, relu dans le Cloud. Rappel v42.0 : 87 matières et 38 571 chapitres Terminale → Master en Premium. Rappel v41.0 : sauvegarde Cloud automatique et vérifiée des comptes. Coach IA : ${COACH_KNOWLEDGE_STATS.notions} notions / ${COACH_KNOWLEDGE_STATS.methods} méthodes.`,
   announcementTone: 'info',
   maintenanceMode: false,
   registrationsOpen: true,

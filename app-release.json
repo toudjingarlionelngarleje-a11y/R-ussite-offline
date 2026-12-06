@@ -1,7 +1,7 @@
 {
-  "releaseId": "v68.0",
-  "version": "68.0",
-  "code": 68,
+  "releaseId": "v69.0",
+  "version": "69.0",
+  "code": 69,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 240,
@@ -15,18 +15,18 @@
     "languages": 50
   },
   "highlights": [
-    "Micro qui s’autorise vraiment : dans l’application Android, toucher « Autoriser le micro » ouvre la vraie fenêtre d’autorisation d’Android — plus de « Micro bloqué » affiché à tort.",
-    "Si tu as déjà refusé, l’écran le dit clairement et un bouton « Ouvrir les réglages Android » t’emmène directement sur la bonne page (Applications → Nova → Autorisations → Microphone).",
-    "Le bouton micro du Coach fonctionne même quand la dictée vocale n’existe pas sur le téléphone : il enregistre ta voix localement pour que tu puisses t’écouter, et l’enregistrement reste sur l’appareil (rien n’est envoyé).",
-    "Les messages d’erreur du micro sont maintenant précis (refus, micro occupé, aucun micro détecté) au lieu d’un échec silencieux.",
+    "Nouveau nom : l’application s’appelle désormais Nova Éducation — sur l’écran d’accueil du téléphone, dans le navigateur, sur la page d’installation et dans toutes les fenêtres de l’application.",
+    "Nouveau logo : l’étoile dorée et le livre bleu remplacent l’ancienne icône, du lanceur Android jusqu’à l’écran d’ouverture, en passant par l’application installée (icône adaptative Android 8+) et le site.",
+    "Rien ne change pour tes données : tes comptes, ta progression, tes fiches et tes réglages restent en place après la mise à jour.",
+    "Micro réparé (v68) : la vraie fenêtre d’autorisation Android s’ouvre, et un refus se rétablit via « Ouvrir les réglages Android ».",
     "Connexion avec ton compte Google et session qui reste ouverte (v67) : tu n’as plus à te reconnecter à chaque ouverture."
   ],
   "apk": {
-    "version": "68.0",
-    "versionCode": 68,
-    "bytes": 3569490,
-    "sha256": "124b816060e7e6ce9cff20b28947a631cb98e6847e91a575e0c077be924d8c8d",
+    "version": "69.0",
+    "versionCode": 69,
+    "bytes": 3499590,
+    "sha256": "d5071682b051d764a23f87cf330d20781f9634556d109d40922b297344ed5308",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-68.apk"
+    "versionedPath": "/downloads/reussite-offline-69.apk"
   }
 }

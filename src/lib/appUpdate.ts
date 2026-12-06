@@ -422,7 +422,7 @@ export async function applyAppUpdate(options: ApplyUpdateOptions = {}): Promise<
             applying: false,
             phase: 'available',
             message:
-              'La nouvelle version se télécharge. Ouvre la notification « Nova — mise à jour » puis « Installer » : tes comptes, ta progression et tes réglages sont conservés.',
+              'La nouvelle version se télécharge. Ouvre la notification « Nova Éducation — mise à jour » puis « Installer » : tes comptes, ta progression et tes réglages sont conservés.',
           });
           return {
             mode: 'apk',

@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Cloud,
   Crown,
-  GraduationCap,
   KeyRound,
   Lock,
   LogIn,
@@ -18,6 +17,7 @@ import { LegacyCloudAccountPreview, useApp } from '../context/AppContext';
 import { CloudRecoveryPanel } from '../components/CloudRecoveryPanel';
 import { isTwoFactorMandatoryForProfile } from '../lib/twoFactor';
 import { UserCategory } from '../types';
+import { BRAND_LOGO } from '../lib/branding';
 
 export const AuthScreen: React.FC = () => {
   const {
@@ -113,11 +113,11 @@ export const AuthScreen: React.FC = () => {
     <div className="mx-auto flex min-h-screen max-w-4xl flex-col justify-center px-4 py-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-700 to-emerald-600 text-white shadow">
-            <GraduationCap className="h-6 w-6" />
+          <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-white shadow ring-1 ring-slate-200 dark:bg-slate-100 dark:ring-slate-700">
+            <img src={BRAND_LOGO} alt="" className="h-full w-full object-contain p-0.5" />
           </div>
           <div>
-            <p className="text-base font-extrabold text-slate-900 dark:text-white">Nova</p>
+            <p className="text-base font-extrabold text-slate-900 dark:text-white">Nova Éducation</p>
             <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
               {SUBJECTS.length} matières · {CHAPTERS.length.toLocaleString('fr-FR')} chapitres · 100 % Hors ligne
             </p>
@@ -162,7 +162,7 @@ export const AuthScreen: React.FC = () => {
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {tab === 'register'
-                  ? 'Nouveau sur Nova ? Crée ton compte en 30 secondes.'
+                  ? 'Nouveau sur Nova Éducation ? Crée ton compte en 30 secondes.'
                   : 'Déjà inscrit ? Connecte-toi directement avec ton e-mail et ton mot de passe (local & cloud).'}
               </p>
             </div>

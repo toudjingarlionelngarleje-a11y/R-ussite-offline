@@ -213,7 +213,7 @@
     var origin = window.location.origin;
     var sources = [
       { label: 'lien du site', url: origin + '/get/reussite-offline.apk' },
-      { label: 'fichier de la version', url: origin + '/downloads/reussite-offline-68.apk' },
+      { label: 'fichier de la version', url: origin + '/downloads/reussite-offline-69.apk' },
     ];
     var mirror = mirrorUrl();
     if (mirror) sources.push({ label: 'miroir GitHub', url: mirror });

@@ -35,6 +35,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import { BRAND_LOGO } from '../lib/branding';
 import { useApp } from '../context/AppContext';
 import { FIREWALL_SYSTEMS, SECURITY_SYSTEMS_CATALOG } from '../lib/securityFirewall';
 import { daysUntil } from '../lib/planner';
@@ -218,12 +219,12 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 onClick={() => handleNav('dashboard')}
                 className="flex min-w-0 items-center gap-2 text-left"
               >
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-700 to-emerald-600 text-white shadow-sm">
-                  <GraduationCap className="h-5 w-5" />
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-100 dark:ring-slate-700">
+                  <img src={BRAND_LOGO} alt="" className="h-full w-full object-contain p-0.5" />
                 </div>
                 <div className="hidden min-w-0 sm:block">
                   <p className="truncate text-sm font-bold leading-tight text-slate-900 dark:text-white">
-                    Nova
+                    Nova Éducation
                   </p>
                   <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                     {activeProfile?.name ?? 'Mode invité'}
@@ -529,7 +530,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           <div className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col overflow-y-auto bg-white p-4 shadow-2xl dark:bg-slate-900">
             <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
               <div>
-                <p className="font-bold text-slate-900 dark:text-white">Nova</p>
+                <p className="font-bold text-slate-900 dark:text-white">Nova Éducation</p>
                 <p className="text-xs text-slate-500">{activeProfile?.name}</p>
               </div>
               <button

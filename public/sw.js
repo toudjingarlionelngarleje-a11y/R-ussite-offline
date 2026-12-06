@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reussite-offline-secure-v68-1';
+const CACHE_NAME = 'reussite-offline-secure-v69-1';
 const STATIC_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apk/icon-192.png'];
 // v57.0 — liste des fichiers du build injectée par scripts/inject-sw-precache.mjs.
 // L’installation ne précache que le squelette (HTML, CSS, JS principal, icônes) :
@@ -161,7 +161,7 @@ self.addEventListener('fetch', (event) => {
   // Firewall rule 1: Block malicious traversal/injection requests to same-origin paths
   if (url.origin === self.location.origin && !isUrlSafe(url)) {
     event.respondWith(
-      new Response('Requête bloquée par le pare-feu Nova.', {
+      new Response('Requête bloquée par le pare-feu Nova Éducation.', {
         status: 403,
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
       })

@@ -4,7 +4,6 @@ import {
   BookOpen,
   CheckCircle2,
   DownloadCloud,
-  GraduationCap,
   LogIn,
   ShieldCheck,
   Timer,
@@ -16,6 +15,7 @@ import { CHAPTERS, COURSES, EXAMS, SUBJECTS, useApp } from '../context/AppContex
 import { InstallAppButton } from '../components/InstallAppButton';
 import { APK_FILE, APK_FILE_NAME, formatApkSize } from '../components/ApkDownloadPanel';
 import { isAndroid } from '../lib/pwaInstall';
+import { BRAND_LOGO } from '../lib/branding';
 import { APK_MIRROR_URL, chromeIntentUrl, detectInAppBrowser, inAppBrowserLabel } from '../lib/apkDownload';
 
 export const WelcomeScreen: React.FC = () => {
@@ -26,12 +26,12 @@ export const WelcomeScreen: React.FC = () => {
       {/* Compact Header */}
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-700 to-emerald-600 text-white shadow">
-            <GraduationCap className="h-6 w-6" />
+          <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-white shadow ring-1 ring-slate-200 dark:bg-slate-100 dark:ring-slate-700">
+            <img src={BRAND_LOGO} alt="" className="h-full w-full object-contain p-0.5" />
           </div>
           <div>
             <span className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
-              Nova
+              Nova Éducation
             </span>
             <span className="ml-2 hidden rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800 sm:inline-block dark:bg-emerald-950 dark:text-emerald-200">
               100 % Hors ligne

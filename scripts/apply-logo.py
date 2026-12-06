@@ -57,10 +57,10 @@ def load_square(path: Path, minimum: int = 512) -> Image.Image:
     return image
 
 
-def foreground_layer(source: Image.Image, side: int) -> Image.Image:
+def foreground_layer(source: Image.Image, side: int, safe_zone: float = SAFE_ZONE) -> Image.Image:
     """Motif réduit à la zone de sécurité, centré sur un canevas transparent."""
     canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-    motif_side = max(1, round(side * SAFE_ZONE))
+    motif_side = max(1, round(side * safe_zone))
     motif = source.resize((motif_side, motif_side), Image.LANCZOS)
     offset = (side - motif_side) // 2
     canvas.paste(motif, (offset, offset), motif)
@@ -92,6 +92,12 @@ def main() -> None:
     parser.add_argument("source", type=Path, help="image carrée (PNG/JPEG, ≥ 512 px)")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
     parser.add_argument("--bg", default="#1D4ED8", help="couleur de fond de l'icône adaptative")
+    parser.add_argument(
+        "--safe-zone",
+        type=float,
+        default=SAFE_ZONE,
+        help="part du calque occupée par le motif de l'icône adaptative (0.66 par défaut)",
+    )
     args = parser.parse_args()
 
     root: Path = args.root
@@ -110,7 +116,10 @@ def main() -> None:
     print("→ visuels de la fiche APK")
     for size in (192, 512, 1024):
         write(root / "public" / "apk" / f"icon-{size}.png", rounded(source.resize((size, size), Image.LANCZOS)))
-    write(root / "public" / "apk" / "adaptive-foreground.png", foreground_layer(source, 1024))
+    write(
+        root / "public" / "apk" / "adaptive-foreground.png",
+        foreground_layer(source, 1024, args.safe_zone),
+    )
     write(root / "public" / "apk" / "adaptive-background.png", Image.new("RGBA", (1024, 1024), args.bg))
 
     print("→ icônes Android (toutes densités)")
@@ -118,7 +127,7 @@ def main() -> None:
     for density, legacy, adaptive in DENSITIES:
         folder = res / f"mipmap-{density}"
         write(folder / "ic_launcher.png", rounded(source.resize((legacy, legacy), Image.LANCZOS), 0.18))
-        write(folder / "ic_launcher_foreground.png", foreground_layer(source, adaptive))
+        write(folder / "ic_launcher_foreground.png", foreground_layer(source, adaptive, args.safe_zone))
         write(folder / "ic_launcher_background.png", Image.new("RGBA", (adaptive, adaptive), args.bg))
 
     print("\n✅ logo installé — relance `npm run build` puis `scripts/build-android-apk.sh`")

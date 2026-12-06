@@ -144,7 +144,7 @@ export async function registerDeviceLockCredential(profile: {
       publicKey: {
         challenge: challenge.buffer as ArrayBuffer,
         rp: {
-          name: 'Nova',
+          name: 'Nova Éducation',
         },
         user: {
           id: userIdBytes.buffer as ArrayBuffer,
