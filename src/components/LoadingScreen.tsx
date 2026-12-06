@@ -44,7 +44,7 @@ export const LoadingScreen: React.FC<{ message?: string; hint?: string }> = ({
       {slow && (
         <div className="mt-1 space-y-2" data-testid="loading-screen-slow">
           <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-            C’est plus long que prévu — l’application fonctionne hors ligne, tu peux relancer l’affichage.
+            C’est plus long que prévu — tu peux relancer l’affichage.
           </p>
           <button
             type="button"

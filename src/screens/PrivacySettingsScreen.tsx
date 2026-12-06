@@ -261,7 +261,7 @@ export const PrivacySettingsScreen: React.FC = () => {
           </label>
 
           <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 p-3.5 text-xs font-semibold dark:border-slate-700">
-            <span>Autoriser l’assistant pédagogique IA (explications hors ligne)</span>
+            <span>Autoriser l’assistant pédagogique IA (explications intégrées)</span>
             <input
               type="checkbox"
               checked={state.privacy.aiAssistanceConsent}

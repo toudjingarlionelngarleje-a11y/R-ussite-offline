@@ -386,7 +386,7 @@ export const ActiveMethodScreen: React.FC = () => {
         feynmanAnalysis.missed.length > 0 ? feynmanAnalysis.missed.join(', ') : 'Aucune, excellente restitution !'
       }`,
     });
-    notify('Restitution Feynman enregistrée dans tes Notes personnelles (hors ligne).', 'success');
+    notify('Restitution Feynman enregistrée dans tes Notes personnelles .', 'success');
   };
 
   const clozeResults = useMemo(() => {
@@ -488,7 +488,7 @@ export const ActiveMethodScreen: React.FC = () => {
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold backdrop-blur">
               <Sparkles className="h-3.5 w-3.5" />
-              Méthode de Travail Active · 100 % Hors Ligne
+              Méthode de Travail Active
             </span>
             <h1 className="mt-2.5 text-2xl font-extrabold sm:text-3xl">
               Atelier Méthode Active (au-delà du QCM)
@@ -698,7 +698,7 @@ export const ActiveMethodScreen: React.FC = () => {
               className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-indigo-700"
             >
               <Target className="h-4 w-4" />
-              Analyser ma restitution hors ligne
+              Analyser ma restitution
             </button>
             <button
               type="button"
@@ -1056,7 +1056,7 @@ export const ActiveMethodScreen: React.FC = () => {
 
           <div>
             <div className="mb-1 flex items-center justify-between text-xs text-slate-500">
-              <span className="font-bold">Ta copie rédigée (hors ligne)</span>
+              <span className="font-bold">Ta copie rédigée </span>
               <span>{essayWordCount} mots</span>
             </div>
             <textarea
@@ -1173,7 +1173,7 @@ export const ActiveMethodScreen: React.FC = () => {
             </h3>
             <span className="inline-flex items-center gap-1 text-xs text-slate-500">
               <Clock className="h-3.5 w-3.5" />
-              Sauvegarde 100 % hors ligne
+              Sauvegarde automatique
             </span>
           </div>
           <div className="divide-y divide-slate-100 dark:divide-slate-800">

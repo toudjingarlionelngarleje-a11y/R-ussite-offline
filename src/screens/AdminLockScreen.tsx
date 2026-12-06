@@ -157,7 +157,7 @@ export const AdminLockScreen: React.FC = () => {
             </li>
             <li className="flex items-start gap-2">
               <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-              Blocage appliqué 100 % hors ligne : couper Internet ne le contourne pas.
+              Blocage appliqué dans l’application : couper Internet ne le contourne pas.
             </li>
           </ul>
         </div>

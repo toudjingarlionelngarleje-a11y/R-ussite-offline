@@ -65,7 +65,7 @@ export const OnboardingScreen: React.FC = () => {
       targetScore,
       onboardingCompleted: true,
     });
-    notify('Ton programme personnalisé hors ligne est prêt !', 'success');
+    notify('Ton programme personnalisé est prêt !', 'success');
     navigate('dashboard');
   };
 

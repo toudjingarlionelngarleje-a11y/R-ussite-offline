@@ -265,7 +265,7 @@ export const RevisionPathsScreen: React.FC = () => {
             Deux formats guidés par matière : le parcours complet en sept journées, du diagnostic au
             bilan final, et l’express en trois journées pour la dernière ligne droite. Chaque étape
             ouvre un cours, une fiche, un QCM ou une annale réellement présents dans ton catalogue
-            hors ligne : rien à télécharger, rien à improviser.
+            tout est déjà là : rien à télécharger, rien à improviser.
           </p>
         </div>
         <div className="grid grid-cols-3 gap-2 text-center">

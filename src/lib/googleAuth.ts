@@ -212,7 +212,7 @@ export async function fetchGoogleProviderStatus(options?: {
   const url = getSupabaseUrl();
   const fetchImpl = options?.fetchImpl ?? (typeof fetch === 'function' ? fetch : undefined);
   if (!url || !fetchImpl) {
-    return { configured: false, checked: false, source: 'none', message: 'Vérification impossible hors ligne.' };
+    return { configured: false, checked: false, source: 'none', message: 'Vérification impossible sans connexion.' };
   }
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), options?.timeoutMs ?? 6000) : null;
@@ -279,7 +279,7 @@ export async function startGoogleOAuth(options?: { origin?: string }): Promise<S
   const sb = getSupabaseClient();
   if (!sb) return { ok: false, error: 'Connexion Google indisponible : Cloud non configuré.' };
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    return { ok: false, error: 'Une connexion Internet est nécessaire pour la connexion Google. L’application reste utilisable hors ligne.' };
+    return { ok: false, error: 'Une connexion Internet est nécessaire pour la connexion Google.' };
   }
   const native = isNativeAuthBridgeAvailable();
   const origin = options?.origin ?? (typeof window !== 'undefined' ? window.location?.origin ?? '' : '');

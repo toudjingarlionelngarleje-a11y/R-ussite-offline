@@ -275,7 +275,7 @@ export const CourseReaderScreen: React.FC = () => {
       return next;
     });
     if (status === 'done') {
-      notify('Exercice pratique validé et sauvegardé hors ligne !', 'success');
+      notify('Exercice pratique validé et sauvegardé !', 'success');
     }
   };
 
@@ -458,8 +458,7 @@ export const CourseReaderScreen: React.FC = () => {
         </h1>
         <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
           Domaine : {detailed.disciplineLabel} · Chapitre{' '}
-          {currentCourseIndex >= 0 ? `${currentCourseIndex + 1}/${subjectCourses.length}` : '1'} ·
-          100 % disponible hors ligne
+          {currentCourseIndex >= 0 ? `${currentCourseIndex + 1}/${subjectCourses.length}` : '1'}
         </p>
 
         {/* Interactive Navigation Tabs */}
@@ -796,7 +795,7 @@ export const CourseReaderScreen: React.FC = () => {
                 Schémas & illustrations — {subject?.shortName ?? 'Matière'}
               </h2>
               <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-sky-800 dark:bg-slate-900 dark:text-sky-300">
-                {detailed.diagramGallery.length} schéma{detailed.diagramGallery.length > 1 ? 's' : ''} 100 % hors ligne
+                {detailed.diagramGallery.length} schéma{detailed.diagramGallery.length > 1 ? 's' : ''} 
               </span>
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-sky-900/80 dark:text-sky-200/80">
@@ -828,7 +827,7 @@ export const CourseReaderScreen: React.FC = () => {
                 Illustration pratique du chapitre
               </h2>
               <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-slate-900 dark:text-emerald-300">
-                Schéma propre à ce chapitre · 100 % hors ligne
+                Schéma propre à ce chapitre 
               </span>
             </div>
             <p className="mt-1.5 max-w-3xl text-xs leading-relaxed text-emerald-900/80 dark:text-emerald-200/80">
@@ -930,7 +929,7 @@ export const CourseReaderScreen: React.FC = () => {
                     Atelier d’exercices pratiques guidés ({detailed.practicalExercises.length} exercices progressifs)
                   </h2>
                   <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-                    Rédige tes réponses directement dans le brouillon hors ligne, utilise l’indice si besoin,
+                    Rédige tes réponses directement dans le brouillon, utilise l’indice si besoin,
                     puis compare avec le corrigé détaillé étape par étape et son barème.
                   </p>
                 </div>
@@ -1037,7 +1036,7 @@ export const CourseReaderScreen: React.FC = () => {
                       htmlFor={`draft-${ex.id}`}
                       className="block text-xs font-bold text-slate-600 dark:text-slate-300"
                     >
-                      Ta réponse / brouillon personnel (sauvegardé hors ligne) :
+                      Ta réponse / brouillon personnel (sauvegardé) :
                     </label>
                     <textarea
                       id={`draft-${ex.id}`}
@@ -1262,7 +1261,7 @@ export const CourseReaderScreen: React.FC = () => {
               <div>
                 <h2 className="flex items-center gap-2 text-sm font-bold text-purple-950 dark:text-purple-200">
                   <Sparkles className="h-4 w-4 text-purple-600" />
-                  Assistant pédagogique responsable (hors ligne)
+                  Assistant pédagogique responsable 
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
                   Résume ce cours et génère des questions de mémorisation sans connexion Internet.
@@ -1318,7 +1317,7 @@ export const CourseReaderScreen: React.FC = () => {
                   type="submit"
                   className="rounded-xl bg-blue-700 px-4 py-2 text-xs font-bold text-white hover:bg-blue-800"
                 >
-                  Enregistrer la note hors ligne
+                  Enregistrer la note
                 </button>
               </form>
               {courseNotes.length > 0 && (
@@ -1342,8 +1341,7 @@ export const CourseReaderScreen: React.FC = () => {
               </h2>
               {courseHighlights.length === 0 ? (
                 <p className="mt-2 text-xs text-slate-500">
-                  Clique sur « Surligner » sur un encadré « À retenir » pour le retrouver ici hors
-                  ligne.
+                  Clique sur « Surligner » sur un encadré « À retenir » pour le retrouver ici.
                 </p>
               ) : (
                 <div className="mt-3 space-y-2">

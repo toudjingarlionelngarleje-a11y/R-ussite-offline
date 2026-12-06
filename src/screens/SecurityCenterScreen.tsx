@@ -285,7 +285,7 @@ export const SecurityCenterScreen: React.FC = () => {
               Centre de Sécurité, Pare-feu WAF & Antivirus
             </h1>
             <p className="max-w-2xl text-sm text-slate-300">
-              Protection multicouche 100 % opérationnelle hors ligne et Cloud Zero-Trust contre le piratage
+              Protection multicouche opérationnelle et Cloud Zero-Trust contre le piratage
               (XSS, SQLi, Bruteforce, RCE, Cache Poisoning) et les logiciels malveillants (virus, ransomwares,
               mineurs, droppers et fichiers exécutables piégés).
             </p>
@@ -425,7 +425,7 @@ export const SecurityCenterScreen: React.FC = () => {
             Scanner Antivirus de Fichiers (Magic Bytes & SHA-256)
           </h2>
           <p className="text-xs text-slate-600 dark:text-slate-400">
-            Analyse un fichier local 100 % hors ligne avant ouverture : détection des exécutables déguisés
+            Analyse un fichier local avant ouverture : détection des exécutables déguisés
             (Windows PE/MZ, Linux ELF, Mach-O), doubles extensions, caractères RLO, signatures EICAR et
             calcul de l’empreinte SHA-256.
           </p>
@@ -435,7 +435,7 @@ export const SecurityCenterScreen: React.FC = () => {
             <span className="mt-2 text-xs font-bold text-slate-800 dark:text-slate-200">
               {scanningFile
                 ? 'Analyse binaire et cryptographique en cours...'
-                : 'Sélectionner un fichier à scanner hors ligne (max 10 Mo)'}
+                : 'Sélectionner un fichier à scanner (max 10 Mo)'}
             </span>
             <span className="mt-0.5 text-[11px] text-slate-500">
               Aucun fichier n’est envoyé sur Internet — analyse locale dans le navigateur

@@ -132,7 +132,7 @@ export const ChapterDeepDivePanel: React.FC<ChapterDeepDivePanelProps> = ({ dive
             {speaking ? 'Arrêter la lecture' : 'Écouter le résumé'}
           </button>
           <span className="text-[11px] text-slate-500 dark:text-slate-400">
-            Lecture audio hors ligne · synthèse vocale du navigateur
+            Lecture audio · synthèse vocale du navigateur
           </span>
         </div>
       </section>

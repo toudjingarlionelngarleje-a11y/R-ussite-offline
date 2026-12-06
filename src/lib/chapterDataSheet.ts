@@ -260,7 +260,7 @@ function buildComputedPoints(input: ChapterDataSheetInput): ChapterDataPoint[] {
       id: 'calc-fiches',
       valeur: fiche ? '1' : '0',
       unite: 'fiche',
-      libelle: fiche ? 'Fiche de synthèse disponible hors ligne' : 'Aucune fiche dédiée (utilise le cours)',
+      libelle: fiche ? 'Fiche de synthèse disponible' : 'Aucune fiche dédiée (utilise le cours)',
       contexte: fiche
         ? `Fiche « ${clean(fiche.title)} » : ${(fiche.notionsEssentielles ?? []).length} notions, ${(fiche.definitions ?? []).length} définitions, ${(fiche.formules ?? []).length} formules.`
         : 'Aucune fiche n’est rattachée à ce chapitre : le cours et les exercices font référence.',

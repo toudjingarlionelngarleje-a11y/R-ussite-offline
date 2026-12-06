@@ -7,7 +7,7 @@
  *   – iPhone (APK impossible) ;
  *   – navigateur intégré (WhatsApp, Facebook, Instagram, Opera Mini) ;
  *   – mode « Économiseur de données » de Chrome (téléchargements bloqués) ;
- *   – hors ligne ; espace libre insuffisant ; navigateur sans mode hors ligne.
+ *   – sans connexion ; espace libre insuffisant ; navigateur sans stockage local.
  * Il propose aussi l’installation directe (PWA) quand le navigateur le permet.
  */
 (function () {
@@ -137,7 +137,7 @@
     }
 
     if (!online) {
-      items.push(['blocked', '✕', 'Tu es hors ligne', 'Reconnecte-toi une seule fois pour télécharger le fichier.']);
+      items.push(['blocked', '✕', 'Tu es sans connexion', 'Reconnecte-toi une seule fois pour télécharger le fichier.']);
     }
 
     freeBytes().then(function (free) {
@@ -153,7 +153,7 @@
         items.push([
           'warning',
           '!',
-          'Ce navigateur ne garde pas l’application hors ligne',
+          'Ce navigateur ne garde pas l’application installée',
           'Utilise Chrome ou Samsung Internet pour l’usage sans Internet.',
         ]);
       }

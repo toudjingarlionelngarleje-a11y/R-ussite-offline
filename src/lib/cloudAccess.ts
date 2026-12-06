@@ -12,7 +12,7 @@
  * affichable à l’utilisateur :
  *   – « ok » : Cloud configuré et réseau disponible → recherche possible ;
  *   – « offline » : pas de réseau (Wi-Fi / données) ;
- *   – « simulated-offline » : mode hors ligne simulé activé dans l’app ;
+ *   – « simulated-offline » : mode coupure réseau activé dans l’app ;
  *   – « not-configured » : aucun identifiant Supabase dans cette installation.
  *
  * L’origine locale (`127.0.0.1`, `file:`) n’est **plus** un motif de refus :
@@ -44,8 +44,8 @@ export function supabaseHost(url?: string | null): string | null {
 
 export const CLOUD_ACCESS_LABELS: Record<CloudAccessReason, string> = {
   ok: 'Cloud connecté',
-  offline: 'Hors ligne',
-  'simulated-offline': 'Mode hors ligne simulé',
+  offline: 'Sans connexion',
+  'simulated-offline': 'Coupure réseau simulée',
   'not-configured': 'Cloud non configuré',
 };
 
@@ -54,7 +54,7 @@ export const CLOUD_ACCESS_HINTS: Record<CloudAccessReason, string> = {
   offline:
     'Connecte cet appareil à Internet (Wi-Fi ou données mobiles), puis réessaie : le compte est retrouvé depuis le Cloud.',
   'simulated-offline':
-    'Désactive le mode hors ligne simulé (bouton « Reconnecter » dans l’en-tête), puis réessaie.',
+    'Désactive le mode coupure réseau (bouton « Reconnecter » dans l’en-tête), puis réessaie.',
   'not-configured':
     'Cette installation ne contient pas les identifiants Cloud : utilise le site officiel ou réinstalle l’application.',
 };
@@ -91,9 +91,9 @@ export function readCloudAccess(input: {
 export function cloudAccessBlockedMessage(access: CloudAccess, action = 'récupérer ton compte'): string {
   switch (access.reason) {
     case 'offline':
-      return `Impossible de ${action} hors ligne : le Cloud a besoin d’Internet. Connecte-toi (Wi-Fi ou données), puis réessaie.`;
+      return `Impossible de ${action} sans connexion : le Cloud a besoin d’Internet. Connecte-toi (Wi-Fi ou données), puis réessaie.`;
     case 'simulated-offline':
-      return `Impossible de ${action} : le mode hors ligne simulé est activé. Désactive-le puis réessaie.`;
+      return `Impossible de ${action} : le mode coupure réseau est activé. Désactive-le puis réessaie.`;
     case 'not-configured':
       return `Impossible de ${action} : cette installation n’a pas les identifiants Cloud. Ouvre le site officiel (reussite-offline.vercel.app) ou réinstalle l’application.`;
     default:

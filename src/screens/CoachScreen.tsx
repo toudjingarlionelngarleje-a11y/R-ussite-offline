@@ -141,7 +141,7 @@ export const CoachScreen: React.FC = () => {
     {
       id: 'welcome-coach',
       sender: 'coach',
-      text: `Bonjour ! Je suis ton coach pédagogique hors ligne. Je dispose maintenant de ${COACH_KNOWLEDGE_STATS.notions} notions détaillées (collège, lycée et supérieur) et de ${COACH_METHODS.length} méthodes d’épreuve : définition, formule, exemple, piège, méthode de travail, orientation.\n\nPose ta question librement, ou utilise l’explorateur ci-dessous. Tu peux aussi demander « interroge-moi » pour un quiz ou « organise ma semaine » pour un plan.`,
+      text: `Bonjour ! Je suis ton coach pédagogique. Je dispose maintenant de ${COACH_KNOWLEDGE_STATS.notions} notions détaillées (collège, lycée et supérieur) et de ${COACH_METHODS.length} méthodes d’épreuve : définition, formule, exemple, piège, méthode de travail, orientation.\n\nPose ta question librement, ou utilise l’explorateur ci-dessous. Tu peux aussi demander « interroge-moi » pour un quiz ou « organise ma semaine » pour un plan.`,
       followUps: suggestCoachQuestions(undefined, []),
     },
   ]);
@@ -308,7 +308,7 @@ export const CoachScreen: React.FC = () => {
       return;
     }
 
-    // 2. Réponse de la base de connaissances hors ligne.
+    // 2. Réponse de la base de connaissances.
     const answer = answerCoachQuery({
       query,
       style,
@@ -522,7 +522,7 @@ export const CoachScreen: React.FC = () => {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-            Coach IA — base de connaissances hors ligne
+            Coach IA — base de connaissances
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             {COACH_KNOWLEDGE_STATS.notions} notions détaillées, {COACH_METHODS.length} méthodes d’épreuve,{' '}
@@ -983,7 +983,7 @@ export const CoachScreen: React.FC = () => {
       <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 text-xs text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
         <p>
-          <strong>100 % hors ligne & éthique :</strong> les {COACH_KNOWLEDGE_STATS.notions} notions et{' '}
+          <strong>Éthique :</strong> les {COACH_KNOWLEDGE_STATS.notions} notions et{' '}
           {COACH_METHODS.length} méthodes sont embarquées dans l’application. Aucune question n’est envoyée à un serveur,
           aucun son n’est envoyé : un enregistrement éventuel reste sur ton téléphone et s’efface quand tu le supprimes, et le coach indique toujours le niveau de fiabilité de sa réponse.
         </p>

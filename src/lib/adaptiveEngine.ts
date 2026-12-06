@@ -357,10 +357,10 @@ export function buildHealthyBadges(state: AppState): HealthyBadge[] {
     },
     {
       id: 'badge-offline',
-      title: 'Prêt sans Internet',
-      description: 'Télécharger au moins 3 ressources hors ligne pour réviser partout.',
+      title: 'Ressources à portée de main',
+      description: 'Télécharger au moins 3 ressources pour les retrouver dans ton espace.',
       achieved: offlineReadyCount >= 3,
-      progressText: `${offlineReadyCount} ressource(s) hors ligne`,
+      progressText: `${offlineReadyCount} ressource(s) téléchargée(s)`,
       category: 'autonomie',
     },
   ];

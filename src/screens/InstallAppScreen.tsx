@@ -153,7 +153,7 @@ export const InstallAppScreen: React.FC = () => {
       await installPrompt.prompt();
       const choice = await installPrompt.userChoice;
       if (choice?.outcome === 'accepted') {
-        setPwaMessage('Installation lancée : l’icône Réussite apparaît sur ton écran d’accueil.');
+        setPwaMessage('Installation lancée : l’icône Nova Éducation apparaît sur ton écran d’accueil.');
       } else {
         setPwaMessage('Installation annulée : tu peux réessayer à tout moment.');
       }
@@ -400,7 +400,7 @@ export const InstallAppScreen: React.FC = () => {
           </p>
           <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
             Aucun fichier, aucune autorisation d’« applications inconnues » : l’application s’ajoute à l’écran
-            d’accueil et fonctionne hors ligne.
+            d’accueil et reste à portée de main.
           </p>
           <button
             type="button"

@@ -138,7 +138,7 @@ export const StorageSyncScreen: React.FC = () => {
           </h2>
           {items.length === 0 ? (
             <p className="mt-3 text-xs text-slate-500">
-              Aucun pack téléchargé pour le moment. Rends-toi dans Téléchargements pour préparer tes révisions hors ligne.
+              Aucun pack téléchargé pour le moment. Rends-toi dans Téléchargements pour préparer tes révisions.
             </p>
           ) : (
             <div className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
@@ -174,7 +174,7 @@ export const StorageSyncScreen: React.FC = () => {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-            Centre de synchronisation hors ligne
+            Centre de synchronisation
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Tes résultats, notes et progrès se synchronisent automatiquement dès qu’une connexion revient, sans jamais re-télécharger les fichiers existants.
@@ -199,7 +199,7 @@ export const StorageSyncScreen: React.FC = () => {
                   ? isSupabaseConfigured
                     ? 'Connexion active — Supabase Cloud connecté'
                     : 'Connexion active'
-                  : 'Mode hors ligne'}
+                  : 'Sans connexion'}
               </p>
               <p className="text-xs text-slate-500">
                 Dernière synchronisation :{' '}
@@ -350,7 +350,7 @@ export const StorageSyncScreen: React.FC = () => {
             </div>
             <p className="mt-2.5 text-[11px] text-emerald-900/80 dark:text-emerald-200/80">
               Chaque nouveau compte est enregistré automatiquement et confirmé par relecture dans le Cloud.
-              Hors ligne, il est mis en file et envoyé dès le retour du réseau — sans aucune action de ta part.
+              Sans connexion, il est mis en file et envoyé dès le retour du réseau — sans aucune action de ta part.
             </p>
           </div>
         )}
@@ -360,7 +360,7 @@ export const StorageSyncScreen: React.FC = () => {
           <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 p-3.5 text-xs font-semibold dark:border-slate-700">
             <span className="flex items-center gap-2">
               <WifiOff className="h-4 w-4 text-slate-600" />
-              Simuler le mode hors ligne (test sans réseau)
+              Simuler une coupure Internet
             </span>
             <input
               type="checkbox"
@@ -412,7 +412,7 @@ export const StorageSyncScreen: React.FC = () => {
         {state.syncQueue.length === 0 ? (
           <div className="mt-3 flex items-center gap-2 rounded-xl bg-emerald-50 p-4 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-            Tout est à jour ! Aucune donnée en attente d’envoi. Passe en mode hors ligne et termine un quiz ou ajoute une note pour observer la mise en file automatique.
+            Tout est à jour ! Aucune donnée en attente d’envoi. Simule une coupure réseau et termine un quiz ou ajoute une note pour observer la mise en file automatique.
           </div>
         ) : (
           <div className="mt-3 space-y-2">

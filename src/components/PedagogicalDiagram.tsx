@@ -7,7 +7,7 @@ import { PedagogicalDiagramPractical, isPracticalDiagram, PracticalDiagramId } f
 
 /**
  * Cadre SVG commun à tous les schémas (v17.4) : garantit un rendu homogène,
- * accessible (role="img" + aria-label) et 100 % hors ligne.
+ * accessible (role="img" + aria-label) et .
  */
 const DiagramFrame: React.FC<{
   viewBox: string;
@@ -72,7 +72,7 @@ export const PedagogicalDiagram: React.FC<{
           <text x="315" y="110" fontSize="11" fill="#64748B">x</text>
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : courbe d’un trinôme f(x) = ax² + bx + c (cas a &gt; 0, Δ &gt; 0).
+          Schéma : courbe d’un trinôme f(x) = ax² + bx + c (cas a &gt; 0, Δ &gt; 0).
         </figcaption>
       </figure>
     );
@@ -96,7 +96,7 @@ export const PedagogicalDiagram: React.FC<{
           <text x="145" y="25" fontSize="11" fill="#0284C7" fontWeight="bold">u_C(t) = E(1 − e⁻ᵗ/ᵀ)</text>
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : charge exponentielle d’un dipôle RC et détermination graphique de τ.
+          Schéma : charge exponentielle d’un dipôle RC et détermination graphique de τ.
         </figcaption>
       </figure>
     );
@@ -122,7 +122,7 @@ export const PedagogicalDiagram: React.FC<{
           <text x="295" y="122" textAnchor="middle" fill="#475569" fontSize="10">Tranche les litiges</text>
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : séparation des pouvoirs et suprématie constitutionnelle.
+          Schéma : séparation des pouvoirs et suprématie constitutionnelle.
         </figcaption>
       </figure>
     );
@@ -154,7 +154,7 @@ export const PedagogicalDiagram: React.FC<{
           ))}
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : mémo PMAT pour les 4 étapes de la mitose.
+          Schéma : mémo PMAT pour les 4 étapes de la mitose.
         </figcaption>
       </figure>
     );
@@ -178,7 +178,7 @@ export const PedagogicalDiagram: React.FC<{
           <text x="15" y="28" fontSize="11" fill="#475569">Prix</text>
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : équilibre de marché (P*, Q*). Sous P*, la demande dépasse l’offre (pénurie).
+          Schéma : équilibre de marché (P*, Q*). Sous P*, la demande dépasse l’offre (pénurie).
         </figcaption>
       </figure>
     );
@@ -207,7 +207,7 @@ export const PedagogicalDiagram: React.FC<{
           <text x="226" y="100" fontSize="10" fill="#334155">matiere, valeur</text>
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : relation 1 à N (PK = Clé primaire, FK = Clé étrangère) pour les jointures SQL.
+          Schéma : relation 1 à N (PK = Clé primaire, FK = Clé étrangère) pour les jointures SQL.
         </figcaption>
       </figure>
     );
@@ -236,7 +236,7 @@ export const PedagogicalDiagram: React.FC<{
           <text x="265" y="121" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#059669">Total Passif</text>
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : équilibre fondamental du Bilan SYSCOHADA (Total Actif = Total Passif).
+          Schéma : équilibre fondamental du Bilan SYSCOHADA (Total Actif = Total Passif).
         </figcaption>
       </figure>
     );
@@ -265,7 +265,7 @@ export const PedagogicalDiagram: React.FC<{
           <text x="335" y="60" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#334155">H₂O</text>
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : équilibre d’estérification / hydrolyse (rendement ≈ 67 % pour un alcool primaire).
+          Schéma : équilibre d’estérification / hydrolyse (rendement ≈ 67 % pour un alcool primaire).
         </figcaption>
       </figure>
     );
@@ -291,7 +291,7 @@ export const PedagogicalDiagram: React.FC<{
           <text x="275" y="148" textAnchor="middle" fontSize="9.5" fill="#D97706">μ+2σ</text>
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : règle empirique de la loi normale N(μ, σ²) — 68 % dans [μ−σ ; μ+σ], 95 % dans [μ−2σ ; μ+2σ].
+          Schéma : règle empirique de la loi normale N(μ, σ²) — 68 % dans [μ−σ ; μ+σ], 95 % dans [μ−2σ ; μ+2σ].
         </figcaption>
       </figure>
     );
@@ -321,7 +321,7 @@ export const PedagogicalDiagram: React.FC<{
           <text x="48" y="132" fontSize="9" fill="#1D4ED8">Veines caves</text>
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : double circulation sanguine (petite circulation pulmonaire + grande circulation systémique).
+          Schéma : double circulation sanguine (petite circulation pulmonaire + grande circulation systémique).
         </figcaption>
       </figure>
     );
@@ -350,7 +350,7 @@ export const PedagogicalDiagram: React.FC<{
           ))}
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : cycle de vie d’un projet Machine Learning (de la donnée brute à la mise en production).
+          Schéma : cycle de vie d’un projet Machine Learning (de la donnée brute à la mise en production).
         </figcaption>
       </figure>
     );
@@ -370,7 +370,7 @@ export const PedagogicalDiagram: React.FC<{
           <text x="180" y="145" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#FFFFFF">DÉCRETS, ARRÊTÉS &amp; ACTES ADMINISTRATIFS</text>
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : hiérarchie des normes (Pyramide de Kelsen &amp; supranationalité des Actes uniformes OHADA).
+          Schéma : hiérarchie des normes (Pyramide de Kelsen &amp; supranationalité des Actes uniformes OHADA).
         </figcaption>
       </figure>
     );
@@ -399,7 +399,7 @@ export const PedagogicalDiagram: React.FC<{
           ))}
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : architecture d’une installation solaire photovoltaïque autonome (site isolé).
+          Schéma : architecture d’une installation solaire photovoltaïque autonome (site isolé).
         </figcaption>
       </figure>
     );
@@ -426,7 +426,7 @@ export const PedagogicalDiagram: React.FC<{
           <path d="M 286 64 L 240 32" stroke="#64748B" strokeDasharray="4 3" strokeWidth="1.6" fill="none" />
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : cycle de l’azote dans les agrosystèmes (rôle clé des légumineuses et bactéries du sol).
+          Schéma : cycle de l’azote dans les agrosystèmes (rôle clé des légumineuses et bactéries du sol).
         </figcaption>
       </figure>
     );
@@ -452,7 +452,7 @@ export const PedagogicalDiagram: React.FC<{
           ))}
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : les 4 étapes ADME de la pharmacocinétique (devenir du médicament dans l’organisme).
+          Schéma : les 4 étapes ADME de la pharmacocinétique (devenir du médicament dans l’organisme).
         </figcaption>
       </figure>
     );
@@ -480,7 +480,7 @@ export const PedagogicalDiagram: React.FC<{
           </text>
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : gradation des obligations vendeur/acheteur selon les Incoterms® 2020.
+          Schéma : gradation des obligations vendeur/acheteur selon les Incoterms® 2020.
         </figcaption>
       </figure>
     );
@@ -509,7 +509,7 @@ export const PedagogicalDiagram: React.FC<{
           ))}
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : pile des 7 couches du modèle OSI (du signal physique aux applications réseau).
+          Schéma : pile des 7 couches du modèle OSI (du signal physique aux applications réseau).
         </figcaption>
       </figure>
     );
@@ -531,7 +531,7 @@ export const PedagogicalDiagram: React.FC<{
           <text x="180" y="132" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#0F172A">Portée L  |  M_max = (P · L) / 4 au centre</text>
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : poutre isostatique chargée au milieu (réactions d’appuis P/2 et moment fléchissant maximal).
+          Schéma : poutre isostatique chargée au milieu (réactions d’appuis P/2 et moment fléchissant maximal).
         </figcaption>
       </figure>
     );
@@ -550,7 +550,7 @@ export const PedagogicalDiagram: React.FC<{
           <text x="180" y="144" textAnchor="middle" fontSize="9.5" fill="#475569">+ Eau potable (1,5–2 L/j), fibres, vitamines &amp; minéraux</text>
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : repères nutritionnels recommandés (équilibre énergétique des macronutriments).
+          Schéma : repères nutritionnels recommandés (équilibre énergétique des macronutriments).
         </figcaption>
       </figure>
     );
@@ -568,7 +568,7 @@ export const PedagogicalDiagram: React.FC<{
           <text x="180" y="124" textAnchor="middle" fontSize="9" fontWeight="bold" fill="#FFFFFF">3. CONTEXTE</text>
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : règle journalistique de la pyramide inversée (l’information essentielle dès le premier paragraphe).
+          Schéma : règle journalistique de la pyramide inversée (l’information essentielle dès le premier paragraphe).
         </figcaption>
       </figure>
     );
@@ -594,7 +594,7 @@ export const PedagogicalDiagram: React.FC<{
           <text x="85" y="72" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#B45309">Traînée (D)</text>
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : équilibre des 4 forces en vol rectiligne uniforme (Portance = Poids ; Traction = Traînée).
+          Schéma : équilibre des 4 forces en vol rectiligne uniforme (Portance = Poids ; Traction = Traînée).
         </figcaption>
       </figure>
     );
@@ -612,7 +612,7 @@ export const PedagogicalDiagram: React.FC<{
           <text x="180" y="137" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#F8FAFC">Roche mère riche en matière organique (kérogène)</text>
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : système pétrolier anticlinal (Roche mère → Migration → Roche réservoir → Roche couverture).
+          Schéma : système pétrolier anticlinal (Roche mère → Migration → Roche réservoir → Roche couverture).
         </figcaption>
       </figure>
     );
@@ -639,7 +639,7 @@ export const PedagogicalDiagram: React.FC<{
           ))}
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : hiérarchie des besoins humains selon Abraham Maslow (1943).
+          Schéma : hiérarchie des besoins humains selon Abraham Maslow (1943).
         </figcaption>
       </figure>
     );
@@ -664,7 +664,7 @@ export const PedagogicalDiagram: React.FC<{
           ))}
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : flux sécurisé d’un paiement Mobile Money (KYC, chiffrement TLS, interopérabilité et cantonnement).
+          Schéma : flux sécurisé d’un paiement Mobile Money (KYC, chiffrement TLS, interopérabilité et cantonnement).
         </figcaption>
       </figure>
     );
@@ -689,7 +689,7 @@ export const PedagogicalDiagram: React.FC<{
           <text x="180" y="153" textAnchor="middle" fontSize="9.2" fill="#475569">Référentiel commun : WGS84 / Projection UTM → Carte thématique</text>
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : principe d’empilement des couches raster et vecteur dans un Système d’Information Géographique (SIG).
+          Schéma : principe d’empilement des couches raster et vecteur dans un Système d’Information Géographique (SIG).
         </figcaption>
       </figure>
     );
@@ -719,7 +719,7 @@ export const PedagogicalDiagram: React.FC<{
           <text x="180" y="156" textAnchor="middle" fontSize="9.5" fontWeight="bold" fill="#0F172A">Évalué à 1 min &amp; 5 min : ≥ 7 Normal | 4–6 Modéré | ≤ 3 Urgence réanimation</text>
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : grille mnémotechnique du score d’Apgar pour l’évaluation immédiate du nouveau-né.
+          Schéma : grille mnémotechnique du score d’Apgar pour l’évaluation immédiate du nouveau-né.
         </figcaption>
       </figure>
     );
@@ -748,7 +748,7 @@ export const PedagogicalDiagram: React.FC<{
           <line x1="94" y1="90" x2="94" y2="64" stroke="#64748B" strokeWidth="2" />
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : cycle continu de gestion des catastrophes (Cadre de Sendai — prévention, préparation, réponse, relèvement).
+          Schéma : cycle continu de gestion des catastrophes (Cadre de Sendai — prévention, préparation, réponse, relèvement).
         </figcaption>
       </figure>
     );
@@ -777,7 +777,7 @@ export const PedagogicalDiagram: React.FC<{
           ))}
         </svg>
         <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Schéma hors ligne : mémento visuel des 5 groupes fonctionnels majeurs en chimie organique.
+          Schéma : mémento visuel des 5 groupes fonctionnels majeurs en chimie organique.
         </figcaption>
       </figure>
     );
@@ -799,7 +799,7 @@ export const PedagogicalDiagram: React.FC<{
       <DiagramFrame
         viewBox="0 0 360 300"
         ariaLabel="Schéma du corps humain : silhouette avec cerveau, poumons, cœur, foie, estomac, reins et intestins légendés"
-        caption="Schéma hors ligne : organisation des principaux organes internes du corps humain (vue de face)."
+        caption="Schéma : organisation des principaux organes internes du corps humain (vue de face)."
       >
         <g stroke="#94A3B8" fill="#F1F5F9" strokeWidth="1.5">
           <circle cx="180" cy="34" r="19" />
@@ -862,7 +862,7 @@ export const PedagogicalDiagram: React.FC<{
       <DiagramFrame
         viewBox="0 0 360 250"
         ariaLabel="Schéma de l'appareil digestif : bouche, œsophage, estomac, duodénum, intestin grêle, côlon et rectum"
-        caption="Schéma hors ligne : les 6 étapes du tube digestif et les sécrétions associées."
+        caption="Schéma : les 6 étapes du tube digestif et les sécrétions associées."
       >
         {steps.map((st, i) => {
           const y = 12 + i * 38;
@@ -890,7 +890,7 @@ export const PedagogicalDiagram: React.FC<{
       <DiagramFrame
         viewBox="0 0 360 268"
         ariaLabel="Schéma de l'appareil respiratoire : voies aériennes, poumons, alvéoles et hématose"
-        caption="Schéma hors ligne : ventilation (nez → alvéoles) et hématose alvéolo-capillaire (O₂ / CO₂)."
+        caption="Schéma : ventilation (nez → alvéoles) et hématose alvéolo-capillaire (O₂ / CO₂)."
       >
         <ellipse cx="180" cy="34" rx="14" ry="10" fill="#E0F2FE" stroke="#0284C7" strokeWidth="1.5" />
         <line x1="194" y1="32" x2="206" y2="30" stroke="#94A3B8" strokeWidth="1" />
@@ -925,7 +925,7 @@ export const PedagogicalDiagram: React.FC<{
       <DiagramFrame
         viewBox="0 0 360 258"
         ariaLabel="Schéma du système nerveux : cerveau, tronc cérébral, moelle épinière et nerfs périphériques"
-        caption="Schéma hors ligne : système nerveux central (encéphale + moelle) et système nerveux périphérique."
+        caption="Schéma : système nerveux central (encéphale + moelle) et système nerveux périphérique."
       >
         <ellipse cx="180" cy="44" rx="52" ry="34" fill="#FCE7F3" stroke="#BE185D" strokeWidth="1.8" />
         <path d="M148 34 q14 -11 28 0 q14 -11 28 0 M144 50 q16 -11 32 0 q16 -11 32 0 M152 64 q14 -9 28 0 q14 -9 28 0" fill="none" stroke="#BE185D" strokeWidth="1.1" />
@@ -958,7 +958,7 @@ export const PedagogicalDiagram: React.FC<{
       <DiagramFrame
         viewBox="0 0 360 284"
         ariaLabel="Schéma simplifié du squelette humain : crâne, colonne, cage thoracique, bassin, fémur et tibia"
-        caption="Schéma hors ligne : repères osseux essentiels (206 os chez l’adulte, 270 à la naissance)."
+        caption="Schéma : repères osseux essentiels (206 os chez l’adulte, 270 à la naissance)."
       >
         <g stroke="#57534E" fill="#FAFAF9" strokeWidth="1.6">
           <ellipse cx="180" cy="30" rx="18" ry="20" />
@@ -1015,7 +1015,7 @@ export const PedagogicalDiagram: React.FC<{
       <DiagramFrame
         viewBox="0 0 360 250"
         ariaLabel="Schéma d'une cellule eucaryote : membrane, cytoplasme, noyau, mitochondries, réticulum et appareil de Golgi"
-        caption="Schéma hors ligne : organites d’une cellule eucaryote animale et leurs fonctions."
+        caption="Schéma : organites d’une cellule eucaryote animale et leurs fonctions."
       >
         <text x="180" y="20" textAnchor="middle" fontSize="8.5" fontWeight="bold" fill="#115E59">
           Membrane plasmique (bicouche lipidique)
@@ -1061,7 +1061,7 @@ export const PedagogicalDiagram: React.FC<{
       <DiagramFrame
         viewBox="0 0 360 200"
         ariaLabel="Schéma de la double hélice d'ADN avec les paires de bases adénine-thymine et guanine-cytosine"
-        caption="Schéma hors ligne : double hélice d’ADN, appariement complémentaire A–T / G–C et brins antiparallèles."
+        caption="Schéma : double hélice d’ADN, appariement complémentaire A–T / G–C et brins antiparallèles."
       >
         <text x="150" y="14" textAnchor="middle" fontSize="8.5" fontWeight="bold" fill="#1E3A8A">
           Brin 5′ → 3′
@@ -1095,7 +1095,7 @@ export const PedagogicalDiagram: React.FC<{
       <DiagramFrame
         viewBox="0 0 360 226"
         ariaLabel="Schéma des chandeliers japonais : corps, mèche haute et basse, chandelier haussier vert et baissier rouge"
-        caption="Schéma hors ligne : anatomie d’un chandelier japonais (corps = ouverture → clôture, mèches = plus haut / plus bas)."
+        caption="Schéma : anatomie d’un chandelier japonais (corps = ouverture → clôture, mèches = plus haut / plus bas)."
       >
         <line x1="30" y1="158" x2="336" y2="158" stroke="#94A3B8" strokeWidth="1.4" />
         <line x1="30" y1="24" x2="30" y2="158" stroke="#94A3B8" strokeWidth="1.4" />
@@ -1132,7 +1132,7 @@ export const PedagogicalDiagram: React.FC<{
       <DiagramFrame
         viewBox="0 0 360 226"
         ariaLabel="Graphique de support et résistance avec rebonds du prix et cassure haussière"
-        caption="Schéma hors ligne : zones de support/résistance, rebonds et cassure (breakout) suivie d’un retest."
+        caption="Schéma : zones de support/résistance, rebonds et cassure (breakout) suivie d’un retest."
       >
         <rect x="32" y="46" width="300" height="20" fill="#FEE2E2" stroke="#F87171" strokeWidth="1" strokeDasharray="4 3" />
         <rect x="32" y="152" width="300" height="20" fill="#DCFCE7" stroke="#4ADE80" strokeWidth="1" strokeDasharray="4 3" />
@@ -1163,7 +1163,7 @@ export const PedagogicalDiagram: React.FC<{
       <DiagramFrame
         viewBox="0 0 360 244"
         ariaLabel="Schéma de gestion du risque en trading : entrée, stop-loss, objectif et ratio risque-récompense"
-        caption="Schéma hors ligne : dimensionnement de position et ratio Risque/Récompense (1R risqué pour 2R visé)."
+        caption="Schéma : dimensionnement de position et ratio Risque/Récompense (1R risqué pour 2R visé)."
       >
         <line x1="34" y1="34" x2="34" y2="150" stroke="#94A3B8" strokeWidth="1.4" />
         <line x1="34" y1="150" x2="200" y2="150" stroke="#94A3B8" strokeWidth="1.4" />
@@ -1216,7 +1216,7 @@ export const PedagogicalDiagram: React.FC<{
       <DiagramFrame
         viewBox="0 0 360 250"
         ariaLabel="Coupe de sol : horizons O, A, B, C et R avec racines et infiltration de l'eau"
-        caption="Schéma hors ligne : coupe pédologique (horizons O-A-B-C-R), racines et circulation de l’eau."
+        caption="Schéma : coupe pédologique (horizons O-A-B-C-R), racines et circulation de l’eau."
       >
         {placed.map((hz) => (
           <g key={hz.label}>
@@ -1249,7 +1249,7 @@ export const PedagogicalDiagram: React.FC<{
       <DiagramFrame
         viewBox="0 0 360 206"
         ariaLabel="Circuit électrique en série avec générateur, résistor et lampe, loi d'Ohm U = R × I"
-        caption="Schéma hors ligne : circuit série (générateur, résistor, lampe) et loi d’Ohm U = R × I."
+        caption="Schéma : circuit série (générateur, résistor, lampe) et loi d’Ohm U = R × I."
       >
         <path d="M40 60 L118 60 M142 60 L210 60 M250 60 L320 60" fill="none" stroke="#0F172A" strokeWidth="2" />
         <path d="M320 60 L320 140 L40 140 L40 60" fill="none" stroke="#0F172A" strokeWidth="2" />
@@ -1291,7 +1291,7 @@ export const PedagogicalDiagram: React.FC<{
         <text x="306" y="75" textAnchor="middle" fontSize="10" fill="#92400E">livrable</text>
       </svg>
       <figcaption className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-        Schéma hors ligne : cycle itératif Scrum (Backlog → Sprint → Incrément).
+        Schéma : cycle itératif Scrum (Backlog → Sprint → Incrément).
       </figcaption>
     </figure>
   );

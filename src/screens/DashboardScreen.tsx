@@ -143,7 +143,7 @@ export const DashboardScreen: React.FC = () => {
               Bonjour {activeProfile?.name.split(' ')[0] ?? 'Étudiant'} 👋
             </h1>
             <p className="mt-1 text-sm text-blue-100">
-              Objectif : {activeProfile?.targetScore ?? 75} % · {downloadedCount} packs/contenus prêts hors ligne
+              Objectif : {activeProfile?.targetScore ?? 75} % · {downloadedCount} packs/contenus prêts
             </p>
           </div>
           <div className="flex items-center gap-3 rounded-2xl bg-white/15 px-4 py-3 backdrop-blur">
@@ -166,7 +166,7 @@ export const DashboardScreen: React.FC = () => {
         {state.inProgressSession && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-400/20 px-4 py-3 ring-1 ring-amber-300/50">
             <div className="text-xs sm:text-sm">
-              <span className="font-bold">Session interrompue sauvegardée hors ligne :</span>{' '}
+              <span className="font-bold">Session interrompue sauvegardée :</span>{' '}
               {state.inProgressSession.title} (Question {state.inProgressSession.currentIndex + 1}/
               {state.inProgressSession.questionIds.length})
             </div>
@@ -265,7 +265,7 @@ export const DashboardScreen: React.FC = () => {
                 Atelier Méthode Active · Au-delà du QCM ({SUBJECTS.length} matières, {CHAPTERS.length.toLocaleString('fr-FR')} chapitres)
               </p>
               <p className="mt-1 text-sm font-medium leading-relaxed text-slate-800 dark:text-slate-100">
-                Essaie la <strong>Méthode Active 4-en-1 hors ligne</strong> : <strong>Feynman</strong> (expliquer sans notes),{' '}
+                Essaie la <strong>Méthode Active 4-en-1</strong> : <strong>Feynman</strong> (expliquer sans notes),{' '}
                 <strong>Texte à trous actif</strong>, <strong>Séquençage logique</strong> et{' '}
                 <strong>Rédaction d’examen Pomodoro + Grille /20</strong> sur tous les {CHAPTERS.length.toLocaleString('fr-FR')} chapitres.
               </p>
@@ -366,7 +366,7 @@ export const DashboardScreen: React.FC = () => {
           {
             label: 'Flashcards du jour',
             value: `${dueFlashcardsCount}`,
-            sub: 'Répétition espacée hors ligne',
+            sub: 'Répétition espacée',
             icon: Layers,
             tone: 'text-purple-700 bg-purple-50 dark:bg-purple-950/60 dark:text-purple-300',
             onClick: () => navigate('flashcards'),
@@ -411,13 +411,13 @@ export const DashboardScreen: React.FC = () => {
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-bold text-blue-900 dark:bg-blue-950 dark:text-blue-200">
               <Sparkles className="h-3 w-3" />
-              Coach adaptatif hors ligne — Recommandations expliquées
+              Coach adaptatif — Recommandations expliquées
             </span>
             <h2 className="mt-1 text-base font-extrabold text-slate-900 dark:text-white">
               Tes priorités personnalisées aujourd’hui
             </h2>
             <p className="mt-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              {COACH_KNOWLEDGE_STATS.notions} notions détaillées · {COACH_KNOWLEDGE_STATS.methods} méthodes d’épreuve · 100 % hors ligne
+              {COACH_KNOWLEDGE_STATS.notions} notions détaillées · {COACH_KNOWLEDGE_STATS.methods} méthodes d’épreuve
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -555,7 +555,7 @@ export const DashboardScreen: React.FC = () => {
             <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300">
               Saluer, se présenter, négocier au marché, tenir un entretien ou passer un oral :
               chaque langue est une matière complète de 520 chapitres, du collège à la Première,
-              gratuite et disponible hors ligne.
+              gratuite et disponible.
             </p>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {LANGUAGE_CATALOG.map((lang) => (
@@ -635,7 +635,7 @@ export const DashboardScreen: React.FC = () => {
                         }`}
                       >
                         <DownloadCloud className="h-3 w-3" />
-                        {isPackDown ? 'Disponible hors ligne' : 'Téléchargeable'}
+                        {isPackDown ? 'Disponible' : 'Téléchargeable'}
                       </span>
                     </div>
                     <ArrowRight className="mt-1 h-4 w-4 text-slate-400" />
@@ -692,7 +692,7 @@ export const DashboardScreen: React.FC = () => {
           {/* Quick Actions */}
           <div className="hc-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              Accès rapides hors ligne
+              Accès rapides
             </h2>
             <div className="mt-3 grid grid-cols-2 gap-2.5">
               {[

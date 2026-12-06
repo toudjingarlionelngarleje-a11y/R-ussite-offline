@@ -33,9 +33,6 @@ export const WelcomeScreen: React.FC = () => {
             <span className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
               Nova Éducation
             </span>
-            <span className="ml-2 hidden rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800 sm:inline-block dark:bg-emerald-950 dark:text-emerald-200">
-              100 % Hors ligne
-            </span>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -63,7 +60,7 @@ export const WelcomeScreen: React.FC = () => {
           <div className="lg:col-span-7">
             <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1.5 text-xs font-bold text-blue-800 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-200">
               <WifiOff className="h-3.5 w-3.5" />
-              {SUBJECTS.length} matières · {CHAPTERS.length.toLocaleString('fr-FR')} chapitres · {COURSES.length.toLocaleString('fr-FR')} cours & fiches hors ligne
+              {SUBJECTS.length} matières · {CHAPTERS.length.toLocaleString('fr-FR')} chapitres · {COURSES.length.toLocaleString('fr-FR')} cours & fiches
             </div>
             <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl dark:text-white">
               Prépare tes examens et concours,{' '}
@@ -101,8 +98,8 @@ export const WelcomeScreen: React.FC = () => {
                     Télécharge l’application sur ton téléphone
                   </p>
                   <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                    Une icône sur l’écran d’accueil, pas de lien à retenir, et tes cours restent accessibles{' '}
-                    <strong>sans Internet</strong> après le premier chargement.
+                    Une icône sur l’écran d’accueil, pas de lien à retenir, et tes cours s’ouvrent{' '}
+                    <strong>directement depuis l’application</strong>.
                   </p>
                   {isAndroid() && (
                     <div className="mt-1.5 space-y-1">
@@ -231,8 +228,8 @@ export const WelcomeScreen: React.FC = () => {
           {[
             {
               icon: DownloadCloud,
-              title: 'Offline-first léger',
-              desc: `Télécharge une fois en Wi-Fi et révise partout sans réseau sur ${SUBJECTS.length} matières.`,
+              title: 'Toujours à portée de main',
+              desc: `Tes cours et tes fiches restent dans l’application, sur ${SUBJECTS.length} matières.`,
               tone: 'text-blue-700 bg-blue-50 dark:bg-blue-950/50 dark:text-blue-300',
             },
             {
@@ -244,7 +241,7 @@ export const WelcomeScreen: React.FC = () => {
             {
               icon: BookOpen,
               title: 'Fiches, Flashcards & Méthode Active',
-              desc: 'Feynman, Texte à trous, Séquençage, Rédaction /20 et répétition espacée SM-2 hors ligne.',
+              desc: 'Feynman, Texte à trous, Séquençage, Rédaction /20 et répétition espacée SM-2.',
               tone: 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 dark:text-emerald-300',
             },
             {

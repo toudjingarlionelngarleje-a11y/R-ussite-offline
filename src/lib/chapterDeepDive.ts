@@ -17,7 +17,7 @@ import { DisciplineFamily, classifyDisciplineFamily } from './courseEnricher';
 import { getClassLevelMeta } from '../data/hyperExpansion72/classLevels';
 
 /**
- * v52.0 — Approfondissement de chapitre, 100 % hors ligne.
+ * v52.0 — Approfondissement de chapitre, .
  *
  * Pour **chacun des 110 240 chapitres** du catalogue, ce moteur compose à la
  * demande (et sans réseau) un dossier pédagogique complet :

@@ -100,7 +100,7 @@ export const TwoFactorGateScreen: React.FC = () => {
       `Compte : ${activeProfile.name} (${activeProfile.email})`,
       `Date   : ${new Date().toLocaleString('fr-FR')}`,
       '',
-      'Conserve ce fichier en lieu sûr (hors ligne).',
+      'Conserve ce fichier en lieu sûr .',
       'Chaque code permet de débloquer ton compte 1 seule fois si tu changes d’appareil :',
       '',
       ...recoveryCodes.map((c, idx) => `  [${idx + 1}]  ${c}`),

@@ -101,7 +101,7 @@ export const PlannerScreen: React.FC = () => {
             Programme de révision personnalisé
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Consultable et modifiable 100 % hors ligne. S’adapte automatiquement lorsque tu rencontres des difficultés dans une matière.
+            Consultable et modifiable à tout moment. S’adapte automatiquement lorsque tu rencontres des difficultés dans une matière.
           </p>
         </div>
 

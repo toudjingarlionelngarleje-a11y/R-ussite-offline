@@ -298,7 +298,7 @@ export const DiagnosticScreen: React.FC = () => {
                 3. Programme prêt en 1 clic
               </h2>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                Calcule un volume hebdomadaire réaliste et génère automatiquement tes premières séances hors ligne.
+                Calcule un volume hebdomadaire réaliste et génère automatiquement tes premières séances.
               </p>
             </div>
           </div>

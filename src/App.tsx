@@ -46,7 +46,7 @@ const ScreenRouter: React.FC = () => {
   if (!hydrated) {
     return (
       <LoadingScreen
-        message="Chargement de ton espace hors ligne…"
+        message="Chargement de ton espace…"
         hint="Tes cours et tes progrès sont déjà dans l’appareil : rien n’est téléchargé."
       />
     );

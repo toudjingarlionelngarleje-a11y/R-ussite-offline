@@ -29,7 +29,7 @@ export function isLocalBundle(): boolean {
   }
 }
 
-/** Reconnaît l’adresse interne d’un ancien compte local hors ligne. */
+/** Reconnaît l’adresse interne d’un ancien compte local. */
 export function isOfflineAccountEmail(email?: string | null): boolean {
   return Boolean(email && email.trim().toLowerCase().endsWith(`@${OFFLINE_ACCOUNT_EMAIL_DOMAIN}`));
 }

@@ -245,10 +245,10 @@ export const PracticeScreen: React.FC = () => {
       <div className="mx-auto max-w-4xl space-y-6">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-            {screen === 'mock-exam' ? 'Examen blanc chronométré' : 'Modes d’entraînement hors ligne'}
+            {screen === 'mock-exam' ? 'Examen blanc chronométré' : 'Modes d’entraînement'}
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Configure ta session et ton chronomètre : tout fonctionne sans connexion Internet et sauvegarde automatiquement en cas d’interruption.
+            Configure ta session et ton chronomètre : la sauvegarde se fait automatiquement en cas d’interruption.
           </p>
         </div>
 
@@ -263,7 +263,7 @@ export const PracticeScreen: React.FC = () => {
                 Envie de travailler autrement qu’en QCM ?
               </p>
               <p className="text-xs text-indigo-800/80 dark:text-indigo-300">
-                Alterne avec la Méthode Active 4-en-1 : Feynman, Texte à trous, Séquençage et Rédaction /20 (100 % hors ligne).
+                Alterne avec la Méthode Active 4-en-1 : Feynman, Texte à trous, Séquençage et Rédaction /20 .
               </p>
             </div>
           </div>
@@ -539,7 +539,7 @@ export const PracticeScreen: React.FC = () => {
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <span className="text-xs font-semibold text-slate-500">
-              {matchingQuestions.length} question(s) disponible(s) hors ligne pour ces critères
+              {matchingQuestions.length} question(s) disponible(s) pour ces critères
             </span>
             <div className="flex flex-wrap gap-2">
               {mistakeIds.length > 0 && (
@@ -564,7 +564,7 @@ export const PracticeScreen: React.FC = () => {
                 className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-blue-700 px-6 py-2.5 text-sm font-bold text-white shadow hover:bg-blue-800"
               >
                 <Play className="h-4 w-4" />
-                Démarrer la session hors ligne
+                Démarrer la session
               </button>
             </div>
           </div>
@@ -798,7 +798,7 @@ export const PracticeScreen: React.FC = () => {
           <Pause className="mx-auto h-10 w-10 text-blue-600" />
           <h2 className="mt-3 text-lg font-bold">Session en pause</h2>
           <p className="mt-1 text-sm text-slate-500">
-            Ton avancement est enregistré hors ligne. Reprends quand tu es prêt.
+            Ton avancement est enregistré. Reprends quand tu es prêt.
           </p>
           <button
             type="button"

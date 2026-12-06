@@ -44,7 +44,7 @@ export const GeneratorScreen: React.FC = () => {
     reader.onload = () => {
       const content = typeof reader.result === 'string' ? reader.result : '';
       setRawText(content.slice(0, 8000));
-      notify(`Fichier « ${file.name} » chargé localement (100 % hors ligne).`, 'success');
+      notify(`Fichier « ${file.name} » chargé localement .`, 'success');
     };
     reader.readAsText(file);
   };
@@ -183,7 +183,7 @@ export const GeneratorScreen: React.FC = () => {
       flashcards,
     });
     setSaved(false);
-    notify('Fiche, QCM et flashcards générés localement (100 % hors ligne) !', 'success');
+    notify('Fiche, QCM et flashcards générés localement  !', 'success');
   };
 
   const handleSaveOffline = () => {
@@ -200,10 +200,10 @@ export const GeneratorScreen: React.FC = () => {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-          Studio de génération intelligente de contenus (Hors ligne)
+          Studio de génération intelligente de contenus
         </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Colle un extrait de cours, tes notes ou importe un fichier texte (.txt / .md) pour générer instantanément une fiche synthétique, des QCM et des flashcards disponibles hors ligne.
+          Colle un extrait de cours, tes notes ou importe un fichier texte (.txt / .md) pour générer instantanément une fiche synthétique, des QCM et des flashcards disponibles.
         </p>
       </div>
 
@@ -381,7 +381,7 @@ export const GeneratorScreen: React.FC = () => {
                       className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700"
                     >
                       <BookMarked className="h-4 w-4" />
-                      Ouvrir ma fiche hors ligne
+                      Ouvrir ma fiche
                     </button>
                   ) : (
                     <button
@@ -390,7 +390,7 @@ export const GeneratorScreen: React.FC = () => {
                       className="inline-flex items-center gap-1.5 rounded-xl bg-blue-700 px-4 py-2 text-xs font-bold text-white hover:bg-blue-800"
                     >
                       <Save className="h-4 w-4" />
-                      Enregistrer dans mon espace hors ligne
+                      Enregistrer dans mon espace
                     </button>
                   )}
                 </div>
