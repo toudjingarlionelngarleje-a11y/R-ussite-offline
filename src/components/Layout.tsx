@@ -223,7 +223,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 </div>
                 <div className="hidden min-w-0 sm:block">
                   <p className="truncate text-sm font-bold leading-tight text-slate-900 dark:text-white">
-                    Réussite Offline
+                    Nova
                   </p>
                   <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                     {activeProfile?.name ?? 'Mode invité'}
@@ -529,7 +529,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           <div className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col overflow-y-auto bg-white p-4 shadow-2xl dark:bg-slate-900">
             <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
               <div>
-                <p className="font-bold text-slate-900 dark:text-white">Réussite Offline</p>
+                <p className="font-bold text-slate-900 dark:text-white">Nova</p>
                 <p className="text-xs text-slate-500">{activeProfile?.name}</p>
               </div>
               <button

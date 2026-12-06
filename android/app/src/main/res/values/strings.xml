@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Réussite Offline</string>
+    <string name="app_name">Nova</string>
     <string name="offline_title">Ouverture impossible</string>
     <string name="offline_body">La copie hors ligne embarquée n’a pas pu s’ouvrir. Réinstalle l’APK depuis le site, ou touche « Réessayer » : l’application fonctionne sans Internet.</string>
     <string name="offline_retry">Réessayer sans Internet</string>
@@ -9,10 +9,10 @@
     <string name="notif_title">Ta série t’attend 🔥</string>
     <string name="notif_body">Dix minutes suffisent pour garder ta série et progresser vers ton examen.</string>
     <string name="perm_title">Autoriser les rappels</string>
-    <string name="perm_body">Comme sur Duolingo, Réussite Offline t’envoie un rappel doux pour garder ta série de travail. Tu peux refuser : tout le reste de l’application continue de fonctionner.</string>
+    <string name="perm_body">Comme sur Duolingo, Nova t’envoie un rappel doux pour garder ta série de travail. Tu peux refuser : tout le reste de l’application continue de fonctionner.</string>
     <string name="perm_allow">Autoriser</string>
     <string name="perm_later">Plus tard</string>
-    <string name="micro_denied_hint">Micro refusé. Pour l’activer plus tard : Réglages Android → Applications → Réussite Offline → Autorisations → Microphone.</string>
-    <string name="micro_settings_hint">Android ne propose plus la fenêtre du micro. Ouvre Réglages → Applications → Réussite Offline → Autorisations → Microphone, puis choisis « Autoriser ».</string>
+    <string name="micro_denied_hint">Micro refusé. Pour l’activer plus tard : Réglages Android → Applications → Nova → Autorisations → Microphone.</string>
+    <string name="micro_settings_hint">Android ne propose plus la fenêtre du micro. Ouvre Réglages → Applications → Nova → Autorisations → Microphone, puis choisis « Autoriser ».</string>
     <string name="mic_rationale">Le micro sert uniquement à l’entraînement à l’oral. Tu peux l’autoriser maintenant ou plus tard.</string>
 </resources>

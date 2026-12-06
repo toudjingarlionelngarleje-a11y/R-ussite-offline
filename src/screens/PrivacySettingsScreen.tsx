@@ -181,7 +181,7 @@ export const PrivacySettingsScreen: React.FC = () => {
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs leading-relaxed text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
           <p className="flex items-center gap-1.5 font-extrabold">
             <ShieldCheck className="h-4 w-4 text-emerald-600" />
-            Engagement clair de Réussite Offline
+            Engagement clair de Nova
           </p>
           <p className="mt-1">
             Nous ne vendons jamais les données personnelles des élèves et étudiants et n’utilisons jamais tes résultats scolaires à des fins publicitaires. Ton mot de passe est haché localement (SHA-256), tes révisions sont stockées dans ton espace local IndexedDB et la synchronisation utilise un canal chiffré.

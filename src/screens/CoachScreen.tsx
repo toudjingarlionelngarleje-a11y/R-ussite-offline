@@ -727,7 +727,7 @@ export const CoachScreen: React.FC = () => {
                   <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-blue-700 dark:text-blue-400">
                     <span className="inline-flex flex-wrap items-center gap-1">
                       <Bot className="h-3.5 w-3.5" />
-                      Coach Réussite Offline
+                      Coach Nova
                       {m.intent && <span className="text-slate-500 dark:text-slate-400">· {INTENT_LABELS[m.intent]}</span>}
                       {m.styleUsed && <span className="text-slate-500 dark:text-slate-400">· {COACH_STYLE_LABELS[m.styleUsed]}</span>}
                       {m.confidence && (

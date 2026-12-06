@@ -98,7 +98,7 @@ export const FicheViewerScreen: React.FC = () => {
   };
 
   const handleShare = () => {
-    const text = `Fiche Réussite Offline — ${fiche.title}\nRésumé : ${fiche.resumeExpress}`;
+    const text = `Fiche Nova — ${fiche.title}\nRésumé : ${fiche.resumeExpress}`;
     if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
     notify('Résumé de la fiche copié pour partage.', 'success');
   };

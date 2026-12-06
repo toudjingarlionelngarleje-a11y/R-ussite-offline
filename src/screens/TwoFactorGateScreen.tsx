@@ -76,7 +76,7 @@ export const TwoFactorGateScreen: React.FC = () => {
 
   const handleCopyRecoveryCodes = async () => {
     const text = [
-      `Réussite Offline — Codes de secours 2FA (${activeProfile.email})`,
+      `Nova — Codes de secours 2FA (${activeProfile.email})`,
       `Générés le : ${new Date().toLocaleString('fr-FR')}`,
       'Chaque code ne peut être utilisé qu’une seule fois :',
       ...recoveryCodes.map((c, idx) => `${idx + 1}. ${c}`),

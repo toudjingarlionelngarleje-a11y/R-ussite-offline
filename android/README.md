@@ -1,4 +1,4 @@
-# Application Android (APK) — Réussite Offline
+# Application Android (APK) — Nova
 
 Coque Android officielle de l’application (WebView plein écran) **autonome hors
 ligne** : l’APK embarque la totalité du site et l’ouvre sans aucune connexion
@@ -111,6 +111,6 @@ l’application déjà installée.
    `/get/reussite-offline.apk`.
 2. Ouvrir le fichier, accepter « Installer des applications inconnues » pour le
    navigateur ou le gestionnaire de fichiers.
-3. Lancer **Réussite Offline** : l’icône est sur l’écran d’accueil, l’application
+3. Lancer **Nova** : l’icône est sur l’écran d’accueil, l’application
    s’ouvre **même sans réseau**, propose la permission de rappels puis la
    connexion classique (e-mail + mot de passe, vérifiée localement hors ligne).

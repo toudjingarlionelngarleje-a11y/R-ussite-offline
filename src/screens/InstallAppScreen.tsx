@@ -211,14 +211,14 @@ export const InstallAppScreen: React.FC = () => {
           <div className="flex items-start gap-3">
             <img
               src="/apk/icon-192.png"
-              alt="Icône de l’application Réussite Offline"
+              alt="Icône de l’application Nova"
               width={56}
               height={56}
               className="h-14 w-14 shrink-0 rounded-2xl shadow-md"
             />
             <div className="min-w-0">
               <h1 className="text-base font-extrabold leading-tight text-slate-900 dark:text-white">
-                Réussite Offline pour Android
+                Nova pour Android
               </h1>
               <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                 {formatApkSize()} ({formatMegaBytes(APK_SIZE_BYTES)}) · le site récupère le fichier, vérifie son

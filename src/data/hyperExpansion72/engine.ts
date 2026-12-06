@@ -628,7 +628,7 @@ export function buildSubjectHyper72(pack: HyperSubjectPack): HyperBundle {
       notion: keyNotion,
       difficulty,
       ficheId: ficId,
-      source: `Banque officielle ${pack.subjectName} (${classMeta.label}) — Réussite Offline v15`,
+      source: `Banque officielle ${pack.subjectName} (${classMeta.label}) — Nova v15`,
       isOfficial: true,
       estimatedSeconds: difficulty === 'difficile' ? 60 : difficulty === 'moyen' ? 45 : 35,
     });

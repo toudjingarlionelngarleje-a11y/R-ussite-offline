@@ -16,7 +16,7 @@
   },
   "highlights": [
     "Micro qui s’autorise vraiment : dans l’application Android, toucher « Autoriser le micro » ouvre la vraie fenêtre d’autorisation d’Android — plus de « Micro bloqué » affiché à tort.",
-    "Si tu as déjà refusé, l’écran le dit clairement et un bouton « Ouvrir les réglages Android » t’emmène directement sur la bonne page (Applications → Réussite Offline → Autorisations → Microphone).",
+    "Si tu as déjà refusé, l’écran le dit clairement et un bouton « Ouvrir les réglages Android » t’emmène directement sur la bonne page (Applications → Nova → Autorisations → Microphone).",
     "Le bouton micro du Coach fonctionne même quand la dictée vocale n’existe pas sur le téléphone : il enregistre ta voix localement pour que tu puisses t’écouter, et l’enregistrement reste sur l’appareil (rien n’est envoyé).",
     "Les messages d’erreur du micro sont maintenant précis (refus, micro occupé, aucun micro détecté) au lieu d’un échec silencieux.",
     "Connexion avec ton compte Google et session qui reste ouverte (v67) : tu n’as plus à te reconnecter à chaque ouverture."

@@ -130,8 +130,8 @@ export const ApkDownloadPanel: React.FC = () => {
     try {
       if (nav?.share) {
         await nav.share({
-          title: 'Réussite Offline — application Android',
-          text: `Télécharge l’application Réussite Offline (APK ${formatApkSize()}, Android 7+) :`,
+          title: 'Nova — application Android',
+          text: `Télécharge l’application Nova (APK ${formatApkSize()}, Android 7+) :`,
           url,
         });
         setShareState('shared');
@@ -153,14 +153,14 @@ export const ApkDownloadPanel: React.FC = () => {
       <div className="flex items-start gap-3">
         <img
           src="/apk/icon-192.png"
-          alt="Icône de l’application Android Réussite Offline"
+          alt="Icône de l’application Android Nova"
           width={64}
           height={64}
           className="h-16 w-16 shrink-0 rounded-2xl shadow-md"
           data-testid="apk-icon"
         />
         <div className="min-w-0">
-          <p className="text-sm font-extrabold text-slate-900 dark:text-white">Réussite Offline — APK</p>
+          <p className="text-sm font-extrabold text-slate-900 dark:text-white">Nova — APK</p>
           <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
             Version {APK_VERSION} · Android 7.0+ · {formatApkSize()}
           </p>

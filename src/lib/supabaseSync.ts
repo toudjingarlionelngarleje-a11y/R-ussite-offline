@@ -1107,7 +1107,7 @@ export async function lookupCloudAccountByEmail(email: string): Promise<CloudAcc
       status: 'found',
       preview: {
         id: String(row.id ?? ''),
-        name: String(row.name ?? 'Compte Réussite'),
+        name: String(row.name ?? 'Compte Nova'),
         email: String(row.email ?? cleanEmail),
         role: (row.role as AccountRole) ?? 'user',
         plan: row.plan === 'premium' ? 'premium' : 'gratuit',

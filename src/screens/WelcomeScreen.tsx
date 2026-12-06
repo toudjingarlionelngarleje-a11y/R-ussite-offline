@@ -31,7 +31,7 @@ export const WelcomeScreen: React.FC = () => {
           </div>
           <div>
             <span className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
-              Réussite Offline
+              Nova
             </span>
             <span className="ml-2 hidden rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800 sm:inline-block dark:bg-emerald-950 dark:text-emerald-200">
               100 % Hors ligne

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# v50.0 — construit, aligne et signe l'APK Android de Réussite Offline.
+# v50.0 — construit, aligne et signe l'APK Android de Nova.
 #
 # Pré-requis :
 #   • un JRE/JDK 17+ (java) — par exemple `pip install jdk4py` fournit un JRE complet

@@ -41,7 +41,7 @@ import java.util.Calendar;
 import java.util.Locale;
 
 /**
- * v67.0 — Coque Android officielle de Réussite Offline, **autonome hors ligne**.
+ * v67.0 — Coque Android officielle de Nova, **autonome hors ligne**.
  *
  * L’APK embarque la totalité du site dans `assets/www` et le sert depuis un
  * petit serveur HTTP local (`http://127.0.0.1:<port>`). L’application s’ouvre
@@ -475,7 +475,7 @@ public class MainActivity extends Activity {
                 if (manager == null) return false;
                 String fileName = "reussite-offline-" + appVersionCode() + "-maj.apk";
                 DownloadManager.Request request = new DownloadManager.Request(uri);
-                request.setTitle("Réussite Offline — mise à jour");
+                request.setTitle("Nova — mise à jour");
                 request.setDescription("Téléchargement de la nouvelle version de l’application");
                 request.setMimeType("application/vnd.android.package-archive");
                 request.setAllowedOverMetered(true);

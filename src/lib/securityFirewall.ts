@@ -70,7 +70,7 @@ export function createInitialSecurityState(): SecurityState {
         timestamp: new Date().toISOString(),
         category: 'SYSTEM_AUDIT',
         severity: 'info',
-        source: 'Bouclier Réussite Offline',
+        source: 'Bouclier Nova',
         ruleId: 'SYS-BOOT-001',
         description: `Initialisation réussie des ${FIREWALL_SYSTEMS.length + ADMIN_GUARD_SYSTEMS.length + 28} systèmes de sécurité dont ${FIREWALL_SYSTEMS.length} pare-feux WAF, 6 gardes anti-escalade « Admin__ » (Antivirus, PBKDF2/AES-256, Garde DOM, Service Worker sécurisé & Zero-Trust).`,
         blocked: false,

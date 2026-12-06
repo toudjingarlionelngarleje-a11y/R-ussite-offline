@@ -117,7 +117,7 @@ export const AuthScreen: React.FC = () => {
             <GraduationCap className="h-6 w-6" />
           </div>
           <div>
-            <p className="text-base font-extrabold text-slate-900 dark:text-white">Réussite Offline</p>
+            <p className="text-base font-extrabold text-slate-900 dark:text-white">Nova</p>
             <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
               {SUBJECTS.length} matières · {CHAPTERS.length.toLocaleString('fr-FR')} chapitres · 100 % Hors ligne
             </p>
@@ -162,7 +162,7 @@ export const AuthScreen: React.FC = () => {
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {tab === 'register'
-                  ? 'Nouveau sur Réussite Offline ? Crée ton compte en 30 secondes.'
+                  ? 'Nouveau sur Nova ? Crée ton compte en 30 secondes.'
                   : 'Déjà inscrit ? Connecte-toi directement avec ton e-mail et ton mot de passe (local & cloud).'}
               </p>
             </div>

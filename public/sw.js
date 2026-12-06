@@ -161,7 +161,7 @@ self.addEventListener('fetch', (event) => {
   // Firewall rule 1: Block malicious traversal/injection requests to same-origin paths
   if (url.origin === self.location.origin && !isUrlSafe(url)) {
     event.respondWith(
-      new Response('Requête bloquée par le pare-feu Réussite Offline.', {
+      new Response('Requête bloquée par le pare-feu Nova.', {
         status: 403,
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
       })
