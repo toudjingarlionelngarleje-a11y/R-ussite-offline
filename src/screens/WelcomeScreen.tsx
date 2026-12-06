@@ -228,8 +228,8 @@ export const WelcomeScreen: React.FC = () => {
           {[
             {
               icon: DownloadCloud,
-              title: 'Toujours à portée de main',
-              desc: `Tes cours et tes fiches restent dans l’application, sur ${SUBJECTS.length} matières.`,
+              title: 'Fonctionne sans connexion',
+              desc: `Compte, planning, coach, notes et examens blancs sans réseau. Les cours d’une matière se téléchargent une fois avec la connexion, puis s’ouvrent partout.`,
               tone: 'text-blue-700 bg-blue-50 dark:bg-blue-950/50 dark:text-blue-300',
             },
             {

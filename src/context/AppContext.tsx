@@ -667,6 +667,8 @@ interface AppContextValue {
   isOnline: boolean;
   syncStatus: SyncStatus;
   downloadingIds: Record<string, number>; // key -> percent 0..100
+  /** v72.0 — la matière (cours, fiches, quiz, annales) est-elle sur l’appareil ? */
+  isSubjectDownloaded: (subjectId: string) => boolean;
   toggleSimulatedOffline: () => void;
   toggleSimulateSyncError: () => void;
   syncNow: () => Promise<void>;
@@ -2982,6 +2984,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [state.downloadedItems, allFiches]
   );
 
+  // v72.0 — téléchargement obligatoire par matière : le contenu d’une matière
+  // n’est ouvert qu’après « Télécharger » (une seule fois, avec la connexion).
+  const isSubjectDownloaded = useCallback(
+    (subjectId: string) => Boolean(state.downloadedItems[`subject:${subjectId}`]),
+    [state.downloadedItems]
+  );
+
   const downloadItem = useCallback(
     (item: Omit<DownloadedItem, 'downloadedAt' | 'version'>) => {
       const key = `${item.type}:${item.id}`;
@@ -2990,7 +2999,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
       if (!isOnline) {
-        notify('Téléchargement impossible sans connexion. Reconnecte-toi pour télécharger de nouveaux contenus.', 'warning');
+        notify('Ce contenu se télécharge avec la connexion. Connecte-toi une fois : il restera ensuite sur ton appareil, même sans réseau.', 'warning');
         return;
       }
       if (downloadingIds[key] !== undefined) return;
@@ -3072,6 +3081,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             'warning'
           );
           setShowPlanModal(true);
+          return;
+        }
+      }
+      // v72.0 — garde-fou central : hors examen blanc, une matière non téléchargée
+      // ne lance pas de session (cours, fiches, QCM, annales en mode libre).
+      const isExamMode = config.mode === 'examen_blanc';
+      if (!isExamMode) {
+        const blockedSubject = config.subjectId
+          ? !state.downloadedItems[`subject:${config.subjectId}`]
+          : config.questionIds.some((id) => {
+              const q = allQuestions.find((item) => item.id === id);
+              return q ? !state.downloadedItems[`subject:${q.subjectId}`] : false;
+            });
+        if (blockedSubject) {
+          const name = config.subjectId
+            ? SUBJECTS.find((s) => s.id === config.subjectId)?.name ?? 'Cette matière'
+            : 'Cette matière';
+          notify(
+            `Télécharge ${name} une fois avec la connexion pour ouvrir ses cours, fiches et QCM. Les examens blancs, eux, restent disponibles sans téléchargement.`,
+            'warning'
+          );
           return;
         }
       }
@@ -4833,6 +4863,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     isOnline,
     syncStatus,
     downloadingIds,
+    isSubjectDownloaded,
     toggleSimulatedOffline,
     toggleSimulateSyncError,
     syncNow,

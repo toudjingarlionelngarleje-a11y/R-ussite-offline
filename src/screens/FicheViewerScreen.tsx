@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ChapterPracticeCard } from '../components/ChapterPracticeCard';
 import { PremiumGate } from '../components/PremiumGate';
+import { SubjectDownloadGate } from '../components/SubjectDownloadGate';
 import {
   AlertTriangle,
   BookMarked,
@@ -8,6 +9,7 @@ import {
   Download,
   Heart,
   Highlighter,
+  DownloadCloud,
   Layers,
   Printer,
   Search,
@@ -39,6 +41,7 @@ export const FicheViewerScreen: React.FC = () => {
     notify,
     premiumUnlocked,
     setShowPlanModal,
+    isSubjectDownloaded,
   } = useApp();
 
   const [format, setFormat] = useState<FicheFormat>('detaillee');
@@ -50,6 +53,8 @@ export const FicheViewerScreen: React.FC = () => {
   const [noteText, setNoteText] = useState('');
 
   const filteredFiches = allFiches.filter((f) => {
+    // v72.0 — seules les fiches des matières téléchargées sont proposées.
+    if (!isSubjectDownloaded(f.subjectId)) return false;
     if (subjectFilter !== 'all' && f.subjectId !== subjectFilter) return false;
     if (
       searchTerm.trim() &&
@@ -102,6 +107,38 @@ export const FicheViewerScreen: React.FC = () => {
     if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
     notify('Résumé de la fiche copié pour partage.', 'success');
   };
+
+  if (SUBJECTS.every((s) => !isSubjectDownloaded(s.id))) {
+    return (
+      <div className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900" data-testid="fiches-no-download">
+        <Layers className="mx-auto h-10 w-10 text-blue-700 dark:text-blue-300" />
+        <h1 className="mt-3 text-lg font-extrabold text-slate-900 dark:text-white">
+          Aucune matière téléchargée pour l’instant
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          Les fiches d’une matière s’ouvrent après son téléchargement : une seule fois, avec la connexion.
+          Ensuite, elles restent sur ton appareil et se lisent sans réseau.
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate('downloads')}
+          className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-2xl bg-blue-700 px-5 text-sm font-extrabold text-white hover:bg-blue-800"
+        >
+          <DownloadCloud className="h-4 w-4" /> Télécharger une matière
+        </button>
+      </div>
+    );
+  }
+
+  if (!isSubjectDownloaded(fiche.subjectId)) {
+    return (
+      <SubjectDownloadGate
+        subjectId={fiche.subjectId}
+        contentLabel="les fiches de cette matière"
+        onBack={() => navigate('library')}
+      />
+    );
+  }
 
   if (fiche.isPremium && !premiumUnlocked) {
     const chapter = CHAPTERS.find((c) => c.id === fiche.chapterId);

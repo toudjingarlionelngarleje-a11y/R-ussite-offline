@@ -2,12 +2,21 @@ import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Crown, Layers, RotateCcw, Sparkles } from 'lucide-react';
 import { PedagogicalDiagram } from '../components/PedagogicalDiagram';
 import { SUBJECTS, useApp } from '../context/AppContext';
+import { SubjectDownloadGate } from '../components/SubjectDownloadGate';
 import { isCardDue, MASTERY_LABELS } from '../lib/sm2';
 import { MasteryLevel } from '../types';
 
 export const FlashcardsScreen: React.FC = () => {
-  const { state, allFlashcards, rateFlashcard, flashcardFocusSubjectId, premiumUnlocked, setShowPlanModal } =
-    useApp();
+  const {
+    state,
+    allFlashcards,
+    rateFlashcard,
+    flashcardFocusSubjectId,
+    premiumUnlocked,
+    setShowPlanModal,
+    isSubjectDownloaded,
+    navigate,
+  } = useApp();
   // v33.0 — un parcours guidé peut ouvrir les cartes directement sur sa matière.
   const [subjectFilter, setSubjectFilter] = useState(flashcardFocusSubjectId ?? 'all');
   const [dueOnly, setDueOnly] = useState(false);
@@ -17,13 +26,15 @@ export const FlashcardsScreen: React.FC = () => {
 
   const deck = useMemo(() => {
     return allFlashcards.filter((fc) => {
+      // v72.0 — les cartes des matières non téléchargées n’entrent pas dans le paquet.
+      if (!isSubjectDownloaded(fc.subjectId)) return false;
       if (subjectFilter !== 'all' && fc.subjectId !== subjectFilter) return false;
       // v42.0 — les cartes Réussite Plus (Terminale → Master) demandent un accès Premium
       if (!premiumUnlocked && fc.isPremium) return false;
       if (dueOnly && !isCardDue(state.flashcardProgress[fc.id])) return false;
       return true;
     });
-  }, [allFlashcards, subjectFilter, dueOnly, state.flashcardProgress, premiumUnlocked]);
+  }, [allFlashcards, subjectFilter, dueOnly, state.flashcardProgress, premiumUnlocked, isSubjectDownloaded]);
 
   const lockedPremiumCount = useMemo(
     () =>
@@ -50,6 +61,17 @@ export const FlashcardsScreen: React.FC = () => {
     setFlipped(false);
     setIndex((i) => (i + 1) % Math.max(1, deck.length));
   };
+
+  // v72.0 — ouvrir une matière non téléchargée propose son téléchargement.
+  if (subjectFilter !== 'all' && !isSubjectDownloaded(subjectFilter)) {
+    return (
+      <SubjectDownloadGate
+        subjectId={subjectFilter}
+        contentLabel="les flashcards de cette matière"
+        onBack={() => navigate('library')}
+      />
+    );
+  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">

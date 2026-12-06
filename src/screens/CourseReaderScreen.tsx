@@ -34,6 +34,7 @@ import {
 import { PedagogicalDiagram } from '../components/PedagogicalDiagram';
 import { ChapterPracticeCard } from '../components/ChapterPracticeCard';
 import { PremiumGate } from '../components/PremiumGate';
+import { SubjectDownloadGate } from '../components/SubjectDownloadGate';
 import { ChapterDeepDivePanel } from '../components/ChapterDeepDivePanel';
 import { ChapterDataPanel } from '../components/ChapterDataPanel';
 import { CHAPTERS, COURSES, SUBJECTS, useApp } from '../context/AppContext';
@@ -105,6 +106,7 @@ export const CourseReaderScreen: React.FC = () => {
     notify,
     premiumUnlocked,
     setShowPlanModal,
+    isSubjectDownloaded,
   } = useApp();
 
   const course = useMemo(
@@ -346,6 +348,17 @@ export const CourseReaderScreen: React.FC = () => {
     currentCourseIndex >= 0 && currentCourseIndex < subjectCourses.length - 1
       ? subjectCourses[currentCourseIndex + 1]
       : null;
+
+  // v72.0 — les cours d’une matière s’ouvrent après son téléchargement.
+  if (!isSubjectDownloaded(course.subjectId)) {
+    return (
+      <SubjectDownloadGate
+        subjectId={course.subjectId}
+        contentLabel="les cours de cette matière"
+        onBack={() => navigate('library')}
+      />
+    );
+  }
 
   if ((course.isPremium || chapter?.isPremium) && !premiumUnlocked) {
     return (

@@ -23,6 +23,7 @@ import {
   useApp,
 } from '../context/AppContext';
 import { downloadExamPaperFile } from '../lib/examPaperDownload';
+import { SubjectDownloadGate } from '../components/SubjectDownloadGate';
 import { ClassLevelId, Difficulty } from '../types';
 
 export const AnnalesScreen: React.FC = () => {
@@ -40,6 +41,7 @@ export const AnnalesScreen: React.FC = () => {
     notify,
     premiumUnlocked,
     setShowPlanModal,
+    isSubjectDownloaded,
   } = useApp();
 
   const [query, setQuery] = useState('');
@@ -51,6 +53,8 @@ export const AnnalesScreen: React.FC = () => {
   const [durationFilter, setDurationFilter] = useState<'all' | 'short' | 'medium'>('all');
   const [quickTag, setQuickTag] = useState<'all' | 'downloaded' | 'favorites' | 'unfinished' | 'review'>('all');
   const [visibleCount, setVisibleCount] = useState(24);
+  // v72.0 — matière demandée par l’élève mais pas encore téléchargée.
+  const [gateSubjectId, setGateSubjectId] = useState<string | null>(null);
 
   const years = useMemo(
     () => Array.from(new Set(ANNALES.map((a) => a.year))).sort((a, b) => b - a),
@@ -140,6 +144,16 @@ export const AnnalesScreen: React.FC = () => {
     }
     notify('Lien / résumé du sujet copié pour partage.', 'success');
   };
+
+  if (gateSubjectId) {
+    return (
+      <SubjectDownloadGate
+        subjectId={gateSubjectId}
+        contentLabel="les annales de cette matière"
+        onBack={() => setGateSubjectId(null)}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -488,6 +502,10 @@ export const AnnalesScreen: React.FC = () => {
                       onClick={() => {
                         if (!premiumUnlocked && a.isPremium) {
                           setShowPlanModal(true);
+                          return;
+                        }
+                        if (!isSubjectDownloaded(a.subjectId)) {
+                          setGateSubjectId(a.subjectId);
                           return;
                         }
                         startPractice({

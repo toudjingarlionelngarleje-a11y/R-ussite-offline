@@ -79,10 +79,20 @@ export const DownloadsScreen: React.FC = () => {
         </label>
       </div>
 
+      {/* v72.0 — la règle du téléchargement par matière, dite simplement */}
+      <div
+        className="rounded-2xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs font-medium leading-relaxed text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200"
+        data-testid="downloads-offline-rule"
+      >
+        <strong className="font-extrabold">Tout fonctionne sans connexion</strong> : compte, planning, coach, notes,
+        favoris, examens blancs et statistiques. Seuls les <strong>cours d’une matière</strong> demandent un
+        téléchargement — une seule fois, avec la connexion — avant de s’ouvrir sans réseau.
+      </div>
+
       {/* Category Tabs */}
       <div className="flex flex-wrap gap-2">
         {[
-          { id: 'packs' as const, label: `Packs par matière (${SUBJECTS.length})` },
+          { id: 'packs' as const, label: `Cours par matière (${SUBJECTS.length})` },
           { id: 'annales' as const, label: `Annales (${ANNALES.length})` },
           { id: 'fiches' as const, label: `Fiches (${allFiches.length})` },
           { id: 'courses' as const, label: `Cours (${COURSES.length})` },
@@ -113,8 +123,8 @@ export const DownloadsScreen: React.FC = () => {
               <DownloadRow
                 key={s.id}
                 icon={BookOpen}
-                title={`Pack complet ${s.name}`}
-                subtitle="Inclut tous les cours, schémas SVG, fiches synthétiques, flashcards et quiz de la matière"
+                title={`Cours de ${s.name}`}
+                subtitle="Cours, schémas, fiches, flashcards et QCM — à télécharger une fois avec la connexion pour les ouvrir sans réseau"
                 sizeKb={s.sizeKb}
                 downloaded={exists}
                 progress={pct}

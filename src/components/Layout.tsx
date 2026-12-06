@@ -375,7 +375,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         <div className="no-print w-full bg-slate-900 dark:bg-slate-200" data-testid="offline-bar">
           <p className="mx-auto flex max-w-7xl items-center justify-center px-3 py-2 text-center text-xs font-medium text-slate-100 sm:px-6 dark:text-slate-900">
             <WifiOff className="mr-1.5 h-3.5 w-3.5 shrink-0" />
-            <span>Sans connexion : tes cours, fiches, flashcards, examens blancs et notes restent accessibles. La synchronisation reprendra automatiquement au retour du réseau.</span>
+            <span>Sans connexion : compte, planning, coach, notes, examens blancs et matières déjà téléchargées fonctionnent. Les cours des matières non téléchargées demandent une connexion, une seule fois.</span>
           </p>
         </div>
       )}
