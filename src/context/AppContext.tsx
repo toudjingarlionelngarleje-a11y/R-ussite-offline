@@ -78,7 +78,7 @@ import {
   verifyProfileInCloud,
 } from '../lib/supabaseSync';
 import { hasPremiumAccess } from '../lib/premiumAccess';
-import { isOfflineAccount } from '../lib/offlineAccess';
+import { isOfflineAccountEmail } from '../lib/offlineAccess';
 import { AUTO_BACKUP_DELAY_MS, computeAccountSignatures, computeBackupTrigger } from '../lib/cloudBackup';
 // v63.0 — Cloud joignable depuis l’application installée (APK / PWA), sans le
 // blocage historique « isLocalBundle » qui rendait la récupération impossible.
@@ -1263,10 +1263,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     async (options?: { force?: boolean; silent?: boolean }) => {
       const force = options?.force ?? false;
       const silent = options?.silent ?? false;
-      // v54.0 — les comptes locaux (adresses internes `@hors-ligne…`) ne quittent
-      // jamais l’appareil : ils n’ont pas d’adresse e-mail réelle, donc pas de compte Cloud.
-      // v64.0 — TOUS les autres comptes sont sauvegardés, en continu (voir `signatures`).
-      const cloudProfiles = state.profiles.filter((profile) => !isOfflineAccount(profile));
+      // v73.0 — TOUS les comptes déjà inscrits sont sauvegardés dans le Cloud, y compris
+      // ceux des anciennes versions créés sans connexion (adresse interne `@hors-ligne…`) :
+      // aucun compte ne reste prisonnier de l’appareil, et la sauvegarde reprend en continu.
+      const cloudProfiles = state.profiles.filter((profile) => Boolean(profile.email));
       const signatures = computeAccountSignatures(cloudProfiles, state);
       let entries = persistCloudLedger(
         upsertProfilesIntoLedger(cloudLedgerRef.current, cloudProfiles, undefined, signatures)
@@ -1276,7 +1276,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!silent) {
           notify(
             state.profiles.length > 0
-              ? 'Compte local : aucune sauvegarde Cloud nécessaire, tes progrès restent sur cet appareil.'
+              ? 'Ce compte n’a pas encore d’identifiant enregistrable : ouvre-le puis touche « Enregistrer tous les comptes ».'
               : 'Aucun compte à sauvegarder sur le Cloud pour le moment.',
             'info'
           );
@@ -2124,7 +2124,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       const trimmedEmail = emailGuard.cleanText.toLowerCase();
-      const localFound = state.profiles.find((p) => p.email.toLowerCase() === trimmedEmail);
+      const localFound =
+        state.profiles.find((p) => p.email.toLowerCase() === trimmedEmail) ??
+        // v73.0 — les comptes créés sans connexion dans les anciennes versions portent une
+        // adresse interne : on les rouvre en saisissant simplement leur nom.
+        state.profiles.find(
+          (p) => isOfflineAccountEmail(p.email) && p.name.trim().toLowerCase() === trimmedEmail
+        );
       if (localFound && isGoogleAccountProfile(localFound)) {
         return {
           ok: false,
