@@ -1,7 +1,7 @@
 {
-  "releaseId": "v72.0",
-  "version": "72.0",
-  "code": 72,
+  "releaseId": "v73.0",
+  "version": "73.0",
+  "code": 73,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 240,
@@ -15,18 +15,18 @@
     "languages": 50
   },
   "highlights": [
-    "L’application fonctionne à nouveau 100 % hors ligne : création de compte, connexion, planning, coach, notes, favoris, examens blancs et statistiques s’utilisent sans réseau.",
-    "Un compte créé sans connexion est enregistré sur l’appareil et sauvegardé automatiquement sur le Cloud dès que le réseau revient — rien à faire.",
-    "Les cours de chaque matière se téléchargent : une seule fois, avec la connexion, puis ils s’ouvrent partout, même sans réseau. Un écran dédié explique la règle et lance le téléchargement.",
-    "Tant qu’une matière n’est pas téléchargée, ses cours, fiches, flashcards, QCM et annales en mode libre invitent à la télécharger ; les examens blancs restent disponibles sans téléchargement.",
-    "Le site et l’application suivent la même règle. Catalogue, identifiants techniques et données existantes inchangés."
+    "Tous les comptes déjà inscrits fonctionnent dans cette version : ceux de l’appareil, ceux du Cloud, et ceux créés sans connexion dans les anciennes versions.",
+    "Chaque compte de l’appareil est enregistré dans le Cloud de l’application avec son profil et sa progression, puis relu pour vérification — automatiquement et en continu.",
+    "Un compte créé sans connexion se rouvre en saisissant simplement son nom ; aucun compte ne reste prisonnier d’un téléphone.",
+    "Bouton « Enregistrer tous les comptes dans le Cloud » et état compte par compte (confirmé / en attente / échec) dans le centre de synchronisation.",
+    "Rien n’est supprimé : mêmes identifiants techniques, mêmes données, mêmes réglages. Application 100 % hors ligne et cours à télécharger (v72) toujours en place."
   ],
   "apk": {
-    "version": "72.0",
-    "versionCode": 72,
+    "version": "73.0",
+    "versionCode": 73,
     "bytes": 3635349,
-    "sha256": "027deb6fb5e8bbf9f895fd89fa353fa024956f36639bb614ab55a337e7af7b48",
+    "sha256": "96eec2cae01a5f53d4939270da4637bdbd6d17bede6d8c12a5010471601480a5",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-72.apk"
+    "versionedPath": "/downloads/reussite-offline-73.apk"
   }
 }

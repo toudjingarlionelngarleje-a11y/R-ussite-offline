@@ -22,7 +22,7 @@
 export const APK_SITE_PATH = '/get/reussite-offline.apk';
 export const APK_VERSIONED_PATH = '/downloads/reussite-offline-70.apk';
 export const APK_MIRROR_URL =
-  'https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v72.0/public/get/reussite-offline.apk';
+  'https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v73.0/public/get/reussite-offline.apk';
 
 /** En dessous de cette taille, ce n’est pas un APK : c’est une page d’erreur. */
 export const APK_MIN_BYTES = 1_000_000;
@@ -182,15 +182,26 @@ export function checkApkFile(input: {
       detail: `Fichier incomplet : ${input.bytes.toLocaleString('fr-FR')} octets reçus (minimum ${minBytes.toLocaleString('fr-FR')}).`,
     };
   }
-  if (input.expectedBytes && input.expectedBytes > 0 && input.bytes !== input.expectedBytes) {
-    return {
-      ok: false,
-      reason: 'too-small',
-      detail: `Taille reçue ${input.bytes.toLocaleString('fr-FR')} octets au lieu de ${input.expectedBytes.toLocaleString('fr-FR')}.`,
-    };
-  }
-  if (input.expectedSha256 && input.sha256 && input.sha256.toLowerCase() !== input.expectedSha256.toLowerCase()) {
+  // v73.0 — l’empreinte SHA-256 fait foi. La taille exacte embarquée peut être
+  // légèrement obsolète (l’APK ne peut pas contenir sa propre empreinte : chaque
+  // reconstruction change de quelques octets) : une empreinte vérifiée l’emporte,
+  // sinon on tolère 1 % d’écart plutôt que de refuser un fichier complet.
+  const shaProvided = Boolean(input.expectedSha256 && input.sha256);
+  const shaMatches =
+    shaProvided &&
+    (input.sha256 as string).toLowerCase() === (input.expectedSha256 as string).toLowerCase();
+  if (shaProvided && !shaMatches) {
     return { ok: false, reason: 'sha-mismatch', detail: 'L’empreinte SHA-256 ne correspond pas à celle publiée.' };
+  }
+  if (!shaMatches && input.expectedBytes && input.expectedBytes > 0 && input.bytes !== input.expectedBytes) {
+    const tolerance = Math.max(4096, Math.round(input.expectedBytes * 0.01));
+    if (Math.abs(input.bytes - input.expectedBytes) > tolerance) {
+      return {
+        ok: false,
+        reason: 'too-small',
+        detail: `Taille reçue ${input.bytes.toLocaleString('fr-FR')} octets au lieu de ${input.expectedBytes.toLocaleString('fr-FR')}.`,
+      };
+    }
   }
   return { ok: true, reason: 'ok', detail: 'Fichier reçu au complet.' };
 }

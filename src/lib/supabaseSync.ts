@@ -312,11 +312,9 @@ export async function syncStateWithSupabase(
 ): Promise<CloudSyncResult> {
   const sb = getSupabaseClient();
   const blockedCloudThreats: SecurityEvent[] = [];
-  // v54.0 — un compte local n’a pas d’identité Cloud : rien à envoyer.
-  const offlineOnlyProfile =
-    Boolean(activeProfile?.offlineOnly) ||
-    Boolean(activeProfile?.email?.toLowerCase().endsWith('@hors-ligne.reussite.local'));
-  if (!sb || !activeProfile || offlineOnlyProfile) {
+  // v73.0 — même un compte créé sans connexion (adresse interne `@hors-ligne…`)
+  // possède une identité Cloud : son profil et sa progression sont envoyés.
+  if (!sb || !activeProfile || !activeProfile.email) {
     return {
       ok: true,
       pushedCounts: { sessions: 0, notes: 0, flashcards: 0, teacherItems: 0, errorReports: 0 },

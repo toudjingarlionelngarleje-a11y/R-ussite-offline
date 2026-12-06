@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { CHAPTERS, SUBJECTS, USER_CATEGORIES } from '../data';
 import { LegacyCloudAccountPreview, useApp } from '../context/AppContext';
+import { isOfflineAccountEmail } from '../lib/offlineAccess';
 import { CloudRecoveryPanel } from '../components/CloudRecoveryPanel';
 import { isTwoFactorMandatoryForProfile } from '../lib/twoFactor';
 import { UserCategory } from '../types';
@@ -591,6 +592,8 @@ export const AuthScreen: React.FC = () => {
               </h2>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                 Clique directement sur ton compte existant pour reprendre tes révisions sans rien recréer.
+                Tous tes comptes restent utilisables — même ceux créés sans connexion : ils sont
+                sauvegardés dans le Cloud et se rouvrent en saisissant leur nom.
               </p>
               <div className="mt-3 space-y-2">
                 {state.profiles.map((p) => {
@@ -611,7 +614,18 @@ export const AuthScreen: React.FC = () => {
                             </span>
                           )}
                         </p>
-                        <p className="text-slate-500">{p.email}</p>
+                        <p className="text-slate-500">
+                          {isOfflineAccountEmail(p.email) ? (
+                            <span
+                              className="rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-800 dark:bg-blue-900/50 dark:text-blue-200"
+                              data-testid="legacy-offline-account"
+                            >
+                              Créé sans connexion · entre avec ton nom
+                            </span>
+                          ) : (
+                            p.email
+                          )}
+                        </p>
                       </div>
                       <span className="font-bold text-blue-700 dark:text-blue-400">
                         {protected2fa ? 'Vérifier 2FA →' : 'Ouvrir →'}

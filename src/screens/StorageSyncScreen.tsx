@@ -16,6 +16,7 @@ import { SyncBadge } from '../components/SyncBadge';
 // v66.0 — version des données + vérification manuelle des mises à jour.
 import { DataVersionCard } from '../components/AppUpdatePrompt';
 import { useApp } from '../context/AppContext';
+import { isOfflineAccountEmail } from '../lib/offlineAccess';
 import { isOwnerProfile } from '../lib/owner';
 import { formatBytesFromKb } from '../lib/storage';
 import { isSupabaseConfigured } from '../lib/supabaseSync';
@@ -218,7 +219,7 @@ export const StorageSyncScreen: React.FC = () => {
               className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
               <Cloud className="h-4 w-4" />
-              {linkingCloud ? 'Sauvegarde Cloud...' : 'Sauvegarder tous les comptes'}
+              {linkingCloud ? 'Sauvegarde Cloud...' : 'Enregistrer tous les comptes dans le Cloud'}
             </button>
             <button
               type="button"
@@ -276,6 +277,8 @@ export const StorageSyncScreen: React.FC = () => {
                 <strong>Sauvegarde automatique : activée pour chaque compte.</strong> Dès qu’un
                 compte change (profil, plan, sessions, notes, flashcards, cours terminés), il est
                 renvoyé au Cloud puis relu pour vérification — sans aucune action de ta part.
+                Les comptes <strong>déjà inscrits</strong>, y compris ceux créés sans connexion dans
+                les anciennes versions, sont utilisés tels quels et enregistrés de la même façon.
               </span>
             </p>
             <p className="mt-1 text-[11px] text-emerald-900/80 dark:text-emerald-200/80">
@@ -306,7 +309,18 @@ export const StorageSyncScreen: React.FC = () => {
                           </span>
                         )}
                       </p>
-                      <p className="text-[11px] text-slate-500">{prof.email}</p>
+                      <p className="text-[11px] text-slate-500">
+                        {isOfflineAccountEmail(prof.email) ? (
+                          <span
+                            className="rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-800 dark:bg-blue-900/50 dark:text-blue-200"
+                            data-testid="legacy-offline-account"
+                          >
+                            Créé sans connexion
+                          </span>
+                        ) : (
+                          prof.email
+                        )}
+                      </p>
                       {entry?.lastSavedAt && !failed && (
                         <p className="text-[10px] text-slate-400 dark:text-slate-500">
                           Sauvegardé le {new Date(entry.lastSavedAt).toLocaleString('fr-FR')}
@@ -349,8 +363,9 @@ export const StorageSyncScreen: React.FC = () => {
               })}
             </div>
             <p className="mt-2.5 text-[11px] text-emerald-900/80 dark:text-emerald-200/80">
-              Chaque nouveau compte est enregistré automatiquement et confirmé par relecture dans le Cloud.
-              Sans connexion, il est mis en file et envoyé dès le retour du réseau — sans aucune action de ta part.
+              Tous les comptes déjà inscrits — y compris ceux créés sans connexion dans les anciennes
+              versions — sont utilisés tels quels et enregistrés dans le Cloud, confirmés par relecture.
+              Sans connexion, l’envoi est mis en file et reprend dès le retour du réseau, sans aucune action.
             </p>
           </div>
         )}
