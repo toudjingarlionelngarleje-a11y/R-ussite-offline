@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bot,
   BookOpen,
@@ -22,6 +22,11 @@ import {
 } from 'lucide-react';
 import { COURSES, SUBJECTS, mapStudyLevelToClassId, useApp } from '../context/AppContext';
 import { isSpeechSupported, speakFrench, stopSpeaking } from '../lib/speech';
+import {
+  describeMicrophoneFailure,
+  microphoneBlockedForever,
+  openSystemSettings,
+} from '../lib/permissions';
 import { Question } from '../types';
 import {
   COACH_STYLE_LABELS,
@@ -122,6 +127,13 @@ export const CoachScreen: React.FC = () => {
   const [input, setInput] = useState('');
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
+  // v68.0 — le WebView Android ne connaît pas la dictée vocale : on propose
+  // alors un enregistrement local (écoute de soi), sans transcription.
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordingChunksRef = useRef<Blob[]>([]);
+  const [recording, setRecording] = useState(false);
+  const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
+  const [micProblem, setMicProblem] = useState<string | null>(null);
   const [explorerQuery, setExplorerQuery] = useState('');
   const [domainFilter, setDomainFilter] = useState<CoachDomain | 'all'>('all');
   const [showExplorer, setShowExplorer] = useState(false);
@@ -394,24 +406,93 @@ export const CoachScreen: React.FC = () => {
     speakFrench(msg.text, state.accessibility.audioRate, () => setSpeakingId(null));
   };
 
-  const handleVoiceDictation = () => {
-    const SpeechRec =
-      (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown })
-        .SpeechRecognition ||
-      (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
-
-    if (!SpeechRec) {
-      notify('Dictée vocale indisponible sur ce navigateur — utilise le clavier ou la lecture audio.', 'info');
+  const startLocalRecording = async () => {
+    const mediaDevices = typeof navigator === 'undefined' ? undefined : navigator.mediaDevices;
+    if (typeof mediaDevices?.getUserMedia !== 'function') {
+      const message = describeMicrophoneFailure('media-devices-absent');
+      setMicProblem(message);
+      notify(message, 'warning');
       return;
     }
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // Un seul appel : la fenêtre Android ne s’ouvre qu’une fois.
+      const stream = await mediaDevices.getUserMedia({ audio: true });
+      const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+      const mimeType = types.find(
+        (type) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(type)
+      );
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      recordingChunksRef.current = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) recordingChunksRef.current.push(event.data);
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        const blob = new Blob(recordingChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        recordingChunksRef.current = [];
+        setRecording(false);
+        setRecordingUrl((previous) => {
+          if (previous) URL.revokeObjectURL(previous);
+          return URL.createObjectURL(blob);
+        });
+        notify('Enregistrement prêt : écoute-toi, puis compare avec ce que tu voulais dire.', 'success');
+      };
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+      setMicProblem(null);
+    } catch (err) {
+      const name = (err as { name?: string } | null)?.name;
+      const message = describeMicrophoneFailure(
+        name === 'NotAllowedError' || name === 'SecurityError'
+          ? 'denied'
+          : name === 'NotFoundError' || name === 'OverconstrainedError'
+            ? 'no-device'
+            : name === 'NotReadableError'
+              ? 'busy'
+              : 'unknown'
+      );
+      setMicProblem(message);
+      notify(message, 'warning');
+    }
+  };
+
+  const stopLocalRecording = () => {
+    try {
+      mediaRecorderRef.current?.stop();
+    } catch {
+      setRecording(false);
+    }
+    mediaRecorderRef.current = null;
+  };
+
+  const handleVoiceDictation = () => {
+    const SpeechRec =
+      (window as unknown as { SpeechRecognition?: new () => unknown }).SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
+
+    const mediaDevices = typeof navigator === 'undefined' ? undefined : navigator.mediaDevices;
+    const canRecord = typeof MediaRecorder !== 'undefined' && typeof mediaDevices?.getUserMedia === 'function';
+
+    if (!SpeechRec && canRecord) {
+      if (recording) stopLocalRecording();
+      else void startLocalRecording();
+      return;
+    }
+
+    if (!SpeechRec) {
+      const message = 'Dictée vocale indisponible sur cet appareil — utilise le clavier.';
+      setMicProblem(message);
+      notify(message, 'info');
+      return;
+    }
+    try {
+      /* eslint-disable @typescript-eslint/no-explicit-any */
       const rec: any = new SpeechRec();
       rec.lang = 'fr-FR';
       rec.interimResults = false;
       rec.maxAlternatives = 1;
       setListening(true);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       rec.onresult = (event: any) => {
         const transcript = event.results?.[0]?.[0]?.transcript ?? '';
         if (transcript) setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
@@ -419,13 +500,20 @@ export const CoachScreen: React.FC = () => {
       };
       rec.onerror = () => {
         setListening(false);
-        notify('Micro non accessible ou dictée interrompue.', 'warning');
+        const message = microphoneBlockedForever()
+          ? 'Le micro est refusé par le téléphone : autorise-le dans les réglages Android.'
+          : 'Micro non accessible ou dictée interrompue.';
+        setMicProblem(message);
+        notify(message, 'warning');
       };
       rec.onend = () => setListening(false);
       rec.start();
+      /* eslint-enable @typescript-eslint/no-explicit-any */
     } catch {
       setListening(false);
-      notify('Impossible de démarrer le micro sur cet appareil.', 'warning');
+      const message = 'Impossible de démarrer le micro sur cet appareil.';
+      setMicProblem(message);
+      notify(message, 'warning');
     }
   };
 
@@ -817,10 +905,11 @@ export const CoachScreen: React.FC = () => {
                 ? 'border-rose-500 bg-rose-50 text-rose-700 dark:bg-rose-950'
                 : 'border-slate-300 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300'
             }`}
-            title="Dictée vocale"
-            aria-label="Activer la dictée vocale"
+            title={recording ? 'Arrêter l’enregistrement' : 'Parler (micro)'}
+            aria-label={recording ? 'Arrêter l’enregistrement' : 'Activer le micro'}
+            data-testid="coach-mic"
           >
-            {listening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+            {listening || recording ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
           </button>
           <input
             type="text"
@@ -837,6 +926,58 @@ export const CoachScreen: React.FC = () => {
             <span className="hidden sm:inline">Envoyer</span>
           </button>
         </form>
+
+        {(recording || recordingUrl || micProblem) && (
+          <div
+            className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px] dark:border-slate-700 dark:bg-slate-800/60"
+            data-testid="coach-mic-panel"
+          >
+            {recording && (
+              <p className="flex items-center gap-2 font-bold text-rose-700 dark:text-rose-300">
+                <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-rose-600" />
+                Enregistrement en cours… touche le micro pour arrêter.
+              </p>
+            )}
+            {recordingUrl && !recording && (
+              <div className="space-y-1.5">
+                <audio controls src={recordingUrl} className="w-full" data-testid="coach-mic-playback" />
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRecordingUrl((previous) => {
+                        if (previous) URL.revokeObjectURL(previous);
+                        return null;
+                      });
+                      setMicProblem(null);
+                    }}
+                    className="rounded-lg border border-slate-300 px-2.5 py-1 font-bold text-slate-700 dark:border-slate-600 dark:text-slate-200"
+                  >
+                    Effacer l’enregistrement
+                  </button>
+                  <span className="text-slate-500 dark:text-slate-400">
+                    Reste sur ton téléphone : rien n’est envoyé.
+                  </span>
+                </div>
+              </div>
+            )}
+            {micProblem && (
+              <p className="mt-1 flex flex-wrap items-center gap-2 font-semibold text-amber-800 dark:text-amber-200">
+                {micProblem}
+                {microphoneBlockedForever() && (
+                  <button
+                    type="button"
+                    onClick={() => openSystemSettings()}
+                    className="rounded-lg bg-amber-600 px-2.5 py-1 text-[10px] font-extrabold text-white hover:bg-amber-700"
+                    data-testid="coach-mic-settings"
+                  >
+                    Ouvrir les réglages Android
+                  </button>
+                )}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 text-xs text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">
@@ -844,7 +985,7 @@ export const CoachScreen: React.FC = () => {
         <p>
           <strong>100 % hors ligne & éthique :</strong> les {COACH_KNOWLEDGE_STATS.notions} notions et{' '}
           {COACH_METHODS.length} méthodes sont embarquées dans l’application. Aucune question n’est envoyée à un serveur,
-          aucune donnée vocale n’est enregistrée, et le coach indique toujours le niveau de fiabilité de sa réponse.
+          aucun son n’est envoyé : un enregistrement éventuel reste sur ton téléphone et s’efface quand tu le supprimes, et le coach indique toujours le niveau de fiabilité de sa réponse.
         </p>
       </div>
     </div>

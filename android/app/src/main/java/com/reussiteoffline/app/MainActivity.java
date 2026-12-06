@@ -137,6 +137,52 @@ public class MainActivity extends Activity {
         dispatchAuthCallback(intent);
     }
 
+    /* ——— v68.0 — micro : état réel et demande robuste ————————————— */
+
+    private static final String PREFS_MIC = "reussite-offline-prefs";
+    private static final String KEY_MIC_ASKED = "microphone-asked";
+
+    private boolean microphoneGranted() {
+        if (Build.VERSION.SDK_INT < 23) return true;
+        return checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean microphoneAskedBefore() {
+        return getSharedPreferences(PREFS_MIC, MODE_PRIVATE).getBoolean(KEY_MIC_ASKED, false);
+    }
+
+    private boolean microphoneCanPrompt() {
+        if (Build.VERSION.SDK_INT < 23) return false;
+        try {
+            return shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private String readMicrophoneStatus() {
+        if (microphoneGranted()) return "granted";
+        if (microphoneAskedBefore() && !microphoneCanPrompt()) return "denied";
+        return "prompt";
+    }
+
+    private void askMicrophonePermission() {
+        if (microphoneGranted()) return;
+        if (microphoneAskedBefore() && !microphoneCanPrompt()) {
+            // Refus définitif : Android n’affichera plus la fenêtre.
+            Toast.makeText(this, R.string.micro_settings_hint, Toast.LENGTH_LONG).show();
+            return;
+        }
+        getSharedPreferences(PREFS_MIC, MODE_PRIVATE).edit().putBoolean(KEY_MIC_ASKED, true).apply();
+        if (Build.VERSION.SDK_INT >= 23) {
+            try {
+                requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, REQ_MICROPHONE);
+            } catch (Exception ignored) {
+                // Aucune fenêtre possible : l’interface proposera les réglages.
+            }
+        }
+    }
+
     private void dispatchAuthCallback(Intent intent) {
         if (intent == null || intent.getData() == null) return;
         Uri data = intent.getData();
@@ -189,7 +235,7 @@ public class MainActivity extends Activity {
         view.addJavascriptInterface(new NativeStorageBridge(), JS_BRIDGE);
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString() + " ReussiteOffline/67.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " ReussiteOffline/68.0");
 
         view.setBackgroundColor(Color.WHITE);
         view.setWebViewClient(new WebViewClient() {
@@ -256,12 +302,27 @@ public class MainActivity extends Activity {
                             request.deny();
                             return;
                         }
-                        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                            request.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
-                        } else {
-                            pendingMicrophoneRequest = request;
-                            requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, REQ_MICROPHONE);
+                        if (microphoneGranted()) {
+                            try {
+                                request.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+                            } catch (Exception ignored) {
+                                // Requête déjà annulée par le WebView : l’interface réessaiera.
+                            }
+                            return;
                         }
+                        if (microphoneAskedBefore() && !microphoneCanPrompt()) {
+                            // Refus définitif : on refuse proprement, l’interface
+                            // propose d’ouvrir les réglages Android.
+                            try {
+                                request.deny();
+                            } catch (Exception ignored) {
+                                /* requête déjà close */
+                            }
+                            Toast.makeText(MainActivity.this, R.string.micro_settings_hint, Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        pendingMicrophoneRequest = request;
+                        askMicrophonePermission();
                     }
                 });
             }
@@ -290,6 +351,54 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String storageKind() {
             return "app-sandbox";
+        }
+
+        /* ——— v68.0 — autorisation du micro (état réel Android) ————————— */
+
+        /**
+         * État réel de l’autorisation micro, sans déclencher de fenêtre :
+         * `granted`, `prompt` (Android peut encore demander) ou `denied`
+         * (refus définitif : il faut passer par les réglages du téléphone).
+         */
+        @JavascriptInterface
+        public String microphoneStatus() {
+            return readMicrophoneStatus();
+        }
+
+        /** Vrai quand Android ne proposera plus la fenêtre de demande. */
+        @JavascriptInterface
+        public boolean microphoneBlocked() {
+            return "denied".equals(readMicrophoneStatus());
+        }
+
+        /**
+         * Demande l’autorisation micro. Renvoie l’état immédiat ; l’interface
+         * interroge ensuite `microphoneStatus()` (la fenêtre Android est
+         * asynchrone).
+         */
+        @JavascriptInterface
+        public String requestMicrophone() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    askMicrophonePermission();
+                }
+            });
+            return readMicrophoneStatus();
+        }
+
+        /** Ouvre la fiche de l’application dans les réglages Android. */
+        @JavascriptInterface
+        public boolean openAppSettings() {
+            try {
+                Intent intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                intent.setData(Uri.fromParts("package", getPackageName(), null));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
         }
 
         /* ——— v67.0 — connexion Google (navigateur système) ————————————— */
@@ -526,13 +635,25 @@ public class MainActivity extends Activity {
         if (requestCode == REQ_MICROPHONE) {
             boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
             if (pendingMicrophoneRequest != null) {
-                if (granted) {
-                    pendingMicrophoneRequest.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
-                } else {
-                    pendingMicrophoneRequest.deny();
+                try {
+                    if (granted) {
+                        pendingMicrophoneRequest.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+                    } else {
+                        pendingMicrophoneRequest.deny();
+                    }
+                } catch (Exception ignored) {
+                    // La requête WebView a expiré pendant la fenêtre Android :
+                    // l’interface relance getUserMedia et sera servie directement.
                 }
                 pendingMicrophoneRequest = null;
             }
+            if (!granted) {
+                Toast.makeText(this, R.string.micro_denied_hint, Toast.LENGTH_LONG).show();
+            }
+            webView.evaluateJavascript(
+                    "(function(){var b=window.__reussiteMicroResult;if(typeof b==='function'){b("
+                            + JSONObject.quote(granted ? "granted" : readMicrophoneStatus()) + ");}})();",
+                    null);
         }
     }
 
