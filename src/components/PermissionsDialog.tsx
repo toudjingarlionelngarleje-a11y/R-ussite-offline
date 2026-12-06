@@ -4,7 +4,10 @@ import {
   PERMISSION_DESCRIPTORS,
   PermissionId,
   PermissionStatus,
+  hasNativeMicrophoneBridge,
   markPermissionsAsked,
+  microphoneBlockedForever,
+  openSystemSettings,
   permissionStatusLabel,
   readPermissionStatuses,
   requestAllPermissions,
@@ -40,12 +43,17 @@ export const PermissionsDialog: React.FC<{ open: boolean; onClose: () => void }>
     storage: 'prompt',
   });
   const [pending, setPending] = useState<PermissionId | 'all' | null>(null);
+  // v68.0 — Android ne repropose plus la fenêtre après un refus définitif.
+  const [micBlocked, setMicBlocked] = useState(false);
+  const nativeMic = hasNativeMicrophoneBridge();
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     void readPermissionStatuses().then((next) => {
-      if (!cancelled) setStatuses(next);
+      if (cancelled) return;
+      setStatuses(next);
+      setMicBlocked(microphoneBlockedForever());
     });
     return () => {
       cancelled = true;
@@ -75,6 +83,7 @@ export const PermissionsDialog: React.FC<{ open: boolean; onClose: () => void }>
       const status = await requestPermission(id);
       setStatuses((prev) => ({ ...prev, [id]: status }));
       setPending(null);
+      if (id === 'microphone') setMicBlocked(microphoneBlockedForever());
       if (status === 'granted') {
         notify(
           id === 'notifications'
@@ -90,6 +99,13 @@ export const PermissionsDialog: React.FC<{ open: boolean; onClose: () => void }>
         notify(
           'Tes cours sont déjà enregistrés sur l’appareil. La protection anti-effacement s’active dès que l’application est installée (ou après quelques visites) : réessaie ensuite, ou utilise l’APK Android où elle est déjà garantie.',
           'info'
+        );
+      } else if (id === 'microphone' && status === 'denied') {
+        notify(
+          nativeMic
+            ? 'Android a refusé le micro et ne reproposera plus la fenêtre : touche « Réglages Android » puis autorise le microphone pour Réussite Offline.'
+            : 'Le micro est refusé par le navigateur. Autorise-le dans les réglages du site (icône cadenas à côté de l’adresse).',
+          'warning'
         );
       } else if (status === 'denied') {
         notify(
@@ -193,6 +209,15 @@ export const PermissionsDialog: React.FC<{ open: boolean; onClose: () => void }>
                     <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                       {descriptor.description}
                     </p>
+                    {descriptor.id === 'microphone' && status !== 'granted' && micBlocked && (
+                      <div
+                        className="mt-1.5 rounded-lg bg-amber-50 px-2 py-1.5 text-[10px] font-semibold leading-relaxed text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+                        data-testid="permission-microphone-blocked"
+                      >
+                        Android ne repose plus la question après un refus. Touche « Réglages Android », puis{' '}
+                        <span className="font-extrabold">Autorisations → Microphone → Autoriser</span>.
+                      </div>
+                    )}
                     {descriptor.id === 'storage' && status !== 'granted' && (
                       <p
                         className="mt-1.5 rounded-lg bg-slate-50 px-2 py-1.5 text-[10px] font-semibold leading-relaxed text-slate-500 dark:bg-slate-800/70 dark:text-slate-400"
@@ -211,12 +236,22 @@ export const PermissionsDialog: React.FC<{ open: boolean; onClose: () => void }>
                   ) : (
                     <button
                       type="button"
-                      onClick={() => void ask(descriptor.id)}
+                      onClick={() => {
+                        if (descriptor.id === 'microphone' && status === 'denied' && micBlocked && nativeMic) {
+                          openSystemSettings();
+                          return;
+                        }
+                        void ask(descriptor.id);
+                      }}
                       disabled={busy}
                       className="shrink-0 rounded-xl bg-blue-700 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-blue-800 disabled:opacity-60"
                       data-testid={`permission-allow-${descriptor.id}`}
                     >
-                      {status === 'denied' ? 'Réessayer' : 'Autoriser'}
+                      {descriptor.id === 'microphone' && status === 'denied' && micBlocked && nativeMic
+                        ? 'Réglages Android'
+                        : status === 'denied'
+                          ? 'Réessayer'
+                          : 'Autoriser'}
                     </button>
                   )}
                 </div>

@@ -76,6 +76,19 @@ export const PERMISSION_DESCRIPTORS: PermissionDescriptor[] = [
 interface NativeStorageBridge {
   storagePersisted?: () => boolean | string;
   requestStoragePermission?: () => boolean | string;
+  storageKind?: () => string;
+  /** v68.0 — état réel de l’autorisation micro côté Android. */
+  microphoneStatus?: () => string;
+  microphoneBlocked?: () => boolean | string;
+  requestMicrophone?: () => string;
+  openAppSettings?: () => boolean | string;
+}
+
+/** Callback appelé par `MainActivity` quand la fenêtre Android se referme. */
+declare global {
+  interface Window {
+    __reussiteMicroResult?: (status: string) => void;
+  }
 }
 
 function nativeStorageBridge(): NativeStorageBridge | null {
@@ -90,6 +103,144 @@ function nativeStorageBridge(): NativeStorageBridge | null {
 
 function readNativeFlag(value: unknown): boolean {
   return value === true || value === 'true' || value === 1 || value === '1';
+}
+
+/** Vrai quand l’APK expose l’état réel du micro (Android ≥ 23). */
+export function hasNativeMicrophoneBridge(): boolean {
+  const bridge = nativeBridgeSafe();
+  return Boolean(bridge && typeof bridge.microphoneStatus === 'function');
+}
+
+function nativeBridgeSafe(): NativeStorageBridge | null {
+  return nativeStorageBridge();
+}
+
+function mapNativeMicrophoneStatus(raw: unknown): PermissionStatus {
+  if (raw === 'granted') return 'granted';
+  if (raw === 'denied') return 'denied';
+  if (raw === 'prompt') return 'prompt';
+  return 'prompt';
+}
+
+/**
+ * v68.0 — État **réel** de l’autorisation micro dans l’APK, sans jamais ouvrir
+ * de fenêtre (contrairement à une sonde `getUserMedia`).
+ */
+export function nativeMicrophoneStatus(): PermissionStatus | null {
+  const bridge = nativeBridgeSafe();
+  if (!bridge?.microphoneStatus) return null;
+  try {
+    return mapNativeMicrophoneStatus(bridge.microphoneStatus());
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Vrai quand Android ne proposera **plus** la fenêtre (refus définitif) :
+ * seule la fiche de l’application dans les réglages peut rétablir le micro.
+ */
+export function microphoneBlockedForever(): boolean {
+  const bridge = nativeBridgeSafe();
+  if (!bridge) return false;
+  try {
+    if (bridge.microphoneBlocked) {
+      return readNativeFlag(bridge.microphoneBlocked());
+    }
+  } catch {
+    /* pont indisponible */
+  }
+  return nativeMicrophoneStatus() === 'denied';
+}
+
+/** Ouvre les réglages Android de l’application (autorisations du micro). */
+export function openSystemSettings(): boolean {
+  const bridge = nativeBridgeSafe();
+  if (!bridge?.openAppSettings) return false;
+  try {
+    return readNativeFlag(bridge.openAppSettings());
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Demande le micro côté Android puis attend la réponse de la fenêtre système.
+ * Le pont reste la source de vérité : on ne conclut jamais « refusé » sur une
+ * simple erreur de capture.
+ */
+export async function requestNativeMicrophone(timeoutMs = 12_000): Promise<PermissionStatus> {
+  const bridge = nativeBridgeSafe();
+  if (!bridge?.requestMicrophone) return 'unsupported';
+  const current = nativeMicrophoneStatus();
+  if (current === 'granted' || current === 'denied') return current;
+
+  const waitForAnswer = new Promise<PermissionStatus>((resolve) => {
+    let settled = false;
+    const finish = (status: PermissionStatus) => {
+      if (settled) return;
+      settled = true;
+      delete window.__reussiteMicroResult;
+      resolve(status);
+    };
+    window.__reussiteMicroResult = (raw: string) => finish(mapNativeMicrophoneStatus(raw));
+    const started = Date.now();
+    const tick = () => {
+      const status = nativeMicrophoneStatus();
+      if (status === 'granted' || status === 'denied') {
+        finish(status);
+        return;
+      }
+      if (Date.now() - started > timeoutMs) {
+        finish('prompt');
+        return;
+      }
+      setTimeout(tick, 400);
+    };
+    try {
+      bridge.requestMicrophone?.();
+    } catch {
+      finish('prompt');
+      return;
+    }
+    setTimeout(tick, 500);
+  });
+
+  return waitForAnswer;
+}
+
+/** Sonde de capture réelle (aucun enregistrement conservé). */
+export async function probeMicrophoneCapture(): Promise<{ ok: boolean; reason?: string }> {
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+    return { ok: false, reason: 'media-devices-absent' };
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach((track) => track.stop());
+    return { ok: true };
+  } catch (err) {
+    const name = (err as { name?: string } | null)?.name ?? '';
+    if (name === 'NotAllowedError' || name === 'SecurityError') return { ok: false, reason: 'denied' };
+    if (name === 'NotFoundError' || name === 'OverconstrainedError') return { ok: false, reason: 'no-device' };
+    if (name === 'NotReadableError') return { ok: false, reason: 'busy' };
+    return { ok: false, reason: 'unknown' };
+  }
+}
+
+/** Phrase utile selon l’échec réel de la capture audio. */
+export function describeMicrophoneFailure(reason?: string): string {
+  switch (reason) {
+    case 'no-device':
+      return 'Aucun micro détecté sur cet appareil. Tu peux continuer sans l’oral.';
+    case 'busy':
+      return 'Le micro est déjà utilisé par une autre application. Ferme-la puis réessaie.';
+    case 'media-devices-absent':
+      return 'Ce navigateur ne donne pas accès au micro. Dans l’application Android, la demande est gérée directement par le téléphone.';
+    case 'denied':
+      return 'Le micro est refusé. Autorise-le dans les réglages du téléphone (Applications → Réussite Offline → Autorisations → Microphone).';
+    default:
+      return 'Le micro n’a pas pu démarrer. Réessaie dans un instant.';
+  }
 }
 
 /**
@@ -210,20 +361,28 @@ export async function readPermissionStatuses(): Promise<Record<PermissionId, Per
     statuses.notifications = mapNotificationPermission(Notification.permission);
   }
 
-  try {
-    const permissions = navigator.permissions as
-      | (Permissions & { query?: (descriptor: { name: string }) => Promise<{ state: string }> })
-      | undefined;
-    if (permissions?.query) {
-      const result = await permissions.query({ name: 'microphone' as PermissionName });
-      const state = result?.state;
-      statuses.microphone =
-        state === 'granted' ? 'granted' : state === 'denied' ? 'denied' : 'prompt';
-    } else if (typeof navigator !== 'undefined' && navigator.mediaDevices) {
-      statuses.microphone = 'prompt';
+  const nativeMic = nativeMicrophoneStatus();
+  if (nativeMic) {
+    // v68.0 — dans l’APK, Android est la seule source de vérité : le WebView
+    // n’expose pas toujours `navigator.permissions` ni `mediaDevices`, ce qui
+    // affichait un faux « micro bloqué » impossible à corriger.
+    statuses.microphone = nativeMic;
+  } else {
+    try {
+      const permissions = navigator.permissions as
+        | (Permissions & { query?: (descriptor: { name: string }) => Promise<{ state: string }> })
+        | undefined;
+      if (permissions?.query) {
+        const result = await permissions.query({ name: 'microphone' as PermissionName });
+        const state = result?.state;
+        statuses.microphone =
+          state === 'granted' ? 'granted' : state === 'denied' ? 'denied' : 'prompt';
+      } else if (typeof navigator !== 'undefined' && navigator.mediaDevices) {
+        statuses.microphone = 'prompt';
+      }
+    } catch {
+      statuses.microphone = navigator?.mediaDevices ? 'prompt' : 'unsupported';
     }
-  } catch {
-    statuses.microphone = navigator?.mediaDevices ? 'prompt' : 'unsupported';
   }
 
   if (hasNativeStorageGuarantee()) {
@@ -255,10 +414,19 @@ export async function requestPermission(id: PermissionId): Promise<PermissionSta
     }
 
     if (id === 'microphone') {
-      if (!navigator?.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') return 'unsupported';
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach((track) => track.stop());
-      return 'granted';
+      // v68.0 — APK Android : on demande par le pont natif (fenêtre système),
+      // puis on vérifie que la capture fonctionne vraiment.
+      if (hasNativeMicrophoneBridge()) {
+        const status = await requestNativeMicrophone();
+        if (status !== 'granted') return status;
+        const probe = await probeMicrophoneCapture();
+        return probe.ok ? 'granted' : status;
+      }
+      const probe = await probeMicrophoneCapture();
+      if (probe.ok) return 'granted';
+      if (probe.reason === 'denied') return 'denied';
+      if (probe.reason === 'no-device' || probe.reason === 'media-devices-absent') return 'unsupported';
+      return 'prompt';
     }
 
     if (id === 'storage') {
