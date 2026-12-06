@@ -71,7 +71,7 @@ export function buildExamPaperHtml(params: {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escapeHtml(annale.title)} — Réussite Offline</title>
+  <title>${escapeHtml(annale.title)} — Nova Éducation</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -187,7 +187,7 @@ export function buildExamPaperHtml(params: {
     </div>
 
     <header class="header">
-      <div class="brand">Réussite Offline — Ancien sujet d’examen téléchargé hors ligne</div>
+      <div class="brand">Nova Éducation — Ancien sujet d’examen téléchargé hors ligne</div>
       <h1>${escapeHtml(annale.title)}</h1>
       <div class="meta-grid">
         <span><strong>Examen :</strong> ${escapeHtml(exam?.name ?? annale.examType)}</span>

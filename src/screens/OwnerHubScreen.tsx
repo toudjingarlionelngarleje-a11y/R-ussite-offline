@@ -179,7 +179,7 @@ export const OwnerHubScreen: React.FC = () => {
         </h1>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
           Cette console fondateur est strictement protégée et accessible uniquement au compte
-          Propriétaire officiel de Réussite Offline.
+          Propriétaire officiel de Nova Éducation.
         </p>
         <button
           onClick={() => navigate('dashboard')}

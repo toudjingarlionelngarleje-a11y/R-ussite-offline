@@ -134,7 +134,7 @@ export const AnnalesScreen: React.FC = () => {
   };
 
   const handleShare = (title: string) => {
-    const shareText = `Sujet d'entraînement Réussite Offline : ${title}`;
+    const shareText = `Sujet d'entraînement Nova Éducation : ${title}`;
     if (navigator.clipboard) {
       navigator.clipboard.writeText(shareText).catch(() => {});
     }

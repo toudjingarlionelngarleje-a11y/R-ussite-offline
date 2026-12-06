@@ -59,7 +59,7 @@ export const MobileDownloadBanner: React.FC = () => {
       <div className="flex items-start gap-2.5">
         <img
           src="/apk/icon-192.png"
-          alt="Icône Réussite Offline"
+          alt="Icône Nova Éducation"
           width={44}
           height={44}
           className="h-11 w-11 shrink-0 rounded-xl shadow-sm"

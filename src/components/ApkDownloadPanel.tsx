@@ -28,11 +28,11 @@ import {
 // redirigés vers ce fichier par `vercel.json`, ce qui évite qu’un téléphone
 // garde une page en cache pointant vers un APK supprimé (le serveur renvoyait
 // alors la page HTML à la place du fichier).
-export const APK_VERSION = '68.0';
+export const APK_VERSION = '69.0';
 export const APK_FILE = '/get/reussite-offline.apk';
 export const APK_SHA256_FILE = '/get/reussite-offline.apk.sha256';
-export const APK_SIZE_BYTES = 3569490;
-export const APK_SHA256 = '124b816060e7e6ce9cff20b28947a631cb98e6847e91a575e0c077be924d8c8d';
+export const APK_SIZE_BYTES = 3499590;
+export const APK_SHA256 = 'd5071682b051d764a23f87cf330d20781f9634556d109d40922b297344ed5308';
 
 export const formatApkSize = (bytes: number = APK_SIZE_BYTES): string =>
   `${(bytes / 1024).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} Ko`;
@@ -130,8 +130,8 @@ export const ApkDownloadPanel: React.FC = () => {
     try {
       if (nav?.share) {
         await nav.share({
-          title: 'Réussite Offline — application Android',
-          text: `Télécharge l’application Réussite Offline (APK ${formatApkSize()}, Android 7+) :`,
+          title: 'Nova Éducation — application Android',
+          text: `Télécharge l’application Nova Éducation (APK ${formatApkSize()}, Android 7+) :`,
           url,
         });
         setShareState('shared');
@@ -153,14 +153,14 @@ export const ApkDownloadPanel: React.FC = () => {
       <div className="flex items-start gap-3">
         <img
           src="/apk/icon-192.png"
-          alt="Icône de l’application Android Réussite Offline"
+          alt="Icône de l’application Android Nova Éducation"
           width={64}
           height={64}
           className="h-16 w-16 shrink-0 rounded-2xl shadow-md"
           data-testid="apk-icon"
         />
         <div className="min-w-0">
-          <p className="text-sm font-extrabold text-slate-900 dark:text-white">Réussite Offline — APK</p>
+          <p className="text-sm font-extrabold text-slate-900 dark:text-white">Nova Éducation — APK</p>
           <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
             Version {APK_VERSION} · Android 7.0+ · {formatApkSize()}
           </p>

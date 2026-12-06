@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# v50.0 — construit, aligne et signe l'APK Android de Réussite Offline.
+# v50.0 — construit, aligne et signe l'APK Android de Nova Éducation.
 #
 # Pré-requis :
 #   • un JRE/JDK 17+ (java) — par exemple `pip install jdk4py` fournit un JRE complet
@@ -18,8 +18,8 @@ for f in "$AAPT2" "$D8" "$SIGNER" "$ANDROID_JAR"; do
   [ -f "$f" ] || { echo "outil manquant : $f (lancez scripts/setup-android-tools.sh)"; exit 1; }
 done
 
-VERSION_CODE=68
-VERSION_NAME="68.0"
+VERSION_CODE=69
+VERSION_NAME="69.0"
 APK_NAME="reussite-offline-${VERSION_CODE}.apk"
 RES="$ROOT/android/app/src/main/res"
 MANIFEST="$ROOT/android/app/src/main/AndroidManifest.xml"
@@ -35,6 +35,12 @@ rm -rf "$ROOT/dist-mobile"
 [ -f "$ROOT/dist-mobile/index.html" ] || { echo "dist-mobile/index.html manquant"; exit 1; }
 # L’APK n’embarque ni lui-même ni le Service Worker (inutile en local).
 rm -rf "$ROOT/dist-mobile/downloads" "$ROOT/dist-mobile/get" "$ROOT/dist-mobile/sw.js"
+# v69.0 — les visuels de la fiche de téléchargement (1024 px, bannière) ne
+# servent qu’au site : inutile de les embarquer dans l’APK (≈ 0,7 Mo).
+rm -f "$ROOT/dist-mobile/apk/feature-graphic-1024x500.png" \
+      "$ROOT/dist-mobile/apk/icon-1024.png" \
+      "$ROOT/dist-mobile/apk/adaptive-background.png" \
+      "$ROOT/dist-mobile/apk/adaptive-foreground.png"
 
 echo "→ 1/6 compilation des ressources"
 "$AAPT2" compile --dir "$RES" -o "$OUT/res/resources.zip"
