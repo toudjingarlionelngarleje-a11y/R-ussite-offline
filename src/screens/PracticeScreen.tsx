@@ -43,6 +43,7 @@ export const PracticeScreen: React.FC = () => {
     reportQuestionError,
     getMistakeQuestionIds,
     notify,
+    isSubjectDownloaded,
   } = useApp();
 
   // Launcher configuration state (when no active session is running)
@@ -197,7 +198,10 @@ export const PracticeScreen: React.FC = () => {
     const filteredChapters = CHAPTERS.filter(
       (c) => selectedSubject === 'all' || c.subjectId === selectedSubject
     );
+    const isMockExam = launcherMode === 'examen_blanc';
     const matchingQuestions = allQuestions.filter((q) => {
+      // v72.0 — hors examen blanc, une matière doit être téléchargée pour être révisée.
+      if (!isMockExam && !isSubjectDownloaded(q.subjectId)) return false;
       if (selectedSubject !== 'all' && q.subjectId !== selectedSubject) return false;
       if (selectedChapter !== 'all' && q.chapterId !== selectedChapter) return false;
       if (difficulty !== 'all' && q.difficulty !== difficulty) return false;
@@ -205,7 +209,19 @@ export const PracticeScreen: React.FC = () => {
     });
 
     const handleStartConfigured = () => {
-      const pool = matchingQuestions.length > 0 ? matchingQuestions : allQuestions;
+      if (!isMockExam && selectedSubject !== 'all' && !isSubjectDownloaded(selectedSubject)) {
+        const name = SUBJECTS.find((s) => s.id === selectedSubject)?.name ?? 'Cette matière';
+        notify(`Télécharge ${name} une fois avec la connexion pour réviser ses cours, fiches et QCM.`, 'warning');
+        return;
+      }
+      const pool = matchingQuestions.length > 0 ? matchingQuestions : isMockExam ? allQuestions : matchingQuestions;
+      if (pool.length === 0) {
+        notify(
+          'Aucune matière téléchargée pour l’instant : ouvre « Téléchargements » et télécharge les cours d’une matière, une seule fois avec la connexion.',
+          'warning'
+        );
+        return;
+      }
       const count = launcherMode === 'defi_quotidien' ? 5 : Math.min(questionCount, pool.length);
       const chosenIds = pool.slice(0, count).map((q) => q.id);
       const subjName =
@@ -239,7 +255,11 @@ export const PracticeScreen: React.FC = () => {
       });
     };
 
-    const mistakeIds = getMistakeQuestionIds();
+    // v72.0 — les erreurs ne portent que sur des matières déjà téléchargées.
+    const mistakeIds = getMistakeQuestionIds().filter((id) => {
+      const q = allQuestions.find((item) => item.id === id);
+      return !q || isSubjectDownloaded(q.subjectId);
+    });
 
     return (
       <div className="mx-auto max-w-4xl space-y-6">
@@ -354,7 +374,7 @@ export const PracticeScreen: React.FC = () => {
                 className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
               >
                 <option value="all">Toutes les matières</option>
-                {SUBJECTS.map((s) => (
+                {SUBJECTS.filter((s) => launcherMode === 'examen_blanc' || isSubjectDownloaded(s.id)).map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
                   </option>

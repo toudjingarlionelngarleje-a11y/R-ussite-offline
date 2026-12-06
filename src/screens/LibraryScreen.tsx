@@ -398,14 +398,14 @@ export const LibraryScreen: React.FC = () => {
                 {isPackDownloaded ? (
                   <>
                     <CheckCircle2 className="h-4 w-4" />
-                    Pack prêt ({selectedSubject.sizeKb} Ko)
+                    Cours téléchargés ({selectedSubject.sizeKb} Ko)
                   </>
                 ) : progressPct !== undefined ? (
                   `Téléchargement ${progressPct}%...`
                 ) : (
                   <>
                     <Download className="h-4 w-4" />
-                    Tout télécharger ({selectedSubject.sizeKb} Ko)
+                    Télécharger les cours ({selectedSubject.sizeKb} Ko)
                   </>
                 )}
               </button>

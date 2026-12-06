@@ -1,7 +1,7 @@
 {
-  "releaseId": "v71.0",
-  "version": "71.0",
-  "code": 71,
+  "releaseId": "v72.0",
+  "version": "72.0",
+  "code": 72,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 240,
@@ -15,18 +15,18 @@
     "languages": 50
   },
   "highlights": [
-    "L’application ne se présente plus comme « hors ligne » : les badges « 100 % hors ligne » ont disparu de l’accueil, de la connexion, de la bibliothèque, du lecteur de cours, du tableau de bord, du coach, des flashcards et des annales.",
-    "Les textes décrivent ce que l’élève fait — ses cours, ses fiches, ses annales, son carnet — au lieu de promettre un fonctionnement déconnecté.",
-    "Quand le réseau manque réellement, l’état affiché est honnête : « Sans connexion » au lieu de « Hors ligne », et la synchronisation reprend au retour de la connexion.",
-    "Le simulateur devient « Tester sans réseau » / « Simuler une coupure Internet » ; l’option d’installation décrit l’icône, le plein écran et l’accès direct.",
-    "Aucun contenu pédagogique modifié, aucun identifiant technique changé (com.reussiteoffline.app, clés de stockage, deep link) : tes données restent en place. Écrans de chargement au logo Nova Éducation (v70) toujours actifs."
+    "L’application fonctionne à nouveau 100 % hors ligne : création de compte, connexion, planning, coach, notes, favoris, examens blancs et statistiques s’utilisent sans réseau.",
+    "Un compte créé sans connexion est enregistré sur l’appareil et sauvegardé automatiquement sur le Cloud dès que le réseau revient — rien à faire.",
+    "Les cours de chaque matière se téléchargent : une seule fois, avec la connexion, puis ils s’ouvrent partout, même sans réseau. Un écran dédié explique la règle et lance le téléchargement.",
+    "Tant qu’une matière n’est pas téléchargée, ses cours, fiches, flashcards, QCM et annales en mode libre invitent à la télécharger ; les examens blancs restent disponibles sans téléchargement.",
+    "Le site et l’application suivent la même règle. Catalogue, identifiants techniques et données existantes inchangés."
   ],
   "apk": {
-    "version": "71.0",
-    "versionCode": 71,
-    "bytes": 3635259,
-    "sha256": "8c0c8e8548a98b44d27febf32484b4beaf46a4af06178a1088aefa182ccb3d19",
+    "version": "72.0",
+    "versionCode": 72,
+    "bytes": 3635349,
+    "sha256": "027deb6fb5e8bbf9f895fd89fa353fa024956f36639bb614ab55a337e7af7b48",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-71.apk"
+    "versionedPath": "/downloads/reussite-offline-72.apk"
   }
 }

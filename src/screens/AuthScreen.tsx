@@ -141,9 +141,10 @@ export const AuthScreen: React.FC = () => {
           <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
           <p className="text-xs font-semibold leading-relaxed text-amber-950 dark:text-amber-100">
             <span className="font-extrabold">Aucune connexion Internet.</span> Tu peux quand même
-            entrer avec l’e-mail et le mot de passe d’un compte déjà utilisé sur cet appareil :
-            l’application, les cours, les fiches et les exercices sont déjà dans ton téléphone. Un
-            nouveau compte sera synchronisé dès le retour d’Internet.
+            <strong> créer ton compte</strong> ou te connecter : l’application, le planning, le coach,
+            les notes et les exercices fonctionnent sur l’appareil. Ton compte est enregistré ici puis
+            <strong> sauvegardé automatiquement sur le Cloud</strong> dès que le réseau revient. Seuls les
+            cours des matières non téléchargées attendent une connexion.
           </p>
         </div>
       )}
