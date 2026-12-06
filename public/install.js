@@ -154,7 +154,7 @@
           'warning',
           '!',
           'Ce navigateur ne garde pas l’application installée',
-          'Utilise Chrome ou Samsung Internet pour l’usage sans Internet.',
+          'Utilise Chrome ou Samsung Internet pour installer l’application.',
         ]);
       }
       if (items.length === 0) {

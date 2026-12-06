@@ -32,7 +32,7 @@ export const APK_VERSION = '71.0';
 export const APK_FILE = '/get/reussite-offline.apk';
 export const APK_SHA256_FILE = '/get/reussite-offline.apk.sha256';
 export const APK_SIZE_BYTES = 3635259;
-export const APK_SHA256 = '4aa1e773b228d74bb548d1b516b89b3f9c5a6432ba874df0d1a7f8a0314b6a6b';
+export const APK_SHA256 = '8c0c8e8548a98b44d27febf32484b4beaf46a4af06178a1088aefa182ccb3d19';
 
 export const formatApkSize = (bytes: number = APK_SIZE_BYTES): string =>
   `${(bytes / 1024).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} Ko`;
