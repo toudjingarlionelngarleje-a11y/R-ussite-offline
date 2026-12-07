@@ -1,7 +1,7 @@
 {
-  "releaseId": "v73.0",
-  "version": "73.0",
-  "code": 73,
+  "releaseId": "v74.0",
+  "version": "74.0",
+  "code": 74,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 240,
@@ -15,18 +15,18 @@
     "languages": 50
   },
   "highlights": [
-    "Tous les comptes déjà inscrits fonctionnent dans cette version : ceux de l’appareil, ceux du Cloud, et ceux créés sans connexion dans les anciennes versions.",
-    "Chaque compte de l’appareil est enregistré dans le Cloud de l’application avec son profil et sa progression, puis relu pour vérification — automatiquement et en continu.",
-    "Un compte créé sans connexion se rouvre en saisissant simplement son nom ; aucun compte ne reste prisonnier d’un téléphone.",
-    "Bouton « Enregistrer tous les comptes dans le Cloud » et état compte par compte (confirmé / en attente / échec) dans le centre de synchronisation.",
-    "Rien n’est supprimé : mêmes identifiants techniques, mêmes données, mêmes réglages. Application 100 % hors ligne et cours à télécharger (v72) toujours en place."
+    "Demande d’autorisation avant toute collecte : une bannière de consentement s’affiche au premier lancement, avec « Tout accepter », « Tout refuser » et un réglage catégorie par catégorie (mesure d’usage, communications).",
+    "Nouvelle page « Politique de confidentialité et des cookies » : chaque donnée collectée est présentée avec sa finalité, l’outil qui la collecte, sa durée de conservation et sa base légale — accessible sans compte depuis l’accueil.",
+    "La création de compte exige désormais la lecture et l’acceptation explicite de cette politique : sans la case cochée, aucun compte n’est créé.",
+    "Le consentement est enregistré avec sa version et sa date, dans l’appareil et dans le Cloud du profil ; il peut être retiré ou modifié à tout moment depuis la politique ou depuis l’écran Confidentialité.",
+    "Aucune publicité, aucune revente de données : seuls le compte, le profil, la progression et les notes sont traités, avec Supabase (comptes et profils), Vercel (hébergement du site) et jsDelivr/GitHub (miroir de l’APK)."
   ],
   "apk": {
-    "version": "73.0",
-    "versionCode": 73,
-    "bytes": 3635349,
-    "sha256": "96eec2cae01a5f53d4939270da4637bdbd6d17bede6d8c12a5010471601480a5",
+    "version": "74.0",
+    "versionCode": 74,
+    "bytes": 3647737,
+    "sha256": "ed25a4fd4c40c6fb0b2242208222006b5c21038c59c80ab3be614cb1e2b582a7",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-73.apk"
+    "versionedPath": "/downloads/reussite-offline-74.apk"
   }
 }

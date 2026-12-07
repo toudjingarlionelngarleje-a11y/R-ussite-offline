@@ -34,6 +34,7 @@ export type ScreenId =
   | 'owner-hub'
   | 'security'
   | 'privacy'
+  | 'privacy-policy'
   | 'premium-payment';
 
 export type UserCategory =
@@ -225,6 +226,16 @@ export interface UserProfile {
    * résiduels d’être envoyés au Cloud.
    */
   offlineOnly?: boolean;
+  /**
+   * v74.0 — preuve du consentement donné à la politique de confidentialité
+   * et des cookies (version acceptée, date, catégories facultatives).
+   */
+  consent?: {
+    policyVersion: string;
+    acceptedAt: string;
+    measurement: boolean;
+    communications: boolean;
+  };
 }
 
 export interface ExamTrack {

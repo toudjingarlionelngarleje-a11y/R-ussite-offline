@@ -79,6 +79,7 @@ import {
 } from '../lib/supabaseSync';
 import { hasPremiumAccess } from '../lib/premiumAccess';
 import { isOfflineAccountEmail } from '../lib/offlineAccess';
+import { readConsent, writeConsent } from '../lib/consent';
 import { AUTO_BACKUP_DELAY_MS, computeAccountSignatures, computeBackupTrigger } from '../lib/cloudBackup';
 // v63.0 — Cloud joignable depuis l’application installée (APK / PWA), sans le
 // blocage historique « isLocalBundle » qui rendait la récupération impossible.
@@ -700,6 +701,8 @@ interface AppContextValue {
     email: string;
     password: string;
     category: UserCategory;
+    /** v74.0 — la politique de confidentialité doit être acceptée explicitement. */
+    policyAccepted?: boolean;
   }) => Promise<{ ok: boolean; error?: string }>;
   loginAccount: (email: string, password: string) => Promise<LoginAccountResult>;
   /* v67.0 — connexion Google et session qui reste ouverte */
@@ -1834,7 +1837,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const registerAccount = useCallback(
-    async (input: { name: string; email: string; password: string; category: UserCategory }) => {
+    async (input: {
+      name: string;
+      email: string;
+      password: string;
+      category: UserCategory;
+      policyAccepted?: boolean;
+    }) => {
+      // v74.0 — aucun compte n’est créé sans accord explicite sur la politique.
+      if (!input.policyAccepted) {
+        return {
+          ok: false,
+          error:
+            'La politique de confidentialité et des cookies doit être lue et acceptée avant la création du compte.',
+        };
+      }
+      const consentRecord = writeConsent({
+        choices: readConsent()?.choices ?? { necessary: true, measurement: false, communications: false },
+        source: 'registration',
+      });
       const secCfg = state.security?.config ?? DEFAULT_SECURITY_CONFIG;
       if (secCfg.rateLimitEnabled) {
         const rl = checkRateLimit('auth_register', 5, 60_000);
@@ -1976,6 +1997,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         plan: state.ownerSettings?.freePremiumEvent ? 'premium' : 'gratuit',
         createdAt: new Date().toISOString(),
         onboardingCompleted: false,
+        consent: {
+          policyVersion: consentRecord.policyVersion,
+          acceptedAt: consentRecord.decidedAt,
+          measurement: consentRecord.choices.measurement,
+          communications: consentRecord.choices.communications,
+        },
       });
 
       let finalProfile: UserProfile = newProfile;

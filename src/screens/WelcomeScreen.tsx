@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Shield,
   ArrowRight,
   BookOpen,
   CheckCircle2,
@@ -283,6 +284,23 @@ export const WelcomeScreen: React.FC = () => {
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
             Accessible : mode sombre, fort contraste, texte réglable & audio
           </span>
+        </section>
+
+        {/* v74.0 — transparence : politique accessible avant même de créer un compte */}
+        <section className="mt-6 flex flex-col items-center gap-2 text-center">
+          <button
+            type="button"
+            onClick={() => navigate('privacy-policy')}
+            data-testid="welcome-privacy-link"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-4 py-2 text-xs font-extrabold text-blue-900 hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200"
+          >
+            <Shield className="h-4 w-4" />
+            Politique de confidentialité et cookies
+          </button>
+          <p className="max-w-xl text-[11px] text-slate-500 dark:text-slate-400">
+            Nova Éducation ne collecte que ce qui fait fonctionner ton apprentissage : ton compte, ton
+            profil, ta progression et tes notes. Aucune publicité, aucune revente de données.
+          </p>
         </section>
       </main>
     </div>

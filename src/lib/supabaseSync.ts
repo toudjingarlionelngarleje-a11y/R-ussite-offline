@@ -244,6 +244,8 @@ function buildSafeProfileUpsertRow(
     password_hash: effectivePasswordHash,
     auth_provider: normalizedProfile.authProvider === 'google' ? 'google' : 'password',
     onboarding_completed: Boolean(normalizedProfile.onboardingCompleted),
+    // v74.0 — preuve de consentement (version, date, catégories facultatives).
+    consent: normalizedProfile.consent ?? (existingCloudRow?.consent as object | undefined) ?? {},
     cloud_connected: true,
     cloud_migrated_at:
       (existingCloudRow?.cloud_migrated_at as string | undefined) ?? new Date().toISOString(),
@@ -1045,6 +1047,10 @@ function hydrateProfileFromCloudRow(data: Record<string, unknown>): UserProfile 
     premiumSince: (data.premium_since as string | null) ?? undefined,
     createdAt: String(data.created_at ?? new Date().toISOString()),
     onboardingCompleted: data.onboarding_completed !== false,
+    consent:
+      data.consent && typeof data.consent === 'object'
+        ? (data.consent as UserProfile['consent'])
+        : undefined,
   });
 }
 

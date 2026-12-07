@@ -281,6 +281,17 @@ export const PrivacySettingsScreen: React.FC = () => {
           </label>
         </div>
 
+        {/* v74.0 — accès à la politique complète (collecte, finalités, outils, cookies) */}
+        <button
+          type="button"
+          onClick={() => navigate('privacy-policy')}
+          data-testid="privacy-policy-link"
+          className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-4 py-2 text-xs font-extrabold text-blue-900 hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200"
+        >
+          <Shield className="h-4 w-4" />
+          Lire la politique de confidentialité et des cookies
+        </button>
+
         {/* User Rights: Export, Clear, Delete Account */}
         <div className="flex flex-wrap gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
           <button
