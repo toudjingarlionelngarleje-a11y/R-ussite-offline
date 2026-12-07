@@ -18,6 +18,7 @@ import { isOfflineAccountEmail } from '../lib/offlineAccess';
 import { CloudRecoveryPanel } from '../components/CloudRecoveryPanel';
 import { isTwoFactorMandatoryForProfile } from '../lib/twoFactor';
 import { UserCategory } from '../types';
+import { DEFAULT_CHOICES, readConsent, writeConsent } from '../lib/consent';
 import { BRAND_LOGO } from '../lib/branding';
 
 export const AuthScreen: React.FC = () => {
@@ -188,6 +189,7 @@ export const AuthScreen: React.FC = () => {
                 setTab('register');
                 setLegacyAccount(null);
                 setError(null);
+                setPolicyError(null);
               }}
               className={`rounded-lg py-2.5 text-sm font-bold transition ${
                 tab === 'register'
@@ -203,6 +205,7 @@ export const AuthScreen: React.FC = () => {
                 setTab('login');
                 setLegacyAccount(null);
                 setError(null);
+                setPolicyError(null);
               }}
               className={`rounded-lg py-2.5 text-sm font-bold transition ${
                 tab === 'login'
@@ -216,6 +219,55 @@ export const AuthScreen: React.FC = () => {
 
 
 
+            {tab === 'register' && !legacyAccount && (
+              <div
+                className="mt-4 rounded-xl border border-blue-300 bg-blue-50/70 p-3 dark:border-blue-900 dark:bg-blue-950/40"
+                data-testid="policy-consent-field"
+              >
+                <label className="flex cursor-pointer items-start gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={policyAccepted}
+                    onChange={(e) => {
+                      setPolicyAccepted(e.target.checked);
+                      if (e.target.checked) setPolicyError(null);
+                    }}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+                    data-testid="policy-consent-checkbox"
+                  />
+                  <span className="text-[11px] leading-relaxed text-slate-800 dark:text-slate-100">
+                    <span className="font-bold">J’accepte la politique de confidentialité et des cookies.</span>{' '}
+                    J’ai lu ce qui est collecté (compte, profil, progression, notes), pourquoi et avec
+                    quels outils. Je peux retirer mon accord à tout moment.{' '}
+                    <button
+                      type="button"
+                      onClick={() => navigate('privacy-policy')}
+                      className="font-extrabold text-blue-800 underline underline-offset-2 dark:text-blue-300"
+                      data-testid="policy-consent-link"
+                    >
+                      Lire la politique
+                    </button>
+                  </span>
+                </label>
+                {policyError ? (
+                  <p
+                    className="mt-2 rounded-lg bg-rose-100 px-2.5 py-1.5 text-[11px] font-bold text-rose-800 dark:bg-rose-950/50 dark:text-rose-200"
+                    data-testid="policy-consent-error"
+                  >
+                    {policyError}
+                  </p>
+                ) : !policyAccepted ? (
+                  <p className="mt-2 text-[11px] font-semibold text-blue-900/80 dark:text-blue-200/80" data-testid="policy-consent-hint">
+                    Coche cette case pour activer la création du compte, par e-mail ou avec Google.
+                  </p>
+                ) : (
+                  <p className="mt-2 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300" data-testid="policy-consent-ok">
+                    Merci : ton accord est enregistré avec sa date, et tu peux le retirer plus tard.
+                  </p>
+                )}
+              </div>
+            )}
+
           {!legacyAccount && (
             <div className="mt-5">
               <button
@@ -223,6 +275,22 @@ export const AuthScreen: React.FC = () => {
                 data-testid="google-signin-button"
                 onClick={() => {
                   setError(null);
+                  if (tab === 'register' && !policyAccepted) {
+                    setPolicyError(
+                      'Accepte d’abord la politique de confidentialité et des cookies : c’est la condition pour créer un compte, même avec Google.'
+                    );
+                    document
+                      .querySelector('[data-testid="policy-consent-field"]')
+                      ?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+                    return;
+                  }
+                  if (tab === 'register') {
+                    // Preuve du consentement, enregistrée avant l’ouverture de Google.
+                    writeConsent({
+                      choices: readConsent()?.choices ?? DEFAULT_CHOICES,
+                      source: 'registration',
+                    });
+                  }
                   void startGoogleSignIn();
                 }}
                 disabled={googleSignInBusy}
@@ -532,44 +600,9 @@ export const AuthScreen: React.FC = () => {
               </span>
             </label>
 
-            {tab === 'register' && (
-              <div data-testid="policy-consent-field">
-                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-blue-300 bg-blue-50/70 p-3 dark:border-blue-900 dark:bg-blue-950/40">
-                  <input
-                    type="checkbox"
-                    checked={policyAccepted}
-                    onChange={(e) => {
-                      setPolicyAccepted(e.target.checked);
-                      if (e.target.checked) setPolicyError(null);
-                    }}
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
-                    data-testid="policy-consent-checkbox"
-                  />
-                  <span className="text-[11px] leading-relaxed text-slate-800 dark:text-slate-100">
-                    <span className="font-bold">J’accepte la politique de confidentialité et des cookies.</span>{' '}
-                    J’ai lu ce qui est collecté (compte, profil, progression, notes), pourquoi et avec
-                    quels outils. Je peux retirer mon accord à tout moment.{' '}
-                    <button
-                      type="button"
-                      onClick={() => navigate('privacy-policy')}
-                      className="font-extrabold text-blue-800 underline underline-offset-2 dark:text-blue-300"
-                      data-testid="policy-consent-link"
-                    >
-                      Lire la politique
-                    </button>
-                  </span>
-                </label>
-                {policyError && (
-                  <p className="mt-1.5 text-[11px] font-bold text-rose-700 dark:text-rose-400" data-testid="policy-consent-error">
-                    {policyError}
-                  </p>
-                )}
-              </div>
-            )}
-
             <button
               type="submit"
-              disabled={busy || (tab === 'register' && !policyAccepted)}
+              disabled={busy}
               className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-60"
             >
               {tab === 'register' ? <UserPlus className="h-4 w-4" /> : <Lock className="h-4 w-4" />}

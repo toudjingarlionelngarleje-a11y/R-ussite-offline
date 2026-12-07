@@ -228,7 +228,15 @@ export const PrivacyPolicyScreen: React.FC = () => {
         <div>
           <button
             type="button"
-            onClick={() => navigate(activeProfile ? 'privacy' : 'welcome')}
+            onClick={() => {
+              // L’adresse redevient celle de l’application (la politique a la sienne : /confidentialite).
+              try {
+                window.history.replaceState({}, '', '/');
+              } catch {
+                /* ignore */
+              }
+              navigate(activeProfile ? 'privacy' : 'auth');
+            }}
             className="mb-2 inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
           >
             <ArrowLeft className="h-4 w-4" /> Retour

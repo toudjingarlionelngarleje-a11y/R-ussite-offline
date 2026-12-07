@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { Layout } from './components/Layout';
 import { LoadingScreen } from './components/LoadingScreen';
 import { AppProvider, useApp } from './context/AppContext';
@@ -43,8 +43,27 @@ import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { AuthScreen } from './screens/AuthScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 
+/**
+ * v74.1 — adresses publiques de la politique : `/confidentialite`, `/privacy`,
+ * `/politique-de-confidentialite`. La page s’ouvre directement, sans compte,
+ * pour être partageable (magasins d’applications, liens de conformité).
+ */
+const POLICY_PATHS = ['/confidentialite', '/privacy', '/privacy-policy', '/politique-de-confidentialite'];
+const policyPathRequested = (): boolean => {
+  try {
+    const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+    return POLICY_PATHS.includes(path);
+  } catch {
+    return false;
+  }
+};
+
 const ScreenRouter: React.FC = () => {
-  const { screen, hydrated, requiresTwoFactorGate, activeProfile, adminLockdownUntil } = useApp();
+  const { screen, hydrated, requiresTwoFactorGate, activeProfile, adminLockdownUntil, navigate } = useApp();
+
+  useEffect(() => {
+    if (hydrated && policyPathRequested()) navigate('privacy-policy');
+  }, [hydrated, navigate]);
 
   if (!hydrated) {
     return (
