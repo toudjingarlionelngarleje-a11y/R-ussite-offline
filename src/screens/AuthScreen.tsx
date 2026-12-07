@@ -47,6 +47,9 @@ export const AuthScreen: React.FC = () => {
   const [category, setCategory] = useState<UserCategory>('lyceen');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // v74.0 — le contrat de confidentialité doit être accepté avant la création du compte.
+  const [policyAccepted, setPolicyAccepted] = useState(false);
+  const [policyError, setPolicyError] = useState<string | null>(null);
 
   // Seamless Cloud activation state for legacy accounts (pre-v17 users & Owner on a new device)
   const [legacyAccount, setLegacyAccount] = useState<LegacyCloudAccountPreview | null>(null);
@@ -59,7 +62,15 @@ export const AuthScreen: React.FC = () => {
     setError(null);
     setBusy(true);
     if (tab === 'register') {
-      const res = await registerAccount({ name, email, password, category });
+      if (!policyAccepted) {
+        setBusy(false);
+        setPolicyError(
+          'Lis et accepte la politique de confidentialité et des cookies pour créer ton compte : c’est la condition pour traiter tes données.'
+        );
+        return;
+      }
+      setPolicyError(null);
+      const res = await registerAccount({ name, email, password, category, policyAccepted: true });
       setBusy(false);
       if (!res.ok) setError(res.error ?? 'Une erreur est survenue.');
       return;
@@ -521,9 +532,44 @@ export const AuthScreen: React.FC = () => {
               </span>
             </label>
 
+            {tab === 'register' && (
+              <div data-testid="policy-consent-field">
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-blue-300 bg-blue-50/70 p-3 dark:border-blue-900 dark:bg-blue-950/40">
+                  <input
+                    type="checkbox"
+                    checked={policyAccepted}
+                    onChange={(e) => {
+                      setPolicyAccepted(e.target.checked);
+                      if (e.target.checked) setPolicyError(null);
+                    }}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+                    data-testid="policy-consent-checkbox"
+                  />
+                  <span className="text-[11px] leading-relaxed text-slate-800 dark:text-slate-100">
+                    <span className="font-bold">J’accepte la politique de confidentialité et des cookies.</span>{' '}
+                    J’ai lu ce qui est collecté (compte, profil, progression, notes), pourquoi et avec
+                    quels outils. Je peux retirer mon accord à tout moment.{' '}
+                    <button
+                      type="button"
+                      onClick={() => navigate('privacy-policy')}
+                      className="font-extrabold text-blue-800 underline underline-offset-2 dark:text-blue-300"
+                      data-testid="policy-consent-link"
+                    >
+                      Lire la politique
+                    </button>
+                  </span>
+                </label>
+                {policyError && (
+                  <p className="mt-1.5 text-[11px] font-bold text-rose-700 dark:text-rose-400" data-testid="policy-consent-error">
+                    {policyError}
+                  </p>
+                )}
+              </div>
+            )}
+
             <button
               type="submit"
-              disabled={busy}
+              disabled={busy || (tab === 'register' && !policyAccepted)}
               className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-60"
             >
               {tab === 'register' ? <UserPlus className="h-4 w-4" /> : <Lock className="h-4 w-4" />}

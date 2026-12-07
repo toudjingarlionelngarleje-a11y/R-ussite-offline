@@ -31,12 +31,15 @@ const PlannerScreen = lazyScreen(() => import('./screens/PlannerScreen'), 'Plann
 const PracticeScreen = lazyScreen(() => import('./screens/PracticeScreen'), 'PracticeScreen');
 const PremiumPaymentScreen = lazyScreen(() => import('./screens/PremiumPaymentScreen'), 'PremiumPaymentScreen');
 const PrivacySettingsScreen = lazyScreen(() => import('./screens/PrivacySettingsScreen'), 'PrivacySettingsScreen');
+// v74.0 — politique de confidentialité et de cookies, accessible sans compte.
+const PrivacyPolicyScreen = lazyScreen(() => import('./screens/PrivacyPolicyScreen'), 'PrivacyPolicyScreen');
 const RevisionPathsScreen = lazyScreen(() => import('./screens/RevisionPathsScreen'), 'RevisionPathsScreen');
 const SecurityCenterScreen = lazyScreen(() => import('./screens/SecurityCenterScreen'), 'SecurityCenterScreen');
 const StatsScreen = lazyScreen(() => import('./screens/StatsScreen'), 'StatsScreen');
 const StorageSyncScreen = lazyScreen(() => import('./screens/StorageSyncScreen'), 'StorageSyncScreen');
 const TeacherScreen = lazyScreen(() => import('./screens/TeacherScreen'), 'TeacherScreen');
 const TwoFactorGateScreen = lazyScreen(() => import('./screens/TwoFactorGateScreen'), 'TwoFactorGateScreen');
+import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { AuthScreen } from './screens/AuthScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 
@@ -57,9 +60,18 @@ const ScreenRouter: React.FC = () => {
     return <AdminLockScreen />;
   }
 
+  // v74.0 — la demande de consentement accompagne toutes les pages, y compris
+  // l’accueil et l’inscription : aucune collecte non nécessaire avant le choix.
+  const withConsentBanner = (content: React.ReactNode) => (
+    <>
+      {content}
+      <CookieConsentBanner />
+    </>
+  );
+
   // Hard Auth Gate: visitors without an active real account must sign in or register (no demo bypass)
-  if (!activeProfile && screen !== 'welcome' && screen !== 'auth' && screen !== 'install-app') {
-    return (
+  if (!activeProfile && screen !== 'welcome' && screen !== 'auth' && screen !== 'install-app' && screen !== 'privacy-policy') {
+    return withConsentBanner(
       <Layout>
         <AuthScreen />
       </Layout>
@@ -68,7 +80,7 @@ const ScreenRouter: React.FC = () => {
 
   // Hard 2FA Security Gate: blocks all screens until the second factor is verified
   if (requiresTwoFactorGate) {
-    return <TwoFactorGateScreen />;
+    return withConsentBanner(<TwoFactorGateScreen />);
   }
 
   const renderScreen = () => {
@@ -136,6 +148,8 @@ const ScreenRouter: React.FC = () => {
         return <SecurityCenterScreen />;
       case 'privacy':
         return <PrivacySettingsScreen />;
+      case 'privacy-policy':
+        return <PrivacyPolicyScreen />;
       case 'premium-payment':
         return <PremiumPaymentScreen />;
       default:
@@ -143,7 +157,7 @@ const ScreenRouter: React.FC = () => {
     }
   };
 
-  return <Layout>{renderScreen()}</Layout>;
+  return withConsentBanner(<Layout>{renderScreen()}</Layout>);
 };
 
 const ScreenFallback: React.FC = () => <LoadingScreen />;
