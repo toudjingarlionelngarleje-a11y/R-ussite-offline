@@ -19,7 +19,7 @@ import { getClassLevelMeta } from '../data/hyperExpansion72/classLevels';
 /**
  * v52.0 — Approfondissement de chapitre, .
  *
- * Pour **chacun des 110 240 chapitres** du catalogue, ce moteur compose à la
+ * Pour **chacun des 124 800 chapitres** du catalogue, ce moteur compose à la
  * demande (et sans réseau) un dossier pédagogique complet :
  *  - **explications détaillées** : un bloc de synthèse, un bloc par section du
  *    cours (mécanisme, exemple guidé, erreur à éviter) et un bloc « ce que
