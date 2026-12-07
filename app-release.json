@@ -1,7 +1,7 @@
 {
-  "releaseId": "v74.1",
-  "version": "74.1",
-  "code": 75,
+  "releaseId": "v74.2",
+  "version": "74.2",
+  "code": 76,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 240,
@@ -15,18 +15,18 @@
     "languages": 50
   },
   "highlights": [
-    "Le bouton « Créer mon compte » ne reste plus muet : il explique toujours ce qui manque, et la case d’acceptation de la politique est placée avant les deux chemins d’inscription (e-mail et Google).",
-    "La création de compte avec Google exige elle aussi l’acceptation de la politique : impossible de la contourner, et la preuve du consentement (version + date) est enregistrée dans le nouveau profil.",
-    "La bannière de consentement ne dépasse plus l’écran (défilement interne, barre système respectée) et disparaît sur la page de politique, où son propre panneau de choix prend le relais.",
-    "La politique de confidentialité et des cookies a désormais une adresse publique : /confidentialite (aussi /privacy et /politique-de-confidentialite), accessible sans compte et partageable ; « Retour » ramène à l’écran d’où l’on vient.",
-    "Consentement avant toute collecte, politique détaillée (donnée, finalité, outil, durée) et acceptation obligatoire à l’inscription : tout le contenu de la 74.0 reste en place. Aucune publicité, aucune revente de données."
+    "L’inscription ne dépend plus du réseau : le compte est créé immédiatement sur l’appareil, l’écran de configuration s’ouvre tout de suite, et l’enregistrement dans le Cloud se fait derrière, avec reprise automatique en cas d’échec.",
+    "La vérification d’une adresse déjà utilisée est bornée à 5 secondes et la recherche Cloud à la connexion à 6 secondes : un réseau lent ne fige plus le bouton sur « Vérification sécurisée… ».",
+    "Le bouton « Créer mon compte » reste cliquable et explique ce qui manque ; la case d’acceptation de la politique est placée avant les deux chemins d’inscription (e-mail et Google).",
+    "La création de compte avec Google exige elle aussi l’acceptation de la politique, et la preuve du consentement est enregistrée dans le profil.",
+    "Bannière de consentement bornée en hauteur, effacée sur la page de politique, et politique accessible par adresse publique /confidentialite. Aucune publicité, aucune revente de données."
   ],
   "apk": {
-    "version": "74.1",
-    "versionCode": 75,
-    "bytes": 3647737,
-    "sha256": "68cf90506f9154b3c74e2f3b9a0d29af21cca55ed81075f8ab4490eaf0d8cff2",
+    "version": "74.2",
+    "versionCode": 76,
+    "bytes": 3647732,
+    "sha256": "41e5bb2900ac0311ad3a18582e9d30329f81e5cf161a4245fb5414071311f72f",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-75.apk"
+    "versionedPath": "/downloads/reussite-offline-76.apk"
   }
 }

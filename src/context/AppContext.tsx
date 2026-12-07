@@ -1966,7 +1966,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       }
       if (isOnline && isSupabaseConfigured) {
-        const existsInCloud = await checkCloudEmailExists(trimmedEmail);
+        // v74.2 — la vérification Cloud ne peut plus bloquer l’inscription :
+        // au-delà de 5 s, on crée le compte localement et le Cloud est repris derrière.
+        const existsInCloud = await Promise.race<boolean>([
+          checkCloudEmailExists(trimmedEmail).catch(() => false),
+          new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 5000)),
+        ]);
         if (existsInCloud) {
           return {
             ok: false,
@@ -2005,33 +2010,53 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         },
       });
 
-      let finalProfile: UserProfile = newProfile;
-      let registeredOnCloud = false;
+      const finalProfile: UserProfile = newProfile;
 
       // v41.0 — tout nouveau compte entre IMMÉDIATEMENT dans le registre de sauvegarde Cloud
       // (il reste « en attente » tant que le Cloud ne l’a pas relu et confirmé).
       persistCloudLedger(upsertProfilesIntoLedger(cloudLedgerRef.current, [...state.profiles, newProfile]));
 
+      // v74.2 — le compte est créé TOUT DE SUITE sur l’appareil. L’envoi au Cloud
+      // se fait juste après, en arrière-plan : le bouton ne reste plus bloqué sur
+      // « Vérification sécurisée… » quand le réseau est lent ou absent.
+      setState((prev) => ({
+        ...prev,
+        profiles: [...prev.profiles, finalProfile],
+        activeProfileId: finalProfile.id,
+      }));
+      setScreen('onboarding-exam');
+      notify(
+        cloudAccess.usable
+          ? `Compte créé pour ${finalProfile.name} — enregistrement dans le Cloud en cours.`
+          : `Compte créé sur cet appareil pour ${finalProfile.name} — enregistrement automatique sur le Cloud dès le retour d’Internet.`,
+        'success'
+      );
+
       if (cloudAccess.usable) {
-        persistCloudLedger(markAccountAttempt(cloudLedgerRef.current, newProfile.email, new Date().toISOString()));
         const initialSnapshot = buildPortableCloudSnapshot(state);
-        const cloudRes = await registerProfileToCloudWithRetry(newProfile, initialSnapshot, 3);
-        if (cloudRes.ok) {
-          const verification = await verifyProfileInCloud(newProfile.email);
-          if (verification.present) {
-            registeredOnCloud = true;
-            if (verification.id && verification.id !== newProfile.id) {
-              finalProfile = { ...newProfile, id: verification.id };
-            }
+        void (async () => {
+          persistCloudLedger(
+            markAccountAttempt(cloudLedgerRef.current, newProfile.email, new Date().toISOString())
+          );
+          const cloudRes = await registerProfileToCloudWithRetry(newProfile, initialSnapshot, 2);
+          if (!cloudRes.ok) {
             persistCloudLedger(
-              markAccountSaved(
+              markAccountFailure(
                 cloudLedgerRef.current,
                 newProfile.email,
-                finalProfile.id,
+                cloudRes.error ?? 'Cloud indisponible',
                 new Date().toISOString()
               )
             );
-          } else {
+            enqueueSync(
+              'register_cloud_pending',
+              `Enregistrement automatique sur le Cloud : ${newProfile.name}`,
+              4
+            );
+            return;
+          }
+          const verification = await verifyProfileInCloud(newProfile.email);
+          if (!verification.present) {
             persistCloudLedger(
               markAccountFailure(
                 cloudLedgerRef.current,
@@ -2040,44 +2065,44 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 new Date().toISOString()
               )
             );
+            enqueueSync(
+              'register_cloud_pending',
+              `Enregistrement automatique sur le Cloud : ${newProfile.name}`,
+              4
+            );
+            return;
           }
-        } else {
           persistCloudLedger(
-            markAccountFailure(
+            markAccountSaved(
               cloudLedgerRef.current,
               newProfile.email,
-              cloudRes.error ?? 'Cloud indisponible',
+              verification.id ?? newProfile.id,
               new Date().toISOString()
             )
           );
-        }
-      }
-
-      setState((prev) => ({
-        ...prev,
-        profiles: [...prev.profiles, finalProfile],
-        activeProfileId: finalProfile.id,
-        lastSyncAt: registeredOnCloud ? new Date().toISOString() : prev.lastSyncAt,
-      }));
-
-      if (!registeredOnCloud) {
-        // Created offline or during a network drop: queue high-priority automatic Cloud registration on reconnect
+          if (verification.id && verification.id !== newProfile.id) {
+            const canonicalId = verification.id;
+            setState((prev) => ({
+              ...prev,
+              profiles: prev.profiles.map((profile) =>
+                profile.email === newProfile.email ? { ...profile, id: canonicalId } : profile
+              ),
+              activeProfileId:
+                prev.activeProfileId === newProfile.id ? canonicalId : prev.activeProfileId,
+            }));
+          }
+          setState((prev) => ({ ...prev, lastSyncAt: new Date().toISOString() }));
+          notify(`Compte de ${newProfile.name} enregistré et vérifié dans le Cloud.`, 'success');
+        })();
+      } else {
+        // Créé hors ligne ou pendant une coupure : enregistrement prioritaire au retour du réseau.
         enqueueSync(
           'register_cloud_pending',
-          `Enregistrement automatique sur le Cloud : ${finalProfile.name}`,
+          `Enregistrement automatique sur le Cloud : ${newProfile.name}`,
           4
         );
       }
 
-      setScreen('onboarding-exam');
-      notify(
-        registeredOnCloud
-          ? `Compte créé pour ${finalProfile.name} : présent dans le Cloud et vérifié par relecture !`
-          : isOnline && isSupabaseConfigured
-            ? `Compte créé pour ${finalProfile.name} — enregistrement Cloud en cours de reprise automatique.`
-            : `Compte créé sur cet appareil pour ${finalProfile.name} — enregistrement automatique sur le Cloud dès le retour d’Internet.`,
-        'success'
-      );
       return { ok: true };
     },
     [state, isOnline, cloudAccess, guardInput, logSecurityEvent, enqueueSync, notify, persistCloudLedger]
@@ -2170,7 +2195,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // Owner entitlements, 2FA, and full progress (sessions, notes, flashcards) stay unified.
       // v63.0 — le Cloud est interrogé depuis TOUS les environnements (site,
       // PWA, APK). C’est ce qui permet de retrouver un compte créé ailleurs.
-      const cloudBundle = cloudAccess.usable ? await fetchCloudAccountBundleByEmail(trimmedEmail) : null;
+      // v74.2 — le Cloud ne bloque jamais la connexion : au-delà de 6 s, on
+      // continue avec le compte de l’appareil et la synchronisation reprend ensuite.
+      const cloudBundle = cloudAccess.usable
+        ? await Promise.race([
+            fetchCloudAccountBundleByEmail(trimmedEmail).catch(() => null),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 6000)),
+          ])
+        : null;
       if (!localFound && cloudBundle && isGoogleAccountProfile(cloudBundle.profile)) {
         return {
           ok: false,
