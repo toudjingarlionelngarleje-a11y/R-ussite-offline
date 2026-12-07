@@ -1,7 +1,7 @@
 {
-  "releaseId": "v74.2",
-  "version": "74.2",
-  "code": 76,
+  "releaseId": "v74.3",
+  "version": "74.3",
+  "code": 77,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 240,
@@ -15,18 +15,18 @@
     "languages": 50
   },
   "highlights": [
-    "L’inscription ne dépend plus du réseau : le compte est créé immédiatement sur l’appareil, l’écran de configuration s’ouvre tout de suite, et l’enregistrement dans le Cloud se fait derrière, avec reprise automatique en cas d’échec.",
-    "La vérification d’une adresse déjà utilisée est bornée à 5 secondes et la recherche Cloud à la connexion à 6 secondes : un réseau lent ne fige plus le bouton sur « Vérification sécurisée… ».",
-    "Le bouton « Créer mon compte » reste cliquable et explique ce qui manque ; la case d’acceptation de la politique est placée avant les deux chemins d’inscription (e-mail et Google).",
-    "La création de compte avec Google exige elle aussi l’acceptation de la politique, et la preuve du consentement est enregistrée dans le profil.",
-    "Bannière de consentement bornée en hauteur, effacée sur la page de politique, et politique accessible par adresse publique /confidentialite. Aucune publicité, aucune revente de données."
+    "L’écran d’ouverture annonce enfin les vrais volumes : 240 matières, 124 800 chapitres et 8 890 annales, au lieu des anciens 212 matières et 110 240 chapitres.",
+    "L’emblème de l’écran d’ouverture est intégré dans la page : il s’affiche immédiatement, même quand l’image n’a pas encore été chargée par l’appareil.",
+    "La page d’installation affiche les mêmes chiffres à jour (matières, chapitres, annales, 50 langues).",
+    "Les correctifs d’inscription restent en place : compte créé immédiatement, envoi Cloud en arrière-plan, délais bornés, case de politique obligatoire.",
+    "Consentement avant toute collecte et politique de confidentialité et des cookies accessible sur /confidentialite. Aucune publicité, aucune revente de données."
   ],
   "apk": {
-    "version": "74.2",
-    "versionCode": 76,
-    "bytes": 3647732,
-    "sha256": "41e5bb2900ac0311ad3a18582e9d30329f81e5cf161a4245fb5414071311f72f",
+    "version": "74.3",
+    "versionCode": 77,
+    "bytes": 3672308,
+    "sha256": "6bdc0f6e05068c66dfbd8e0164c13fc9ba049362f9b4d662dbe72ce3bccaaead",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-76.apk"
+    "versionedPath": "/downloads/reussite-offline-77.apk"
   }
 }
