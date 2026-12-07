@@ -48,17 +48,26 @@ export const CookieConsentBanner: React.FC = () => {
     setVisible(false);
   };
 
-  if (!visible || saved) return null;
+  // Sur la page de politique, c’est son panneau de choix qui commande :
+  // deux jeux de boutons superposés seraient illisibles sur un téléphone.
+  if (!visible || saved || screen === 'privacy-policy') return null;
 
   return (
     <div
       className="no-print fixed inset-x-0 bottom-0 z-[60] px-2 pb-2 sm:px-4 sm:pb-4"
+      style={{
+        paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))',
+        maxHeight: '90vh',
+      }}
       role="dialog"
       aria-live="polite"
       aria-label="Consentement aux cookies et au traitement des données"
       data-testid="consent-banner"
     >
-      <div className="mx-auto max-w-3xl overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+      <div
+        className="mx-auto max-w-3xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-300 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+        style={{ maxHeight: 'calc(90vh - 1rem)' }}
+      >
         <div className="flex items-start gap-3 px-4 py-3">
           <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
             <Cookie className="h-5 w-5" />

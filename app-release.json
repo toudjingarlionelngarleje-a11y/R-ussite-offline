@@ -1,7 +1,7 @@
 {
-  "releaseId": "v74.0",
-  "version": "74.0",
-  "code": 74,
+  "releaseId": "v74.1",
+  "version": "74.1",
+  "code": 75,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 240,
@@ -15,18 +15,18 @@
     "languages": 50
   },
   "highlights": [
-    "Demande d’autorisation avant toute collecte : une bannière de consentement s’affiche au premier lancement, avec « Tout accepter », « Tout refuser » et un réglage catégorie par catégorie (mesure d’usage, communications).",
-    "Nouvelle page « Politique de confidentialité et des cookies » : chaque donnée collectée est présentée avec sa finalité, l’outil qui la collecte, sa durée de conservation et sa base légale — accessible sans compte depuis l’accueil.",
-    "La création de compte exige désormais la lecture et l’acceptation explicite de cette politique : sans la case cochée, aucun compte n’est créé.",
-    "Le consentement est enregistré avec sa version et sa date, dans l’appareil et dans le Cloud du profil ; il peut être retiré ou modifié à tout moment depuis la politique ou depuis l’écran Confidentialité.",
-    "Aucune publicité, aucune revente de données : seuls le compte, le profil, la progression et les notes sont traités, avec Supabase (comptes et profils), Vercel (hébergement du site) et jsDelivr/GitHub (miroir de l’APK)."
+    "Le bouton « Créer mon compte » ne reste plus muet : il explique toujours ce qui manque, et la case d’acceptation de la politique est placée avant les deux chemins d’inscription (e-mail et Google).",
+    "La création de compte avec Google exige elle aussi l’acceptation de la politique : impossible de la contourner, et la preuve du consentement (version + date) est enregistrée dans le nouveau profil.",
+    "La bannière de consentement ne dépasse plus l’écran (défilement interne, barre système respectée) et disparaît sur la page de politique, où son propre panneau de choix prend le relais.",
+    "La politique de confidentialité et des cookies a désormais une adresse publique : /confidentialite (aussi /privacy et /politique-de-confidentialite), accessible sans compte et partageable ; « Retour » ramène à l’écran d’où l’on vient.",
+    "Consentement avant toute collecte, politique détaillée (donnée, finalité, outil, durée) et acceptation obligatoire à l’inscription : tout le contenu de la 74.0 reste en place. Aucune publicité, aucune revente de données."
   ],
   "apk": {
-    "version": "74.0",
-    "versionCode": 74,
+    "version": "74.1",
+    "versionCode": 75,
     "bytes": 3647737,
-    "sha256": "ed25a4fd4c40c6fb0b2242208222006b5c21038c59c80ab3be614cb1e2b582a7",
+    "sha256": "68cf90506f9154b3c74e2f3b9a0d29af21cca55ed81075f8ab4490eaf0d8cff2",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-74.apk"
+    "versionedPath": "/downloads/reussite-offline-75.apk"
   }
 }

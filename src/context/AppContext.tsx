@@ -79,7 +79,7 @@ import {
 } from '../lib/supabaseSync';
 import { hasPremiumAccess } from '../lib/premiumAccess';
 import { isOfflineAccountEmail } from '../lib/offlineAccess';
-import { readConsent, writeConsent } from '../lib/consent';
+import { hasValidConsent, readConsent, writeConsent } from '../lib/consent';
 import { AUTO_BACKUP_DELAY_MS, computeAccountSignatures, computeBackupTrigger } from '../lib/cloudBackup';
 // v63.0 — Cloud joignable depuis l’application installée (APK / PWA), sans le
 // blocage historique « isLocalBundle » qui rendait la récupération impossible.
@@ -2438,7 +2438,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           authProvider: profile.authProvider === 'google' ? 'google' : profile.authProvider ?? 'password',
         });
       } else {
+        // v74.1 — un compte Google est un compte : la politique doit avoir été acceptée.
+        if (!hasValidConsent()) {
+          return {
+            ok: false,
+            error:
+              'Accepte d’abord la politique de confidentialité et des cookies : c’est la condition pour créer un compte, même avec Google.',
+          };
+        }
         created = true;
+        const googleConsent = readConsent();
         const examDate = new Date();
         examDate.setDate(examDate.getDate() + 60);
         profile = applyOwnerEntitlements({
@@ -2461,6 +2470,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           plan: state.ownerSettings?.freePremiumEvent ? 'premium' : 'gratuit',
           createdAt: new Date().toISOString(),
           onboardingCompleted: false,
+          consent: googleConsent
+            ? {
+                policyVersion: googleConsent.policyVersion,
+                acceptedAt: googleConsent.decidedAt,
+                measurement: googleConsent.choices.measurement,
+                communications: googleConsent.choices.communications,
+              }
+            : undefined,
         });
       }
 
