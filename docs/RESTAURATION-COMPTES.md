@@ -38,7 +38,7 @@ de profil. Après le verrouillage v75.0 (RLS par `auth.uid()`), ces lignes sont 
 
 - **Moon et Mariam Christelle** n’avaient **aucune empreinte de mot de passe** en base (elle n’avait
   jamais été synchronisée). Un **accès temporaire** leur a été posé (bcrypt + PBKDF2 recalculés côté
-  serveur). Les identifiants sont dans `.cache/acces-temporaires.json`, **hors dépôt** : à transmettre
+  serveur). Les identifiants sont dans `secrets/acces-temporaires.json`, **hors dépôt** (dossier ignoré par Git) : à transmettre
   en privé, et à remplacer par l’élève via « Changer mon mot de passe ».
 - **Noudjimadji fortuna** a une adresse tronquée (`fortuna...@com`) : impossible de créer une
   identité ou d’envoyer un lien. Il faut l’adresse exacte pour le réinsérer (une seule commande).
