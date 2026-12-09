@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reussite-offline-secure-v78-1';
+const CACHE_NAME = 'reussite-offline-secure-v79-1';
 const STATIC_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apk/icon-192.png'];
 // v57.0 — liste des fichiers du build injectée par scripts/inject-sw-precache.mjs.
 // L’installation ne précache que le squelette (HTML, CSS, JS principal, icônes) :
@@ -174,6 +174,9 @@ self.addEventListener('fetch', (event) => {
     url.origin !== self.location.origin ||
     url.pathname.startsWith('/rest/v1') ||
     url.pathname.startsWith('/auth/') ||
+    // v76.0 — le proxy filtrant `/api/supabase/...` ne doit JAMAIS être mis en
+    // cache : réponses personnelles, jetons et quotas en temps réel.
+    url.pathname.startsWith('/api/') ||
     request.headers.has('Authorization')
   ) {
     return;

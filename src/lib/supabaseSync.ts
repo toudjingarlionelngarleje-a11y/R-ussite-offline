@@ -16,6 +16,8 @@ import {
   UserProfile,
 } from '../types';
 import { applyOwnerEntitlements, isOwnerProfile } from './owner';
+// v76.0 — toutes les requêtes Cloud passent par le reverse proxy filtrant.
+import { directFallbackUrl, resolveSupabaseProxyBase } from './proxyEndpoint';
 import {
   DEFAULT_SECURITY_CONFIG,
   hasPrototypePollution,
@@ -47,12 +49,49 @@ export function getSupabaseUrl(): string | null {
   return isTrustedSupabaseUrl(supabaseUrl) ? (supabaseUrl as string) : null;
 }
 
+/**
+ * v76.0 — Adresse réellement appelée : le proxy filtrant `/api/supabase`
+ * (quota 50 req/min + WAF) quand il est disponible, sinon le projet direct.
+ */
+export function getSupabaseRequestBase(): string | null {
+  const direct = getSupabaseUrl();
+  if (!direct) return null;
+  return proxyBase ?? direct;
+}
+
+const proxyBase: string | null =
+  typeof window !== 'undefined' && window.location
+    ? resolveSupabaseProxyBase({
+        protocol: window.location.protocol,
+        hostname: window.location.hostname,
+        origin: window.location.origin,
+        envProxy: (import.meta.env.VITE_SUPABASE_PROXY_URL as string | undefined) ?? null,
+      })
+    : null;
+
+export function getSupabaseProxyBase(): string | null {
+  return proxyBase;
+}
+
+/** Secours : si le proxy est injoignable (réseau), on retente une fois en direct. */
+async function fetchViaProxy(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+  if (!proxyBase || !url.startsWith(proxyBase)) return fetch(input as RequestInfo, init);
+  try {
+    return await fetch(input as RequestInfo, init);
+  } catch (error) {
+    const fallback = directFallbackUrl(url, proxyBase, supabaseUrl ?? null);
+    if (!fallback) throw error;
+    return fetch(fallback, init);
+  }
+}
+
 let client: SupabaseClient | null = null;
 
 export function getSupabaseClient(): SupabaseClient | null {
   if (!isSupabaseConfigured || !supabaseUrl || !supabaseAnonKey) return null;
   if (!client) {
-    client = createClient(supabaseUrl, supabaseAnonKey, {
+    client = createClient(getSupabaseRequestBase() ?? supabaseUrl, supabaseAnonKey, {
       auth: {
         // v67.0 — la session (mot de passe Google/OAuth) survit à la fermeture :
         // l’élève n’a plus à se reconnecter à chaque ouverture.
@@ -60,6 +99,11 @@ export function getSupabaseClient(): SupabaseClient | null {
         autoRefreshToken: true,
         detectSessionInUrl: false, // le retour OAuth est traité par googleAuth.ts
         flowType: 'pkce',
+      },
+      global: {
+        // v76.0 — repli vers l’adresse directe uniquement en cas de panne réseau
+        // du proxy : un refus (403/429) n’est jamais contourné.
+        fetch: fetchViaProxy,
       },
     });
   }
