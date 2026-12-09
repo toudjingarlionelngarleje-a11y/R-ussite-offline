@@ -34,8 +34,13 @@ Chaque point indique **ce qui a été fait**, **où c'est vérifiable** et **le 
 ## 4. Chaque utilisateur ne voit que ses données (RLS par propriétaire)
 
 - Colonne `owner_uid uuid default auth.uid()` sur les 9 tables personnelles, **politiques**
-  `owner_uid = auth.uid()` (select/insert/update/delete), `FORCE ROW LEVEL SECURITY`,
-  anciennes politiques `USING true` supprimées, `REVOKE` de `SELECT/INSERT/UPDATE/DELETE` pour `anon`.
+  `owner_uid = auth.uid()` (select/insert/update/delete), `FORCE ROW LEVEL SECURITY` sur **toutes**
+  les tables publiques, anciennes politiques `USING true` supprimées, `REVOKE` de
+  `SELECT/INSERT/UPDATE/DELETE` pour `anon`.
+- Les **5 politiques `USING (true)` restantes** sont volontaires et **en lecture seule** sur du contenu
+  public : `app_owner_settings` (annonce globale), `catalog_releases`, `class_levels_catalog`,
+  `premium_prices` (tarifs publics) et `teacher_contents` (contenus publiés par les enseignants).
+  Aucune d’elles n’autorise une écriture.
 - **Tests SQL réels** :
   - `has_table_privilege('anon','public.user_profiles','select')` → **false** ; idem `payment_orders`,
     `account_backups` ; `catalog_releases` → **true** (catalogue public, non personnel).
