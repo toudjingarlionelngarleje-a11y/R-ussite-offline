@@ -24,6 +24,23 @@ Navigateur / PWA / APK
 L’application ne connaît plus l’adresse directe du projet : `supabaseSync.ts` construit le client
 sur `getSupabaseRequestBase()`, qui renvoie le proxy (`src/lib/proxyEndpoint.ts`).
 
+## 0. Pourquoi une réécriture (et pas une route attrape-tout)
+
+En dehors de Next.js, Vercel monte une fonction du dossier `api/` **à son chemin littéral** et ne
+gère pas les crochets `[...slug]` comme une route attrape-tout. `api/supabase/[...path].mjs` n’était
+donc joignable qu’à `/api/supabase/[...path]` — d’où un 404 sur `/api/supabase/rest/v1/...`.
+
+Solution retenue :
+
+| `vercel.json` | Rôle |
+|---|---|
+| `/api/supabase/(.*)` → `/api/supabase?__waf_path=$1` | amène tous les sous-chemins à la fonction `api/supabase.mjs` en conservant la requête d’origine |
+| `/((?!api/).*)` → `/index.html` | repli SPA, qui **exclut** `/api/**` |
+
+Le paramètre interne `__waf_path` est retiré avant tout contrôle et n’est **jamais** transmis à
+Supabase (`stripInternalQuery`), ce qu’un test vérifie explicitement. Le chemin reçu est décodé puis
+inspecté, donc un `%2e%2e` ou un `%20union%20select` glissé dans l’URL reste bloqué.
+
 ## 1. Limite de 50 requêtes par minute
 
 - Fenêtre fixe de **60 s**, **50 requêtes** par **adresse IP** (`x-forwarded-for`, première valeur).
@@ -86,8 +103,9 @@ l’application et absorbe le flood ; il ne remplace pas les politiques de la ba
 ## 6. Vérifications exécutées
 
 ```
-npm test                                  22 tests / 22 réussis
-  ├─ tests/proxy.test.mjs                 15 (requêtes HTTP réelles, amont simulé)
+npm test                                  24 tests / 24 réussis
+  ├─ tests/proxy.test.mjs                 17 (requêtes HTTP réelles, amont simulé,
+  │                                         réécriture Vercel reproduite)
   └─ tests/endpoint.test.mjs              7  (choix de l’adresse d’appel)
 SQL hit_rate_limit (55 appels)            50 autorisés / 5 bloqués
 V75 sécurité                              61 / 0

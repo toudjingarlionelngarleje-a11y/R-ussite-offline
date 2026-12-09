@@ -22,7 +22,7 @@ import {
   rateLimiter,
   RATE_LIMIT_MAX,
   RATE_LIMIT_WINDOW_MS,
-} from '../_lib/security.mjs';
+} from './_lib/security.mjs';
 
 const DEFAULT_UPSTREAM = 'https://bfccjtyaoiubvlpflyee.supabase.co';
 
@@ -95,17 +95,41 @@ function sendJson(res, status, payload, extraHeaders = {}) {
   res.end(body);
 }
 
-/** Chemin Supabase demandé, reconstruit depuis la route attrape-tout. */
+/**
+ * Paramètre interne posé par la règle de réécriture Vercel :
+ * `/api/supabase/(.*)` → `/api/supabase?__waf_path=$1`.
+ * (Vercel n’implémente pas de route attrape-tout pour le dossier `api/`
+ * en dehors de Next.js : le fichier est monté à son chemin littéral.)
+ */
+export const INTERNAL_PATH_PARAM = '__waf_path';
+
+/** Chemin Supabase demandé, quel que soit le mode d’appel. */
 export function resolveUpstreamPath(req) {
-  const fromQuery = req?.query?.path;
-  if (Array.isArray(fromQuery) && fromQuery.length) return fromQuery.join('/');
-  if (typeof fromQuery === 'string' && fromQuery) return fromQuery;
+  const candidates = [req?.query?.[INTERNAL_PATH_PARAM], req?.query?.path];
+  for (const value of candidates) {
+    if (Array.isArray(value) && value.length) return value.filter(Boolean).join('/');
+    if (typeof value === 'string' && value) return value;
+  }
 
   const url = String(req?.url || '');
-  const prefix = '/api/supabase/';
   const withoutQuery = url.split('?')[0];
-  if (withoutQuery.startsWith(prefix)) return withoutQuery.slice(prefix.length);
+  for (const prefix of ['/api/supabase/', '/api/supabase?']) {
+    if (withoutQuery.startsWith(prefix)) return withoutQuery.slice(prefix.length);
+  }
   return '';
+}
+
+/** Chaîne de requête transmise à Supabase, sans les paramètres internes. */
+export function stripInternalQuery(search) {
+  const clean = String(search || '')
+    .split('&')
+    .filter((pair) => {
+      if (!pair) return false;
+      const key = decodeURIComponent(pair.split('=')[0] || '');
+      return key !== INTERNAL_PATH_PARAM && key !== 'path';
+    })
+    .join('&');
+  return clean;
 }
 
 export default async function handler(req, res) {
@@ -147,7 +171,7 @@ export default async function handler(req, res) {
   /* 2. Filtrage (méthode, chemin, motifs, origine, apikey) ------------- */
   const path = resolveUpstreamPath(req);
   const pathname = `/${path}`;
-  const search = String(req.url || '').split('?')[1] || '';
+  const search = stripInternalQuery(String(req.url || '').split('?')[1] || '');
   const decision = inspectRequest({
     method: req.method,
     url: search ? `${pathname}?${search}` : pathname,
@@ -178,7 +202,8 @@ export default async function handler(req, res) {
   }
 
   /* 4. Transmission à Supabase ----------------------------------------- */
-  const target = `${upstreamBase()}/${decision.path}${decision.query ? `?${decision.query}` : ''}`;
+  const upstreamQuery = stripInternalQuery(decision.query);
+  const target = `${upstreamBase()}/${decision.path}${upstreamQuery ? `?${upstreamQuery}` : ''}`;
   const headers = pickHeaders(req.headers || {}, FORWARDED_REQUEST_HEADERS);
   headers.host = new URL(upstreamBase()).host;
 
