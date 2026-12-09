@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { CHAPTERS, SUBJECTS, useApp } from '../context/AppContext';
 import { Fiche, Flashcard, Question } from '../types';
+import { scanUploadedFile } from '../lib/securityFirewall';
 
 interface GeneratedBundle {
   sourceName: string;
@@ -35,16 +36,40 @@ export const GeneratorScreen: React.FC = () => {
   const [bundle, setBundle] = useState<GeneratedBundle | null>(null);
   const [saved, setSaved] = useState(false);
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // v75.0 — import borné : 2 Mo maximum, extensions autorisées uniquement,
+  // analyse antivirus (octets magiques + signatures) avant toute lecture.
+  const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+
+    if (file.size > MAX_IMPORT_BYTES) {
+      notify('Fichier refusé : 2 Mo maximum pour un cours texte.', 'warning');
+      return;
+    }
+    if (!/\.(txt|md|csv)$/i.test(file.name)) {
+      notify('Format refusé : seuls les fichiers .txt, .md et .csv sont acceptés.', 'warning');
+      return;
+    }
+
+    const scan = await scanUploadedFile(file);
+    if (!scan.safe) {
+      notify(
+        `Fichier refusé par l’antivirus : ${scan.threats[0]?.description ?? 'contenu suspect'}.`,
+        'error'
+      );
+      return;
+    }
+
     setSourceLabel(`Fichier importé : ${file.name}`);
     if (!title) setTitle(file.name.replace(/\.[^.]+$/, ''));
     const reader = new FileReader();
     reader.onload = () => {
       const content = typeof reader.result === 'string' ? reader.result : '';
       setRawText(content.slice(0, 8000));
-      notify(`Fichier « ${file.name} » chargé localement .`, 'success');
+      notify(`Fichier « ${file.name} » analysé et chargé localement.`, 'success');
     };
     reader.readAsText(file);
   };
