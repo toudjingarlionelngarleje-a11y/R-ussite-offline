@@ -241,3 +241,7 @@ dist-mobile/
 android/keystore/*.jks
 android/keystore/keystore.pass
 android/keystore/*.keystore
+
+# v75.1 — accès temporaires remis aux élèves (jamais publiés)
+secrets/
+.cache/acces-temporaires.json
