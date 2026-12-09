@@ -4,7 +4,10 @@
 # Pré-requis :
 #   • un JRE/JDK 17+ (java) — par exemple `pip install jdk4py` fournit un JRE complet
 #   • scripts/setup-android-tools.sh déjà exécuté (.cache/android-tools)
-#   • la clé de signature android/keystore/reussite-offline.jks (fournie)
+#   • la clé de signature, fournie HORS du dépôt :
+#       REUSSITE_KEYSTORE_PATH (défaut : android/keystore/reussite-offline.jks,
+#       fichier ignoré par Git) et REUSSITE_KEYSTORE_PASSWORD (ou le fichier
+#       android/keystore/keystore.pass, lui aussi ignoré par Git).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -18,14 +21,28 @@ for f in "$AAPT2" "$D8" "$SIGNER" "$ANDROID_JAR"; do
   [ -f "$f" ] || { echo "outil manquant : $f (lancez scripts/setup-android-tools.sh)"; exit 1; }
 done
 
-VERSION_CODE=77
-VERSION_NAME="74.3"
+VERSION_CODE=78
+VERSION_NAME="75.0"
 APK_NAME="reussite-offline-${VERSION_CODE}.apk"
 RES="$ROOT/android/app/src/main/res"
 MANIFEST="$ROOT/android/app/src/main/AndroidManifest.xml"
 SRC="$ROOT/android/app/src/main/java"
-KS="$ROOT/android/keystore/reussite-offline.jks"
-KS_PASS="reussite-offline-2026"
+# v75.0 — plus aucun secret dans le dépôt : le mot de passe de la clé vient de
+# l’environnement ou d’un fichier local ignoré par Git.
+KS="${REUSSITE_KEYSTORE_PATH:-$ROOT/android/keystore/reussite-offline.jks}"
+KS_PASS="${REUSSITE_KEYSTORE_PASSWORD:-}"
+if [ -z "$KS_PASS" ] && [ -f "$ROOT/android/keystore/keystore.pass" ]; then
+  KS_PASS="$(tr -d '\r\n' < "$ROOT/android/keystore/keystore.pass")"
+fi
+if [ ! -f "$KS" ]; then
+  echo "clé de signature absente : $KS (définissez REUSSITE_KEYSTORE_PATH)."; exit 1
+fi
+if [ -z "$KS_PASS" ]; then
+  echo "mot de passe de la clé absent : définissez REUSSITE_KEYSTORE_PASSWORD."; exit 1
+fi
+if git -C "$ROOT" ls-files --error-unmatch "$KS" >/dev/null 2>&1; then
+  echo "REFUS : la clé de signature est encore suivie par Git ($KS). Sortez-la du dépôt."; exit 1
+fi
 
 rm -rf "$OUT"; mkdir -p "$OUT"/{res,gen,classes,dex}
 

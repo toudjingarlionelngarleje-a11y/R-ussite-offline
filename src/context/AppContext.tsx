@@ -77,6 +77,12 @@ import {
   upsertProfileToCloud,
   verifyProfileInCloud,
 } from '../lib/supabaseSync';
+// v75.0 — l’identité Cloud est vérifiée par le serveur (GoTrue + PBKDF2 en base).
+import {
+  createCloudAccount,
+  establishCloudSession,
+  updateCloudPassword,
+} from '../lib/cloudAuth';
 import { hasPremiumAccess } from '../lib/premiumAccess';
 import { isOfflineAccountEmail } from '../lib/offlineAccess';
 import { hasValidConsent, readConsent, writeConsent } from '../lib/consent';
@@ -2038,6 +2044,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           persistCloudLedger(
             markAccountAttempt(cloudLedgerRef.current, newProfile.email, new Date().toISOString())
           );
+          // v75.0 — l’identité Cloud (bcrypt côté serveur) est créée AVANT l’envoi
+          // du profil : sans elle, la RLS refuse légitimement l’écriture.
+          const cloudIdentity = await createCloudAccount(trimmedEmail, input.password);
+          if (!cloudIdentity.ok) {
+            persistCloudLedger(
+              markAccountFailure(
+                cloudLedgerRef.current,
+                newProfile.email,
+                `Identité Cloud non créée (${cloudIdentity.failure ?? 'erreur'})`,
+                new Date().toISOString()
+              )
+            );
+            enqueueSync(
+              'register_cloud_pending',
+              `Sécurisation du compte dans le Cloud : ${newProfile.name}`,
+              4
+            );
+            return;
+          }
           const cloudRes = await registerProfileToCloudWithRetry(newProfile, initialSnapshot, 2);
           if (!cloudRes.ok) {
             persistCloudLedger(
@@ -2197,6 +2222,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // PWA, APK). C’est ce qui permet de retrouver un compte créé ailleurs.
       // v74.2 — le Cloud ne bloque jamais la connexion : au-delà de 6 s, on
       // continue avec le compte de l’appareil et la synchronisation reprend ensuite.
+      // v75.0 — La table `user_profiles` n’est plus lisible avec la clé publique :
+      // il faut une session signée. On l’ouvre AVANT de lire le Cloud, avec le
+      // mot de passe que l’élève vient de saisir (vérifié par le serveur).
+      if (cloudAccess.usable && password) {
+        await Promise.race([
+          establishCloudSession(trimmedEmail, password).catch(() => null),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 7000)),
+        ]);
+      }
+
       const cloudBundle = cloudAccess.usable
         ? await Promise.race([
             fetchCloudAccountBundleByEmail(trimmedEmail).catch(() => null),
@@ -2729,6 +2764,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       const newHash = await hashPassword(input.newPassword);
+      // v75.0 — le mot de passe Cloud est réécrit en bcrypt côté serveur.
+      if (cloudAccess.usable) {
+        void updateCloudPassword(activeProfileModel.email, input.newPassword).catch(() => null);
+      }
       const actRes = await activateLegacyCloudAccountPassword(
         activeProfileModel.id,
         activeProfileModel.email,

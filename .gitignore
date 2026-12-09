@@ -236,3 +236,8 @@ node_modules/
 
 # v54.0 — copie web embarquée dans l’APK (générée par scripts/build-android-apk.sh)
 dist-mobile/
+
+# v75.0 — la clé de signature et son mot de passe ne sont plus publiés.
+android/keystore/*.jks
+android/keystore/keystore.pass
+android/keystore/*.keystore

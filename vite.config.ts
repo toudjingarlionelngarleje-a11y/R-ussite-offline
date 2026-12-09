@@ -33,9 +33,14 @@ function bootPerformancePlugin(supabaseUrl?: string): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
+  const production = mode === 'production';
   return {
     plugins: [react(), bootPerformancePlugin(env.VITE_SUPABASE_URL)],
+    // v75.0 — pas de code de débogage dans le paquet public : ni console,
+    // ni instruction `debugger`, ni carte de sources (sourcemap).
+    esbuild: production ? { drop: ['console', 'debugger'], legalComments: 'none' } : {},
     build: {
+      sourcemap: false,
       chunkSizeWarningLimit: 1800,
       rollupOptions: {
         output: {

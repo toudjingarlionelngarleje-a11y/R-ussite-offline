@@ -16,6 +16,7 @@ import { CHAPTERS, SUBJECTS, USER_CATEGORIES } from '../data';
 import { LegacyCloudAccountPreview, useApp } from '../context/AppContext';
 import { isOfflineAccountEmail } from '../lib/offlineAccess';
 import { CloudRecoveryPanel } from '../components/CloudRecoveryPanel';
+import PasswordResetPanel from '../components/PasswordResetPanel';
 import { isTwoFactorMandatoryForProfile } from '../lib/twoFactor';
 import { UserCategory } from '../types';
 import { DEFAULT_CHOICES, readConsent, writeConsent } from '../lib/consent';
@@ -627,6 +628,8 @@ export const AuthScreen: React.FC = () => {
                 <Cloud className="h-3.5 w-3.5" /> Je n’arrive pas à récupérer mon compte → chercher dans le Cloud
               </button>
             )}
+
+            {tab === 'login' && <PasswordResetPanel />}
 
             <div className="pt-1 text-center text-xs text-slate-500 dark:text-slate-400">
               {tab === 'register' ? (

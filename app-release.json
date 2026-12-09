@@ -1,7 +1,7 @@
 {
-  "releaseId": "v74.3",
-  "version": "74.3",
-  "code": 77,
+  "releaseId": "v75.0",
+  "version": "75.0",
+  "code": 78,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 240,
@@ -15,18 +15,18 @@
     "languages": 50
   },
   "highlights": [
-    "L’écran d’ouverture annonce enfin les vrais volumes : 240 matières, 124 800 chapitres et 8 890 annales, au lieu des anciens 212 matières et 110 240 chapitres.",
-    "L’emblème de l’écran d’ouverture est intégré dans la page : il s’affiche immédiatement, même quand l’image n’a pas encore été chargée par l’appareil.",
-    "La page d’installation affiche les mêmes chiffres à jour (matières, chapitres, annales, 50 langues).",
-    "Les correctifs d’inscription restent en place : compte créé immédiatement, envoi Cloud en arrière-plan, délais bornés, case de politique obligatoire.",
-    "Consentement avant toute collecte et politique de confidentialité et des cookies accessible sur /confidentialite. Aucune publicité, aucune revente de données."
+    "Sécurité (v75.0) — la base de données ne laisse plus personne lire les comptes des autres : chaque ligne appartient désormais à un compte connecté (RLS par auth.uid()), la clé publique seule ne donne plus accès aux e-mails, aux empreintes de mots de passe ni aux réglages 2FA.",
+    "Sécurité (v75.0) — les mots de passe ne sont plus vérifiés dans le navigateur : la vérification se fait côté serveur (PBKDF2-SHA256 en base ou bcrypt Supabase Auth), avec limitation à 8 tentatives par 10 minutes et session signée (JWT).",
+    "Sécurité (v75.0) — plus aucun secret dans le dépôt : la clé de signature Android et son mot de passe sont sortis du code versionné, le mot de passe de la clé a été changé et le certificat reste identique (les mises à jour s’installent toujours par-dessus).",
+    "Sécurité (v75.0) — durcissement : anti-clickjacking (frame-ancestors 'none', X-Frame-Options), aucune sourcemap ni console en production, import de fichiers limité à 2 Mo et analysé, privilèges et montants de paiement contrôlés par la base (6 000 FCFA pour 1 mois).",
+    "Nouveautés (v75.0) — « Mot de passe oublié » : lien de réinitialisation à durée limitée (1 heure, usage unique) et nouveau mot de passe enregistré côté serveur."
   ],
   "apk": {
-    "version": "74.3",
-    "versionCode": 77,
+    "version": "75.0",
+    "versionCode": 78,
     "bytes": 3672308,
-    "sha256": "6bdc0f6e05068c66dfbd8e0164c13fc9ba049362f9b4d662dbe72ce3bccaaead",
+    "sha256": "6a1de080253960e6db3e9755a537a64a6d1e1a15ed044084f23704f1a19f628e",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-77.apk"
+    "versionedPath": "/downloads/reussite-offline-78.apk"
   }
 }
