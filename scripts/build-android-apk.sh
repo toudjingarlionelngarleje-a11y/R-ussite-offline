@@ -21,8 +21,8 @@ for f in "$AAPT2" "$D8" "$SIGNER" "$ANDROID_JAR"; do
   [ -f "$f" ] || { echo "outil manquant : $f (lancez scripts/setup-android-tools.sh)"; exit 1; }
 done
 
-VERSION_CODE=78
-VERSION_NAME="75.0"
+VERSION_CODE=79
+VERSION_NAME="76.0"
 APK_NAME="reussite-offline-${VERSION_CODE}.apk"
 RES="$ROOT/android/app/src/main/res"
 MANIFEST="$ROOT/android/app/src/main/AndroidManifest.xml"

@@ -1,0 +1,224 @@
+/**
+ * v76.0 — Reverse proxy filtrant devant Supabase.
+ *
+ * L’application (site, PWA et APK) n’appelle plus `*.supabase.co` directement :
+ * elle appelle `/api/supabase/<chemin>`. Chaque requête passe par ici et est :
+ *   1. limitée à **50 requêtes par minute et par adresse IP** ;
+ *   2. filtrée (méthode, chemin d’API, motifs d’attaque, taille, origine) ;
+ *   3. transmise à Supabase avec une liste blanche d’en-têtes ;
+ *   4. renvoyée au client avec des en-têtes de sécurité.
+ *
+ * Rien n’est journalisé du contenu (ni jeton, ni corps de requête).
+ */
+
+import {
+  FORWARDED_REQUEST_HEADERS,
+  FORWARDED_RESPONSE_HEADERS,
+  MAX_BODY_BYTES,
+  UPSTREAM_TIMEOUT_MS,
+  clientIp,
+  corsHeaders,
+  inspectRequest,
+  rateLimiter,
+  RATE_LIMIT_MAX,
+  RATE_LIMIT_WINDOW_MS,
+} from '../_lib/security.mjs';
+
+const DEFAULT_UPSTREAM = 'https://bfccjtyaoiubvlpflyee.supabase.co';
+
+function upstreamBase() {
+  const configured = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || DEFAULT_UPSTREAM;
+  return String(configured).replace(/\/+$/, '');
+}
+
+/**
+ * Compteur partagé (global) : activé seulement si la clé de service est
+ * présente côté serveur Vercel. Sans elle, la limite reste appliquée par
+ * instance (50 req/min), ce qui suffit à couper un flood.
+ */
+async function remoteRateLimitHit(key, limit, windowSeconds) {
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!serviceKey) return null;
+  try {
+    const response = await fetch(`${upstreamBase()}/rest/v1/rpc/hit_rate_limit`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceKey,
+        authorization: `Bearer ${serviceKey}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ p_key: key, p_limit: limit, p_window_seconds: windowSeconds }),
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!response.ok) return null;
+    const payload = await response.json();
+    if (!payload || typeof payload.allowed !== 'boolean') return null;
+    return {
+      allowed: payload.allowed,
+      hits: Number(payload.hits ?? 0),
+      remaining: Number(payload.remaining ?? 0),
+      retryAfterSec: Number(payload.retry_after_sec ?? 0),
+      resetAt: Date.now() + Number(payload.retry_after_sec ?? 0) * 1000,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function pickHeaders(source, names) {
+  const result = {};
+  for (const name of names) {
+    const value = source[name];
+    if (value !== undefined && value !== null) result[name] = Array.isArray(value) ? value.join(', ') : value;
+  }
+  return result;
+}
+
+async function readBody(req, limit) {
+  if (!req || typeof req[Symbol.asyncIterator] !== 'function') return { body: undefined, tooLarge: false };
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > limit) return { body: undefined, tooLarge: true };
+    chunks.push(chunk);
+  }
+  return { body: chunks.length ? Buffer.concat(chunks) : undefined, tooLarge: false };
+}
+
+function sendJson(res, status, payload, extraHeaders = {}) {
+  const body = JSON.stringify(payload);
+  res.statusCode = status;
+  res.setHeader('content-type', 'application/json; charset=utf-8');
+  res.setHeader('cache-control', 'no-store');
+  for (const [key, value] of Object.entries(extraHeaders)) res.setHeader(key, value);
+  res.end(body);
+}
+
+/** Chemin Supabase demandé, reconstruit depuis la route attrape-tout. */
+export function resolveUpstreamPath(req) {
+  const fromQuery = req?.query?.path;
+  if (Array.isArray(fromQuery) && fromQuery.length) return fromQuery.join('/');
+  if (typeof fromQuery === 'string' && fromQuery) return fromQuery;
+
+  const url = String(req?.url || '');
+  const prefix = '/api/supabase/';
+  const withoutQuery = url.split('?')[0];
+  if (withoutQuery.startsWith(prefix)) return withoutQuery.slice(prefix.length);
+  return '';
+}
+
+export default async function handler(req, res) {
+  const origin = req.headers?.origin;
+  const cors = corsHeaders(origin);
+
+  for (const [key, value] of Object.entries(cors)) res.setHeader(key, value);
+  res.setHeader('x-content-type-options', 'nosniff');
+  res.setHeader('x-supabase-proxy', 'nova-waf-v1');
+
+  // Pré-vérification CORS : aucune requête n’est transmise.
+  if (String(req.method).toUpperCase() === 'OPTIONS') {
+    res.statusCode = 204;
+    res.setHeader('cache-control', 'no-store');
+    res.end();
+    return;
+  }
+
+  /* 1. Quota : 50 requêtes / minute / IP ------------------------------- */
+  const ip = clientIp(req.headers);
+  const quota = await rateLimiter.hit(ip);
+  res.setHeader('x-ratelimit-limit', String(RATE_LIMIT_MAX));
+  res.setHeader('x-ratelimit-window', String(Math.round(RATE_LIMIT_WINDOW_MS / 1000)));
+  res.setHeader('x-ratelimit-remaining', String(Math.max(0, quota.remaining)));
+  if (!quota.allowed) {
+    sendJson(
+      res,
+      429,
+      {
+        error: 'rate_limited',
+        message: `Trop de requêtes : ${RATE_LIMIT_MAX} par minute maximum. Réessaie dans ${quota.retryAfterSec || 60} s.`,
+        retryAfterSec: quota.retryAfterSec || 60,
+      },
+      { 'retry-after': String(quota.retryAfterSec || 60) }
+    );
+    return;
+  }
+
+  /* 2. Filtrage (méthode, chemin, motifs, origine, apikey) ------------- */
+  const path = resolveUpstreamPath(req);
+  const pathname = `/${path}`;
+  const search = String(req.url || '').split('?')[1] || '';
+  const decision = inspectRequest({
+    method: req.method,
+    url: search ? `${pathname}?${search}` : pathname,
+    headers: req.headers || {},
+  });
+
+  if (!decision.ok) {
+    sendJson(res, decision.status ?? 403, {
+      error: 'blocked_by_proxy',
+      rule: decision.code,
+      message: decision.reason ?? 'Requête refusée par le pare-feu.',
+    });
+    return;
+  }
+
+  /* 3. Corps borné (256 Ko) -------------------------------------------- */
+  let body;
+  if (!['GET', 'HEAD', 'DELETE'].includes(String(req.method).toUpperCase())) {
+    const read = await readBody(req, MAX_BODY_BYTES);
+    if (read.tooLarge) {
+      sendJson(res, 413, {
+        error: 'payload_too_large',
+        message: `Corps de requête limité à ${Math.round(MAX_BODY_BYTES / 1024)} Ko.`,
+      });
+      return;
+    }
+    body = read.body;
+  }
+
+  /* 4. Transmission à Supabase ----------------------------------------- */
+  const target = `${upstreamBase()}/${decision.path}${decision.query ? `?${decision.query}` : ''}`;
+  const headers = pickHeaders(req.headers || {}, FORWARDED_REQUEST_HEADERS);
+  headers.host = new URL(upstreamBase()).host;
+
+  const timeout = AbortSignal.timeout ? AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) : undefined;
+  let upstream;
+  try {
+    upstream = await fetch(target, {
+      method: req.method,
+      headers,
+      body: body && body.length ? body : undefined,
+      redirect: 'manual',
+      signal: timeout,
+    });
+  } catch (error) {
+    const aborted = error?.name === 'TimeoutError' || error?.name === 'AbortError';
+    sendJson(res, aborted ? 504 : 502, {
+      error: aborted ? 'upstream_timeout' : 'upstream_unreachable',
+      message: aborted
+        ? 'Le serveur Cloud ne répond pas dans le délai imparti.'
+        : 'Le serveur Cloud est momentanément injoignable.',
+    });
+    return;
+  }
+
+  /* 5. Réponse filtrée -------------------------------------------------- */
+  res.statusCode = upstream.status;
+  const responseHeaders = pickHeaders(
+    Object.fromEntries(upstream.headers.entries()),
+    FORWARDED_RESPONSE_HEADERS
+  );
+  for (const [key, value] of Object.entries(responseHeaders)) res.setHeader(key, value);
+  res.setHeader('cache-control', 'no-store');
+  res.setHeader('x-ratelimit-remaining', String(Math.max(0, quota.remaining)));
+
+  if (req.method === 'HEAD' || upstream.status === 204 || upstream.status === 304) {
+    res.end();
+    return;
+  }
+
+  const buffer = Buffer.from(await upstream.arrayBuffer());
+  res.setHeader('content-length', String(buffer.length));
+  res.end(buffer);
+}

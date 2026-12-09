@@ -1,7 +1,7 @@
 {
-  "releaseId": "v75.0",
-  "version": "75.0",
-  "code": 78,
+  "releaseId": "v76.0",
+  "version": "76.0",
+  "code": 79,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 240,
@@ -15,18 +15,18 @@
     "languages": 50
   },
   "highlights": [
-    "Sécurité (v75.0) — la base de données ne laisse plus personne lire les comptes des autres : chaque ligne appartient désormais à un compte connecté (RLS par auth.uid()), la clé publique seule ne donne plus accès aux e-mails, aux empreintes de mots de passe ni aux réglages 2FA.",
-    "Sécurité (v75.0) — les mots de passe ne sont plus vérifiés dans le navigateur : la vérification se fait côté serveur (PBKDF2-SHA256 en base ou bcrypt Supabase Auth), avec limitation à 8 tentatives par 10 minutes et session signée (JWT).",
-    "Sécurité (v75.0) — plus aucun secret dans le dépôt : la clé de signature Android et son mot de passe sont sortis du code versionné, le mot de passe de la clé a été changé et le certificat reste identique (les mises à jour s’installent toujours par-dessus).",
-    "Sécurité (v75.0) — durcissement : anti-clickjacking (frame-ancestors 'none', X-Frame-Options), aucune sourcemap ni console en production, import de fichiers limité à 2 Mo et analysé, privilèges et montants de paiement contrôlés par la base (6 000 FCFA pour 1 mois).",
-    "Nouveautés (v75.0) — « Mot de passe oublié » : lien de réinitialisation à durée limitée (1 heure, usage unique) et nouveau mot de passe enregistré côté serveur."
+    "Reverse proxy filtrant (v76.0) — toutes les requêtes du site, de la PWA et de l’APK vers Supabase passent désormais par /api/supabase : chaque appel est inspecté avant d’atteindre le serveur.",
+    "Limite de 50 requêtes par minute et par adresse IP (v76.0) — au-delà, le serveur répond 429 avec un délai d’attente ; le compteur est partagé en base dès que la clé de service est configurée.",
+    "Filtrage des attaques (v76.0) — méthodes autorisées uniquement, chemins d’API connus, blocage des injections SQL, du XSS, de la traversée de chemin, du CRLF, de la pollution de prototype et de la commande « Admin__ ».",
+    "Budget de requête (v76.0) — corps limité à 256 Ko, en-têtes en liste blanche, origine contrôlée (site, aperçus Vercel, application Android 127.0.0.1), délai amont de 20 s.",
+    "Transparence (v76.0) — aucun contenu journalisé (ni jeton, ni corps), réponses non mises en cache, service worker interdit sur /api/."
   ],
   "apk": {
-    "version": "75.0",
-    "versionCode": 78,
+    "version": "76.0",
+    "versionCode": 79,
     "bytes": 3672308,
-    "sha256": "6a1de080253960e6db3e9755a537a64a6d1e1a15ed044084f23704f1a19f628e",
+    "sha256": "95aaa1a31e90b128e91ed2ed0252ba396d06c0adf72b0173047e143f947ad141",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-78.apk"
+    "versionedPath": "/downloads/reussite-offline-79.apk"
   }
 }

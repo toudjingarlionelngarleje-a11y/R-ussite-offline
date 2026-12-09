@@ -17,7 +17,7 @@
  * profil local. Aucun jeton n’est accepté sans cette relecture.
  */
 import type { User } from '@supabase/supabase-js';
-import { getSupabaseClient, getSupabaseUrl, isSupabaseConfigured } from './supabaseSync';
+import { getSupabaseClient, getSupabaseRequestBase, getSupabaseUrl, isSupabaseConfigured } from './supabaseSync';
 
 /** Schéma du lien profond de retour (déclaré dans le manifeste Android). */
 export const GOOGLE_CALLBACK_SCHEME = 'reussiteoffline';
@@ -209,7 +209,8 @@ export async function fetchGoogleProviderStatus(options?: {
   if (!isSupabaseConfigured) {
     return { configured: false, checked: true, source: 'none', message: 'Cloud non configuré dans cette installation.' };
   }
-  const url = getSupabaseUrl();
+  // v76.0 — passe par le proxy filtrant (quota + WAF) quand il est disponible.
+  const url = getSupabaseRequestBase();
   const fetchImpl = options?.fetchImpl ?? (typeof fetch === 'function' ? fetch : undefined);
   if (!url || !fetchImpl) {
     return { configured: false, checked: false, source: 'none', message: 'Vérification impossible sans connexion.' };

@@ -206,6 +206,31 @@
           "value": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400"
         }
       ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -216,7 +241,7 @@
   ],
   "redirects": [
     {
-      "source": "/downloads/reussite-offline-:version(5[0-9]|6[0-9]|7[0-7])\\.apk",
+      "source": "/downloads/reussite-offline-:version(5[0-9]|6[0-9]|7[0-8])\\.apk",
       "destination": "/get/reussite-offline.apk",
       "permanent": false
     },
@@ -225,5 +250,11 @@
       "destination": "/get/reussite-offline.apk",
       "permanent": false
     }
-  ]
+  ],
+  "functions": {
+    "api/**/*.mjs": {
+      "maxDuration": 30,
+      "memory": 256
+    }
+  }
 }
