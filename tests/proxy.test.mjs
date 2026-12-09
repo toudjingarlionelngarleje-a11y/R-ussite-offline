@@ -2,8 +2,11 @@
  * v76.0 — Tests réels du reverse proxy filtrant.
  *
  * On démarre (1) un faux serveur Supabase et (2) un serveur local qui exécute
- * la vraie fonction Vercel `api/supabase/[...path].mjs`. Les requêtes sont de
- * véritables requêtes HTTP : rien n’est simulé hormis l’amont.
+ * la vraie fonction Vercel `api/supabase.mjs`. Le serveur local reproduit la
+ * règle de réécriture de `vercel.json` :
+ *   /api/supabase/(.*)  →  /api/supabase?__waf_path=$1
+ * (Vercel ne monte pas de route attrape-tout pour le dossier `api/`.)
+ * Les requêtes sont de véritables requêtes HTTP : seul l’amont est simulé.
  */
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -48,9 +51,16 @@ function startUpstream() {
 function startProxy() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
-      const url = new URL(req.url, 'http://127.0.0.1');
-      const match = url.pathname.match(/^\/api\/supabase\/(.*)$/);
-      req.query = { path: match ? match[1].split('/') : [] };
+      // Réécriture identique à vercel.json : /api/supabase/(.*) → ?__waf_path=$1
+      // La chaîne de requête d’origine est conservée telle quelle.
+      const raw = req.url || '/';
+      const qIndex = raw.indexOf('?');
+      const rawPath = qIndex === -1 ? raw : raw.slice(0, qIndex);
+      const rawQuery = qIndex === -1 ? '' : raw.slice(qIndex + 1);
+      const rest = rawPath.replace(/^\/api\/supabase\/?/, '');
+      const merged = [rawQuery, rest ? `__waf_path=${rest}` : ''].filter(Boolean).join('&');
+      req.query = { ...Object.fromEntries(new URLSearchParams(rawQuery)), __waf_path: rest };
+      req.url = `/api/supabase${merged ? `?${merged}` : ''}`;
       handler(req, res).catch((error) => {
         res.statusCode = 500;
         res.end(`handler error: ${error}`);
@@ -69,7 +79,7 @@ const OK_HEADERS = {
 before(async () => {
   upstream = await startUpstream();
   process.env.SUPABASE_URL = upstreamUrl();
-  ({ default: handler } = await import('../api/supabase/[...path].mjs'));
+  ({ default: handler } = await import('../api/supabase.mjs'));
   proxy = await startProxy();
 });
 
@@ -253,4 +263,18 @@ test('un amont injoignable renvoie 502 sans fuite', async () => {
   } finally {
     process.env.SUPABASE_URL = saved;
   }
+});
+
+test('la réécriture interne ne fuite jamais vers Supabase', async () => {
+  const res = await call('/api/supabase/rest/v1/catalog_releases?select=version&limit=1');
+  assert.equal(res.status, 200);
+  assert.equal(res.json.receivedPath, '/rest/v1/catalog_releases?select=version&limit=1');
+  assert.doesNotMatch(res.json.receivedPath, /__waf_path/);
+});
+
+test('sans chemin Supabase, la requête est refusée', async () => {
+  const res = await call('/api/supabase');
+  assert.equal(res.status, 403);
+  assert.equal(res.json.error, 'blocked_by_proxy');
+  assert.equal(res.json.rule, 'WAF-PATH');
 });
