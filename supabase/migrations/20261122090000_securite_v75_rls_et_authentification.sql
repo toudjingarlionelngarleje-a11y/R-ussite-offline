@@ -160,6 +160,23 @@ alter table public.account_backups enable row level security;
 alter table public.account_backups force row level security;
 revoke all on public.account_backups from anon, authenticated;
 
+-- 4bis. RLS forcée sur TOUTES les tables (défense en profondeur) ------------
+-- Les fonctions SECURITY DEFINER appartiennent au superutilisateur `postgres`,
+-- qui conserve son droit de bypass : le provisionnement continue de fonctionner.
+alter table public.user_profiles force row level security;
+alter table public.study_sessions force row level security;
+alter table public.personal_notes force row level security;
+alter table public.flashcard_reviews force row level security;
+alter table public.error_reports force row level security;
+alter table public.active_method_sessions force row level security;
+alter table public.security_audit_logs force row level security;
+alter table public.payment_orders force row level security;
+alter table public.teacher_contents force row level security;
+alter table public.app_owner_settings force row level security;
+alter table public.premium_prices force row level security;
+alter table public.catalog_releases force row level security;
+alter table public.class_levels_catalog force row level security;
+
 -- 5. Plus aucun droit direct pour les visiteurs non connectés ---------------
 revoke insert, update, delete on public.user_profiles from anon;
 revoke insert, update, delete on public.study_sessions from anon;
