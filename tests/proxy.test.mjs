@@ -179,11 +179,38 @@ test('une commande d’escalade Admin__ est bloquée', async () => {
 });
 
 test('les chemins hors API Supabase sont refusés', async () => {
-  for (const path of ['/api/supabase/admin/users', '/api/supabase/', '/api/supabase/pg/meta']) {
+  for (const path of ['/api/supabase/admin/users', '/api/supabase/pg/meta']) {
     const res = await call(path);
     assert.equal(res.status, 403, path);
     assert.equal(res.json.rule, 'WAF-PATH', path);
   }
+});
+
+test('un chemin vide est refusé dès la validation de forme', async () => {
+  for (const path of ['/api/supabase', '/api/supabase/']) {
+    const res = await call(path);
+    assert.equal(res.status, 400, path);
+    assert.equal(res.json.rule, 'WAF-PATH-SHAPE', path);
+  }
+});
+
+test('un chemin contenant guillemet ou antislash est refusé', async () => {
+  // Le chemin est contrôlé après décodage : l’encodage ne contourne pas la règle.
+  for (const path of ['/api/supabase/rest/v1/a%22b', '/api/supabase/rest/v1/a%5Cb', '/api/supabase/rest/v1/a%3Cb']) {
+    const res = await call(path);
+    assert.equal(res.status, 400, path);
+    assert.equal(res.json.rule, 'WAF-PATH-SHAPE', path);
+  }
+});
+
+test('un type de contenu non MIME est refusé sur un corps', async () => {
+  const res = await call('/api/supabase/rest/v1/user_profiles', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json<script>' },
+    body: '{"a":1}',
+  });
+  assert.equal(res.status, 415);
+  assert.equal(res.json.rule, 'WAF-CONTENT-TYPE');
 });
 
 test('une méthode non autorisée est refusée', async () => {
@@ -274,7 +301,7 @@ test('la réécriture interne ne fuite jamais vers Supabase', async () => {
 
 test('sans chemin Supabase, la requête est refusée', async () => {
   const res = await call('/api/supabase');
-  assert.equal(res.status, 403);
+  assert.equal(res.status, 400);
   assert.equal(res.json.error, 'blocked_by_proxy');
-  assert.equal(res.json.rule, 'WAF-PATH');
+  assert.equal(res.json.rule, 'WAF-PATH-SHAPE');
 });

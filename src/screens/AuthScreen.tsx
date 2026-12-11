@@ -544,13 +544,13 @@ export const AuthScreen: React.FC = () => {
 
             <div>
               <label htmlFor="auth-pwd" className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
-                Mot de passe (protégé par PBKDF2-SHA256)
+                Mot de passe (8 caractères min., protégé par PBKDF2-SHA256)
               </label>
               <input
                 id="auth-pwd"
                 type="password"
                 required
-                minLength={4}
+                minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"

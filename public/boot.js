@@ -16,7 +16,7 @@
   var SHOW_GUIDE_MS = 2500;
   var APK_PATH = '/get/reussite-offline.apk';
   var MIRROR =
-    'https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v76.0/public/get/reussite-offline.apk';
+    'https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v76.1/public/get/reussite-offline.apk';
   var GUIDE_PATH = '/install.html';
   var removed = false;
   var guideShown = false;

@@ -5,6 +5,7 @@ import {
   hasPasswordResetParams,
   sendCloudPasswordReset,
 } from '../lib/cloudAuth';
+import { passwordResetCompleteSchema, passwordResetRequestSchema, validate } from '../lib/validation';
 
 /**
  * v75.0 — Réinitialisation du mot de passe par lien à durée limitée.
@@ -31,7 +32,14 @@ export default function PasswordResetPanel() {
     setBusy(true);
     setError(null);
     setMessage(null);
-    const result = await sendCloudPasswordReset(email);
+    // v76.1 — validation stricte avant tout appel réseau.
+    const checked = validate(passwordResetRequestSchema, { email });
+    if (!checked.ok) {
+      setBusy(false);
+      setError(checked.message);
+      return;
+    }
+    const result = await sendCloudPasswordReset(checked.data.email);
     setBusy(false);
     if (!result.ok) {
       setError(result.message ?? 'Envoi impossible pour le moment.');
@@ -47,7 +55,13 @@ export default function PasswordResetPanel() {
     setBusy(true);
     setError(null);
     setMessage(null);
-    const result = await completeCloudPasswordReset(password);
+    const checked = validate(passwordResetCompleteSchema, { password });
+    if (!checked.ok) {
+      setBusy(false);
+      setError(checked.message);
+      return;
+    }
+    const result = await completeCloudPasswordReset(checked.data.password);
     setBusy(false);
     if (!result.ok) {
       setError(

@@ -1,7 +1,7 @@
 {
-  "releaseId": "v76.0",
-  "version": "76.0",
-  "code": 79,
+  "releaseId": "v76.1",
+  "version": "76.1",
+  "code": 80,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 240,
@@ -15,18 +15,18 @@
     "languages": 50
   },
   "highlights": [
-    "Reverse proxy filtrant (v76.0) — toutes les requêtes du site, de la PWA et de l’APK vers Supabase passent désormais par /api/supabase : chaque appel est inspecté avant d’atteindre le serveur.",
-    "Limite de 50 requêtes par minute et par adresse IP (v76.0) — au-delà, le serveur répond 429 avec un délai d’attente ; le compteur est partagé en base dès que la clé de service est configurée.",
-    "Filtrage des attaques (v76.0) — méthodes autorisées uniquement, chemins d’API connus, blocage des injections SQL, du XSS, de la traversée de chemin, du CRLF, de la pollution de prototype et de la commande « Admin__ ».",
-    "Budget de requête (v76.0) — corps limité à 256 Ko, en-têtes en liste blanche, origine contrôlée (site, aperçus Vercel, application Android 127.0.0.1), délai amont de 20 s.",
-    "Transparence (v76.0) — aucun contenu journalisé (ni jeton, ni corps), réponses non mises en cache, service worker interdit sur /api/."
+    "Validation stricte des entrées (v76.1) — chaque formulaire passe désormais par un schéma unique (bibliothèque zod) : e-mail normalisé et vérifié, mot de passe de 8 caractères minimum à l’inscription, nom sans caractères dangereux, note bornée.",
+    "Messages précis (v76.1) — en cas de refus, l’application indique le champ fautif et la règle exacte au lieu d’un message générique.",
+    "Connexion préservée (v76.1) — les anciens comptes hors-ligne qui s’ouvrent avec un simple nom, et les anciens mots de passe courts, continuent de fonctionner.",
+    "Proxy encore plus strict (v76.1) — la forme de chaque requête est validée avant analyse : chemin borné et décodé, type de contenu MIME, taille annoncée, clé publique et origine.",
+    "Aucune régression (v76.1) — 51 tests automatisés (dont 24 nouveaux sur les schémas) et toutes les séries de sécurité au vert."
   ],
   "apk": {
-    "version": "76.0",
-    "versionCode": 79,
-    "bytes": 3672308,
-    "sha256": "95aaa1a31e90b128e91ed2ed0252ba396d06c0adf72b0173047e143f947ad141",
+    "version": "76.1",
+    "versionCode": 80,
+    "bytes": 3700980,
+    "sha256": "1238008cd28c31ac66edf40449759e7e322593fd219dbd7d58edff7a7f109056",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-79.apk"
+    "versionedPath": "/downloads/reussite-offline-80.apk"
   }
 }

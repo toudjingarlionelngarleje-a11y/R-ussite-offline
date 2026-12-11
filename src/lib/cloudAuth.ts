@@ -28,6 +28,16 @@ export type CloudSessionFailure =
   | 'requires-recovery'
   | 'error';
 
+import {
+  emailSchema,
+  isValid,
+  loginInputSchema,
+  newPasswordSchema,
+  passwordResetCompleteSchema,
+  passwordResetRequestSchema,
+  validate,
+} from './validation';
+
 export interface CloudSessionResult {
   ok: boolean;
   userId?: string;
@@ -35,10 +45,9 @@ export interface CloudSessionResult {
   message?: string;
 }
 
-const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$/;
-
+/** v76.1 — validation stricte centralisée (zod) : voir `src/lib/validation.ts`. */
 export function isValidAccountEmail(value: string): boolean {
-  return EMAIL_RE.test(value.trim());
+  return isValid(emailSchema, value);
 }
 
 /** Session Cloud active (jeton JWT) pour une adresse donnée, si elle existe. */
@@ -93,8 +102,10 @@ export async function establishCloudSession(
   const client = getSupabaseClient();
   if (!client) return { ok: false, failure: 'no-client' };
 
-  const mail = email.trim().toLowerCase();
-  if (!isValidAccountEmail(mail) || !password) return { ok: false, failure: 'invalid' };
+  const credentials = validate(loginInputSchema, { email, password });
+  if (!credentials.ok) return { ok: false, failure: 'invalid', message: credentials.message };
+  const mail = credentials.data.email;
+  password = credentials.data.password;
 
   const existing = await currentCloudSession(mail);
   if (existing) return { ok: true, userId: existing.userId };
@@ -139,8 +150,12 @@ export async function createCloudAccount(
   const client = getSupabaseClient();
   if (!client) return { ok: false, failure: 'no-client' };
 
-  const mail = email.trim().toLowerCase();
-  if (!isValidAccountEmail(mail) || password.length < 8) return { ok: false, failure: 'invalid' };
+  const mailCheck = validate(emailSchema, email);
+  if (!mailCheck.ok) return { ok: false, failure: 'invalid', message: mailCheck.message };
+  const passwordCheck = validate(newPasswordSchema, password);
+  if (!passwordCheck.ok) return { ok: false, failure: 'invalid', message: passwordCheck.message };
+  const mail = mailCheck.data;
+  password = passwordCheck.data;
 
   const prepared = await establishCloudSession(mail, password);
   if (prepared.ok) return prepared;
@@ -166,7 +181,9 @@ export async function updateCloudPassword(
 ): Promise<CloudSessionResult> {
   const client = getSupabaseClient();
   if (!client) return { ok: false, failure: 'no-client' };
-  if (newPassword.length < 8) return { ok: false, failure: 'invalid' };
+  const passwordCheck = validate(newPasswordSchema, newPassword);
+  if (!passwordCheck.ok) return { ok: false, failure: 'invalid', message: passwordCheck.message };
+  newPassword = passwordCheck.data;
 
   const session = await currentCloudSession(email);
   if (!session) return { ok: false, failure: 'no-account' };
@@ -197,8 +214,9 @@ export async function signOutCloud(): Promise<void> {
 export async function sendCloudPasswordReset(email: string): Promise<{ ok: boolean; message?: string }> {
   const client = getSupabaseClient();
   if (!client) return { ok: false, message: 'Cloud non configuré sur cette installation.' };
-  const mail = email.trim().toLowerCase();
-  if (!isValidAccountEmail(mail)) return { ok: false, message: 'Adresse e-mail invalide.' };
+  const mailCheck = validate(passwordResetRequestSchema, { email });
+  if (!mailCheck.ok) return { ok: false, message: mailCheck.message };
+  const mail = mailCheck.data.email;
 
   const origin =
     typeof window !== 'undefined' && window.location?.origin
@@ -219,7 +237,9 @@ export async function sendCloudPasswordReset(email: string): Promise<{ ok: boole
 export async function completeCloudPasswordReset(newPassword: string): Promise<CloudSessionResult> {
   const client = getSupabaseClient();
   if (!client) return { ok: false, failure: 'no-client' };
-  if (newPassword.length < 8) return { ok: false, failure: 'invalid' };
+  const passwordCheck = validate(passwordResetCompleteSchema, { password: newPassword });
+  if (!passwordCheck.ok) return { ok: false, failure: 'invalid', message: passwordCheck.message };
+  newPassword = passwordCheck.data.password;
   try {
     const { data, error } = await client.auth.updateUser({ password: newPassword });
     if (error) return { ok: false, failure: 'error', message: error.message };
