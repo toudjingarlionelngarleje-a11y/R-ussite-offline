@@ -1,7 +1,7 @@
 {
-  "releaseId": "v76.6",
-  "version": "76.6",
-  "code": 85,
+  "releaseId": "v77.0",
+  "version": "77.0",
+  "code": 86,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,20 +15,20 @@
     "languages": 50
   },
   "highlights": [
-    "Lecture continue, sans saut ni modification (v76.6) — l’IA lit désormais chaque phrase du cours et des exercices dans l’ordre, du début à la fin, et ne passe à la suivante que lorsque la précédente est réellement terminée. Fin des avancées par minuterie : si la voix tarde, elle est attendue ; si elle se tait, la même phrase est reprise une fois, puis la lecture se met en pause exactement au même endroit sans rien sauter.",
-    "Aucune redite ni double lecture (v76.6) — un jeton de lecture invalide les évènements en retard des moteurs vocaux (fin, erreur, annulation), ce qui supprime les phrases lues deux fois ou sautées lors des enchaînements.",
-    "Changer la vitesse ne coupe plus la phrase (v76.6) — la nouvelle vitesse s’applique à partir de la phrase suivante ; la phrase en cours va au bout.",
-    "Changer de périmètre reprend au même endroit (v76.6) — passer de « Le cours » aux « Exercices » ou afficher les corrigés reprend à la partie en cours au lieu de repartir de la présentation ; seuls un changement de chapitre ou une action explicite (partie suivante/précédente, arrêt) modifient le déroulement.",
-    "Interruption du téléphone maîtrisée (v76.6) — quand Android met l’application en arrière-plan, la lecture se met en pause au lieu de disparaître : le pont natif `ReussiteTts` prévient la page et la reprise se fait sur la même phrase.",
-    "Un débit plus naturel (v76.6) — les fragments trop courts (« 1. », « Point clé. ») sont collés à leur voisin, les inégalités mathématiques (`a < b < c`) ne sont plus prises pour des balises, et la lecture garde un flux continu. 71 tests au vert (+7 sur la continuité de lecture)."
+    "Tous les anciens comptes réinsérés (v77.0) — l’application retrouve les comptes créés par les versions précédentes, où qu’ils aient été écrits sur le téléphone : état principal, copie de secours de l’appareil et anciennes sauvegardes. Les doublons sont fusionnés par adresse e-mail et aucun compte n’est laissé prisonnier de l’appareil.",
+    "Sauvegarde Cloud de chaque compte (v77.0) — chaque compte retrouvé est envoyé au Cloud (profil, progression, plan) puis relu pour vérification. La nouvelle version contient 9 comptes et 35 sauvegardes archivées : les 9 comptes ont reçu une sauvegarde fraîche au format v77.0.",
+    "Aucun mot de passe perdu, aucune donnée écrasée par du vide (v77.0) — lors de la fusion, l’ancienne fiche ne complète que les champs vides : un mot de passe enregistré reste en place, la date de création la plus ancienne est conservée et les fiches réellement incomplètes sont signalées au lieu d’être inventées.",
+    "Réinsertion automatique au démarrage (v77.0) — dès que le téléphone est en ligne, la réinsertion puis la sauvegarde Cloud s’exécutent une fois par session, sans aucune action et sans interrompre l’élève. Hors ligne, tout reste sur l’appareil et l’envoi reprend au retour du réseau.",
+    "Un bouton et un rapport clair (v77.0) — dans « Stockage et synchronisation », la carte « Anciens comptes » affiche les sources explorées, les comptes réinsérés, mis à jour, déjà à jour ou écartés, avec « Réinsérer et sauvegarder les anciens comptes » et « Lier tous les comptes au Cloud ».",
+    "Sauvegarde téléchargeable et vérifiable (v77.0) — le bouton « Télécharger la sauvegarde » produit un fichier JSON lisible (nom, e-mail, catégorie, niveau, plan, statut Cloud) sans aucun mot de passe ni code secret. 17 nouveaux tests couvrent la réinsertion ; 88 tests au vert."
   ],
   "apk": {
-    "version": "76.6",
-    "versionCode": 85,
-    "bytes": 3754312,
-    "sha256": "4abcf5d216472509f1b9ec6c31d9a28b52a1572cb908601a94398aaad6baad21",
+    "version": "77.0",
+    "versionCode": 86,
+    "bytes": 3758408,
+    "sha256": "79c3e8e1dc8b59cb74f62b5d2a0d679c91b1206dcbc4bbdd8917a0eb4587f5ff",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-85.apk",
+    "versionedPath": "/downloads/reussite-offline-86.apk",
     "sizeLabel": "3,58 Mo"
   }
 }

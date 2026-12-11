@@ -97,6 +97,17 @@ import { hasPremiumAccess } from '../lib/premiumAccess';
 import { isOfflineAccountEmail } from '../lib/offlineAccess';
 import { hasValidConsent, readConsent, writeConsent } from '../lib/consent';
 import { AUTO_BACKUP_DELAY_MS, computeAccountSignatures, computeBackupTrigger } from '../lib/cloudBackup';
+// v77.0 — réinsertion et sauvegarde Cloud de TOUS les anciens comptes.
+import {
+  collectLocalAccountSources,
+  describeAccountRestoreResult,
+  executeAccountRestore,
+  mergeRestorableProfiles,
+  planAccountRestore,
+  type AccountRestorePlan,
+  type AccountRestoreResult,
+  type RestorableAccount,
+} from '../lib/accountRestore';
 // v63.0 — Cloud joignable depuis l’application installée (APK / PWA), sans le
 // blocage historique « isLocalBundle » qui rendait la récupération impossible.
 import { cloudAccessBlockedMessage, readCloudAccess, type CloudAccess } from '../lib/cloudAccess';
@@ -709,6 +720,15 @@ interface AppContextValue {
     saved: number;
     failed: number;
     pending: number;
+  }>;
+  /**
+   * v77.0 — retrouve les anciens comptes écrits par les versions précédentes sur
+   * cet appareil, les réinsère dans l’état courant et les sauvegarde dans le Cloud
+   * (profil + progression + archivage `account_backups`).
+   */
+  restoreOldAccounts: (options?: { silent?: boolean }) => Promise<{
+    result: AccountRestoreResult;
+    plan: AccountRestorePlan;
   }>;
 
   // Auth & Profile (real accounts only — no demo account)
@@ -1422,6 +1442,155 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [state, isOnline, cloudAccess, notify, persistCloudLedger]
   );
 
+  // ——— v77.0 — RÉINSERTION DES ANCIENS COMPTES ————————————————————————
+  // Les versions précédentes de l’application ont écrit les comptes dans
+  // plusieurs états (état principal, copie de secours, anciennes clés). On les
+  // retrouve tous, on les fusionne par e-mail, on les réinsère dans l’état
+  // courant puis on les sauvegarde dans le Cloud (l’écriture déclenche
+  // l’archivage `account_backups`). Aucun compte n’est perdu, aucun n’est inventé.
+  const restoreOldAccounts = useCallback(
+    async (options?: { silent?: boolean }) => {
+      const silent = options?.silent ?? false;
+      const sources = await collectLocalAccountSources({ currentState: state });
+      const plan = planAccountRestore({ existingProfiles: state.profiles, sources });
+      const emptyResult: AccountRestoreResult = {
+        ok: true,
+        inserted: 0,
+        updated: 0,
+        unchanged: plan.unchanged.length,
+        failed: [],
+        skipped: plan.skipped.length,
+        totalLocalAccounts: plan.unique,
+        finishedAt: new Date().toISOString(),
+      };
+
+      if (plan.toInsert.length === 0 && plan.toUpdate.length === 0) {
+        if (!silent) {
+          notify(
+            plan.unique === 0
+              ? 'Aucun ancien compte retrouvé sur cet appareil : tout est déjà en place.'
+              : `Les ${plan.unique} ancien(s) compte(s) de cet appareil sont déjà présents dans le Cloud.`,
+            'success'
+          );
+        }
+        return { plan, result: emptyResult };
+      }
+
+      // 1) Réinsertion locale : les fiches retrouvées rejoignent l’état courant.
+      const usedIds = new Set(state.profiles.map((profile) => profile.id));
+      const restoredProfiles: UserProfile[] = plan.toInsert.map((account) => {
+        let id = account.profile.id;
+        if (!id || usedIds.has(id)) {
+          const base = `profile-restored-${account.profile.email.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`;
+          id = base;
+          let suffix = 2;
+          while (usedIds.has(id)) {
+            id = `${base}-${suffix}`;
+            suffix += 1;
+          }
+        }
+        usedIds.add(id);
+        return { ...account.profile, id };
+      });
+
+      const updatesByEmail = new Map(
+        plan.toUpdate.map((account) => [account.profile.email.trim().toLowerCase(), account])
+      );
+      const mergedUpdates = new Map<string, UserProfile>();
+      for (const existing of state.profiles) {
+        const key = existing.email.trim().toLowerCase();
+        const update = updatesByEmail.get(key);
+        if (!update) continue;
+        const merged = mergeRestorableProfiles(existing, update.profile);
+        mergedUpdates.set(key, { ...merged.profile, id: existing.id });
+      }
+
+      const nextProfiles: UserProfile[] = [
+        ...state.profiles.map(
+          (existing) => mergedUpdates.get(existing.email.trim().toLowerCase()) ?? existing
+        ),
+        ...restoredProfiles,
+      ];
+
+      setState((prev) => ({ ...prev, profiles: nextProfiles }));
+
+      // 2) Le registre Cloud suit immédiatement les comptes réinsérés.
+      persistCloudLedger(
+        upsertProfilesIntoLedger(
+          cloudLedgerRef.current,
+          nextProfiles.map((profile) => ({
+            ...profile,
+            ...(mergedUpdates.get(profile.email.trim().toLowerCase()) ?? {}),
+          })),
+          undefined,
+          computeAccountSignatures(nextProfiles, state)
+        )
+      );
+
+      const pushQueue: RestorableAccount[] = [
+        ...plan.toInsert.map((account, index) => ({ ...account, profile: restoredProfiles[index] })),
+        ...plan.toUpdate.map((account) => ({
+          ...account,
+          profile: mergedUpdates.get(account.profile.email.trim().toLowerCase()) ?? account.profile,
+        })),
+      ];
+
+      if (!isSupabaseConfigured || !isOnline) {
+        if (!silent) {
+          notify(
+            `${pushQueue.length} ancien(s) compte(s) réinséré(s) sur l’appareil. Envoi vers le Cloud dès le retour d’Internet.`,
+            'warning'
+          );
+        }
+        return {
+          plan,
+          result: {
+            ...emptyResult,
+            ok: false,
+            inserted: plan.toInsert.length,
+            updated: plan.toUpdate.length,
+            failed: [],
+          },
+        };
+      }
+
+      // 3) Sauvegarde Cloud : chaque envoi réussi est relu dans le Cloud.
+      const snapshot = buildPortableCloudSnapshot(state);
+      const execution = await executeAccountRestore(
+        { ...plan, toInsert: pushQueue, toUpdate: [], unchanged: plan.unchanged },
+        { push: (profile) => upsertProfileToCloud(profile, snapshot, state.streakDays) }
+      );
+
+      const failedEmails = new Set(execution.failed.map((failure) => failure.email));
+      let entries = cloudLedgerRef.current;
+      for (const account of pushQueue) {
+        const email = account.profile.email.trim().toLowerCase();
+        const now = new Date().toISOString();
+        if (failedEmails.has(account.profile.email) || failedEmails.has(email)) {
+          entries = persistCloudLedger(
+            markAccountFailure(entries, email, 'Réinsertion Cloud non confirmée.', now)
+          );
+          continue;
+        }
+        const verification = await verifyProfileInCloud(account.profile.email);
+        const cloudId = verification.id ?? account.profile.id;
+        entries = persistCloudLedger(markAccountSaved(entries, email, cloudId, now));
+      }
+
+      if (!silent) {
+        notify(
+          execution.failed.length === 0
+            ? `Anciens comptes réinsérés et sauvegardés dans le Cloud — ${describeAccountRestoreResult(execution)}.`
+            : `Anciens comptes réinsérés sur l’appareil ; ${execution.failed.length} sauvegarde(s) Cloud en échec, nouvelle tentative automatique.`,
+          execution.failed.length === 0 ? 'success' : 'warning'
+        );
+      }
+
+      return { plan, result: execution };
+    },
+    [state, isOnline, notify, persistCloudLedger]
+  );
+
   // Reprise automatique : tout compte non confirmé est renvoyé dès que possible.
   const unsavedAccountsSignature = useMemo(
     () =>
@@ -1440,6 +1609,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }, 1500);
     return () => window.clearTimeout(timer);
   }, [hydrated, isOnline, unsavedAccountsSignature, saveAllAccountsToCloud]);
+
+  // v77.0 — au démarrage, les anciens comptes de l’appareil sont réinsérés puis
+  // sauvegardés dans le Cloud, une seule fois par session, sans interrompre l’élève.
+  const restoreOnceRef = useRef(false);
+  const restoreOldAccountsRef = useRef(restoreOldAccounts);
+  useEffect(() => {
+    restoreOldAccountsRef.current = restoreOldAccounts;
+  }, [restoreOldAccounts]);
+
+  useEffect(() => {
+    if (!hydrated || !isOnline || !isSupabaseConfigured) return undefined;
+    if (restoreOnceRef.current) return undefined;
+    restoreOnceRef.current = true;
+    const timer = window.setTimeout(() => {
+      void restoreOldAccountsRef.current({ silent: true });
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [hydrated, isOnline]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
@@ -5038,6 +5225,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     refreshPaymentOrders,
     cloudAccounts,
     saveAllAccountsToCloud,
+    restoreOldAccounts,
     registerAccount,
     loginAccount,
     keepSignedIn,
