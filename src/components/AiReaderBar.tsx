@@ -62,6 +62,12 @@ export const AiReaderBar: React.FC<AiReaderBarProps> = ({
   const [state, setState] = useState<AiReaderEngineState | null>(null);
   const startedRef = useRef(false);
   const lastScriptKeyRef = useRef('');
+  /** Partie en cours : permet de reprendre au même endroit si le script change. */
+  const scriptRef = useRef(script);
+  scriptRef.current = script;
+  const segmentIdRef = useRef<string | null>(null);
+  /** Cours lu : un changement de cours repart du début, pas d’une partie homonyme. */
+  const courseTitleRef = useRef<string>('');
 
   const backend = useMemo(() => detectAiReaderBackend(), [open]);
 
@@ -74,7 +80,13 @@ export const AiReaderBar: React.FC<AiReaderBarProps> = ({
   useEffect(() => {
     const engine = engineRef.current;
     if (!engine) return undefined;
-    const unsubscribe = engine.subscribe(setState);
+    const unsubscribe = engine.subscribe((next) => {
+      setState(next);
+      if (next.status === 'playing' || next.status === 'paused') {
+        const segment = scriptRef.current.segments[next.segmentIndex];
+        if (segment) segmentIdRef.current = segment.id;
+      }
+    });
     return () => {
       unsubscribe();
       engine.destroy();
@@ -88,17 +100,31 @@ export const AiReaderBar: React.FC<AiReaderBarProps> = ({
       engine.stop();
       startedRef.current = false;
       lastScriptKeyRef.current = '';
+      segmentIdRef.current = null;
+      courseTitleRef.current = '';
       return;
     }
-    if (!startedRef.current) {
+    const courseChanged = courseTitleRef.current !== script.courseTitle;
+    courseTitleRef.current = script.courseTitle;
+
+    if (!startedRef.current || courseChanged) {
       startedRef.current = true;
       lastScriptKeyRef.current = scriptKey;
+      segmentIdRef.current = null;
       engine.start(script, rate);
       return;
     }
     if (lastScriptKeyRef.current !== scriptKey) {
       lastScriptKeyRef.current = scriptKey;
-      engine.start(script, rate);
+      // Le périmètre change sur ordre de l’élève : on reprend à la partie en
+      // cours au lieu de repartir du début (aucun saut, aucune redite).
+      const currentId = segmentIdRef.current;
+      const resumeIndex = currentId
+        ? script.segments.findIndex((segment) => segment.id === currentId)
+        : -1;
+      engine.start(script, rate, {
+        startAtSegmentIndex: resumeIndex === -1 ? 0 : resumeIndex,
+      });
     }
   }, [open, script, scriptKey, rate]);
 
@@ -187,7 +213,7 @@ export const AiReaderBar: React.FC<AiReaderBarProps> = ({
             <button
               type="button"
               onClick={() => engineRef.current?.skip(-1)}
-              aria-label="Partie précédente"
+              aria-label="Partie précédente (sur ta demande)" title="Partie précédente — uniquement sur ta demande"
               className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               <SkipBack className="h-4 w-4" />
@@ -204,7 +230,7 @@ export const AiReaderBar: React.FC<AiReaderBarProps> = ({
             <button
               type="button"
               onClick={() => engineRef.current?.skip(1)}
-              aria-label="Partie suivante"
+              aria-label="Partie suivante (sur ta demande)" title="Partie suivante — uniquement sur ta demande"
               className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               <SkipForward className="h-4 w-4" />
@@ -278,7 +304,7 @@ export const AiReaderBar: React.FC<AiReaderBarProps> = ({
 
           <p className="mt-1.5 flex items-center gap-1 text-[10px] text-slate-400">
             <Volume2 className="h-3 w-3" />
-            Voix locale, hors ligne — aucun texte ne quitte ton appareil.
+            Lecture continue, sans saut : l’IA va jusqu’au bout et s’arrête seulement sur ta demande.
           </p>
         </div>
       </div>

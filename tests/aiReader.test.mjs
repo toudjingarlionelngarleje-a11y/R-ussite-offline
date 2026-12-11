@@ -218,3 +218,134 @@ test('le moteur repart de zéro après un arrêt', () => {
   assert.equal(engine.getState().progress, 0);
   engine.destroy();
 });
+
+/* ————————— v76.6 : lecture continue, sans saut ni redite ————————— */
+
+const { AiReaderEngine: EngineV766 } = await import(
+  'data:text/javascript,' + encodeURIComponent(code)
+);
+
+function fakeNativeWindow() {
+  const spoken = [];
+  const pending = [];
+  globalThis.window = {
+    ReussiteTts: {
+      ttsStatus: () => 'ready',
+      isSpeaking: () => false,
+      speak(text, rate, id) {
+        spoken.push(text);
+        pending.push(id);
+        return true;
+      },
+      stopSpeaking() {},
+    },
+  };
+  return {
+    spoken,
+    /** Simule la fin de la phrase en cours. */
+    done() {
+      const id = pending.shift();
+      globalThis.window.__reussiteTtsEvent({ event: 'done', id });
+    },
+    /** Simule une erreur du moteur sur la phrase en cours. */
+    error() {
+      const id = pending.shift();
+      globalThis.window.__reussiteTtsEvent({ event: 'error', id });
+    },
+    stopped() {
+      globalThis.window.__reussiteTtsEvent({ event: 'stopped', id: '' });
+    },
+  };
+}
+
+test('la lecture native suit toutes les phrases, dans l’ordre, jusqu’au bout', () => {
+  const fake = fakeNativeWindow();
+  const engine = new EngineV766();
+  const script = buildAiReaderScript(demoCourse, { scope: 'all', includeSolutions: true });
+  engine.start(script, 1);
+  let guard = 0;
+  while (engine.getState().status === 'playing' && guard < 500) {
+    fake.done();
+    guard += 1;
+  }
+  assert.equal(engine.getState().status, 'finished');
+  assert.equal(engine.getState().progress, 1);
+  assert.ok(fake.spoken.length > 10, 'toutes les phrases ont été prononcées');
+  // Aucune phrase ne manque : le texte lu est exactement le script, dans l’ordre.
+  const expected = script.segments.flatMap((segment) => splitIntoSentences(segment.text));
+  assert.deepEqual(fake.spoken, expected, 'aucune phrase sautée, aucune répétition');
+  engine.destroy();
+});
+
+test('une erreur du moteur ne saute pas la phrase : elle est reprise', () => {
+  const fake = fakeNativeWindow();
+  const engine = new EngineV766();
+  const script = buildAiReaderScript(demoCourse, { scope: 'course' });
+  engine.start(script, 1);
+  const firstText = fake.spoken[0];
+
+  fake.error();
+  assert.equal(engine.getState().status, 'playing', 'la lecture continue');
+  assert.equal(fake.spoken.length, 2);
+  assert.equal(fake.spoken[1], firstText, 'la même phrase est reprise, pas la suivante');
+  engine.destroy();
+});
+
+test('deux échecs de suite mettent en pause sans avancer', () => {
+  const fake = fakeNativeWindow();
+  const engine = new EngineV766();
+  const script = buildAiReaderScript(demoCourse, { scope: 'course' });
+  engine.start(script, 1);
+  fake.error();
+  fake.error();
+  const state = engine.getState();
+  assert.equal(state.status, 'paused');
+  assert.equal(state.progress, 0, 'aucune phrase n’a été sautée');
+  assert.ok(state.message.includes('Aucune phrase'));
+  engine.destroy();
+});
+
+test('une interruption du téléphone met en pause au même endroit', () => {
+  const fake = fakeNativeWindow();
+  const engine = new EngineV766();
+  const script = buildAiReaderScript(demoCourse, { scope: 'course' });
+  engine.start(script, 1);
+  fake.done();
+  fake.done();
+  const before = engine.getState();
+  fake.stopped();
+  const after = engine.getState();
+  assert.equal(after.status, 'paused');
+  assert.equal(after.segmentIndex, before.segmentIndex);
+  assert.equal(after.progress, before.progress);
+  engine.destroy();
+});
+
+test('changer la vitesse ne relit pas la phrase en cours', () => {
+  const fake = fakeNativeWindow();
+  const engine = new EngineV766();
+  engine.start(buildAiReaderScript(demoCourse, { scope: 'course' }), 1);
+  const countBefore = fake.spoken.length;
+  engine.setRate(1.4);
+  assert.equal(engine.getState().rate, 1.4);
+  assert.equal(fake.spoken.length, countBefore, 'aucune nouvelle lecture déclenchée');
+  engine.destroy();
+});
+
+test('le périmètre peut reprendre à une partie précise, sans repartir du début', () => {
+  const fake = fakeNativeWindow();
+  const engine = new EngineV766();
+  const script = buildAiReaderScript(demoCourse, { scope: 'course' });
+  engine.start(script, 1, { startAtSegmentIndex: 2 });
+  assert.ok(fake.spoken.length >= 1);
+  const start = fake.spoken.join(' ');
+  assert.ok(start.includes('Section 1'), 'la lecture commence à la section demandée');
+  assert.ok(!start.includes('Lecture par l’IA'), 'elle ne repart pas de la présentation');
+  engine.destroy();
+});
+
+test('les inégalités mathématiques ne sont pas prises pour du HTML', () => {
+  const text = normalizeForSpeech('Si 0 < x < 1 alors a<b<c et <script>alert(1)</script>');
+  assert.ok(text.includes('0 < x < 1'), 'les inégalités sont conservées');
+  assert.ok(!text.includes('script'), 'les vraies balises sont retirées');
+});
