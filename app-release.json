@@ -1,7 +1,7 @@
 {
-  "releaseId": "v76.2",
-  "version": "76.2",
-  "code": 81,
+  "releaseId": "v76.3",
+  "version": "76.3",
+  "code": 82,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -10,23 +10,23 @@
     "fiches": 130000,
     "questions": 130145,
     "flashcards": 129075,
-    "annales": 9010,
-    "exams": 100,
+    "annales": 9070,
+    "exams": 115,
     "languages": 50
   },
   "highlights": [
-    "Dix nouvelles matières professionnelles (v76.2) — travail social et intervention sociale, maintenance biomédicale, sécurité routière et code de la route, comptabilité des ONG, suivi-évaluation de projets, paie et CNPS, coopératives et mutuelles, protection de l’enfance, forage et ouvrages hydrauliques, métré et devis : le catalogue passe de 240 à 250 matières.",
-    "120 chapitres écrits pour chacune (v76.2) — douze modules inédits par matière, ancrés dans le métier et déclinés en dix étapes : situation d’amorce, mots du métier, règle de l’art, démonstration, incident, norme, dossier technique, chiffrage, parole au client et bilan.",
-    "520 chapitres par matière, comme les autres (v76.2) — la vague de complétude porte les dix nouvelles matières de 120 à 520 chapitres : le catalogue atteint 130 000 chapitres, 130 000 cours et 130 000 fiches.",
-    "Nouveaux volumes (v76.2) — 250 matières, 130 000 chapitres, 130 145 QCM, 129 075 flashcards et 9 010 annales, dont 50 langues vivantes inchangées.",
-    "Aucune régression (v76.2) — 51 tests automatisés au vert, typage strict sans erreur, build PWA et APK reconstruits ; les 240 matières existantes conservent exactement leur programme."
+    "Quinze nouveaux parcours d’examen (v76.3) — travail social et développement communautaire, protection de l’enfance et droits de l’enfant, maintenance biomédicale hospitalière, sécurité routière et transports, comptabilité des ONG et subventions, suivi-évaluation et redevabilité bailleurs, paie et CNPS, coopératives et mutuelles, forage et hydraulique villageoise, métré et économie de la construction, douanes et transit CEMAC, logistique et achats, santé communautaire et épidémiologie, énergies renouvelables hors réseau, enseignement et pédagogie : le catalogue passe de 100 à 115 examens.",
+    "Soixante annales inédites (v76.3) — chaque nouveau parcours reçoit quatre épreuves (2023 à 2026) assemblées sur les questions réelles des matières concernées, avec durée, barème, consignes et corrigé : 9 070 annales au catalogue.",
+    "Données de terrain sur chaque cours (v76.3) — les 130 000 cours reçoivent une nouvelle couche de données : huit mesures recalculées (volume, notions, densité, charge d’entraînement, indice de difficulté composite, empreinte à l’examen, fenêtre de révision, temps de maîtrise), métiers et gestes professionnels, contexte CEMAC/UEMOA, seuils de maîtrise vérifiables, risques documentés, questions d’entretien et calendrier J0 → J+21.",
+    "Un nouvel onglet « Terrain & métiers » (v76.3) — dans la lecture de chaque cours, les données sont consultables, repliables et copiables d’un geste, y compris hors connexion.",
+    "Aucune régression (v76.3) — 51 tests automatisés au vert, typage strict sans erreur, build PWA et APK reconstruits ; matières, chapitres, cours, fiches, QCM et flashcards restent identiques (250 matières, 130 000 chapitres)."
   ],
   "apk": {
-    "version": "76.2",
-    "versionCode": 81,
-    "bytes": 3713268,
-    "sha256": "d676c6e4d0e032f6c4ef91772e1ef0c59ca1d133ff8772fb8117d8fd5cd3574d",
+    "version": "76.3",
+    "versionCode": 82,
+    "bytes": 3729652,
+    "sha256": "ed1201a0d0f6ed5b1c4605673a807e7c38b32b34c2f49d05e93594ef807a701d",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-81.apk"
+    "versionedPath": "/downloads/reussite-offline-82.apk"
   }
 }

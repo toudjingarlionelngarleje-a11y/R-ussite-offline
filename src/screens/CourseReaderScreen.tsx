@@ -5,6 +5,7 @@ import {
   BookMarked,
   BookOpen,
   Brain,
+  Briefcase,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -42,11 +43,22 @@ import { generateOfflineCourseSummary } from '../lib/aiHelper';
 import { buildDetailedCourseExperience } from '../lib/courseEnricher';
 import { buildChapterDeepDive, DEEP_DIVE_EXERCISES_PER_CHAPTER } from '../lib/chapterDeepDive';
 import { buildChapterDataSheet } from '../lib/chapterDataSheet';
+import { buildCourseFieldData } from '../lib/courseFieldData';
+import { CourseFieldPanel } from '../components/CourseFieldPanel';
 import { getDiagramMeta } from '../lib/subjectDiagrams';
 import { isSpeechSupported, speakFrench, stopSpeaking } from '../lib/speech';
 import { ANNALES, getClassLevelMeta } from '../data';
 
-type ReaderViewMode = 'all' | 'course' | 'case' | 'exercises' | 'deep' | 'data' | 'diagrams' | 'notes';
+type ReaderViewMode =
+  | 'all'
+  | 'course'
+  | 'case'
+  | 'exercises'
+  | 'deep'
+  | 'data'
+  | 'field'
+  | 'diagrams'
+  | 'notes';
 type ExerciseStatus = 'none' | 'done' | 'review';
 
 const PRACTICAL_STORAGE_KEY = 'reussite_offline_practical_progress_v1';
@@ -227,6 +239,30 @@ export const CourseReaderScreen: React.FC = () => {
       levelDistribution: Array.from(levelCounts.entries()).map(([level, count]) => ({ level, count })),
     });
   }, [chapter, course, chapterFiche, chapterQuestions, chapterFlashcards, subject, subjectCourses, neighborCourses]);
+
+  // v76.3 — données de terrain : mesures recalculées sur le cours, métiers,
+  // contexte, seuils de maîtrise, risques, entretien et calendrier.
+  const fieldData = useMemo(() => {
+    if (!chapter) return null;
+    const chapterAnnales = ANNALES.filter((annale) => annale.chapterIds.includes(chapter.id));
+    const subjectAnnales = ANNALES.filter((annale) => annale.subjectId === course.subjectId);
+    const indexInSubject = subjectCourses.findIndex((item) => item.id === course.id);
+    return buildCourseFieldData({
+      course,
+      chapter,
+      subject,
+      fiche: chapterFiche,
+      questions: chapterQuestions,
+      annales: chapterAnnales.map((annale) => ({
+        id: annale.id,
+        year: annale.year,
+        examId: annale.examId,
+      })),
+      subjectAnnaleCount: subjectAnnales.length,
+      subjectChapterCount: subjectCourses.length,
+      chapterIndexInSubject: indexInSubject >= 0 ? indexInSubject + 1 : undefined,
+    });
+  }, [chapter, course, subject, chapterFiche, chapterQuestions, subjectCourses]);
 
   const isCompleted = state.completedCourseIds.includes(course.id);
   const isFav = state.favorites.courses.includes(course.id);
@@ -495,6 +531,11 @@ export const CourseReaderScreen: React.FC = () => {
                 id: 'data',
                 label: `Données (${dataSheet?.chiffresCles.length ?? 0})`,
                 icon: Database,
+              },
+              {
+                id: 'field',
+                label: `Terrain & métiers (${fieldData?.totalDonnees ?? 0})`,
+                icon: Briefcase,
               },
               ...(detailed.diagramGallery.length > 0
                 ? [
@@ -796,6 +837,52 @@ export const CourseReaderScreen: React.FC = () => {
         {viewMode === 'data' && dataSheet && (
           <div className="mt-6">
             <ChapterDataPanel data={dataSheet} />
+          </div>
+        )}
+
+        {/* v76.3 — données de terrain de chaque cours (mesures, métiers, seuils, risques) */}
+        {viewMode === 'all' && fieldData && (
+          <div
+            data-testid="field-teaser"
+            className="mt-6 rounded-2xl border-2 border-emerald-200 bg-gradient-to-br from-emerald-50/80 to-white p-5 dark:border-emerald-900/60 dark:from-emerald-950/30 dark:to-slate-900"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-sm font-extrabold text-emerald-950 dark:text-emerald-100">
+                <Briefcase className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                Terrain & métiers — {fieldData.totalDonnees} données pour ce cours
+              </h2>
+              <button
+                type="button"
+                data-testid="field-open"
+                onClick={() => setViewMode('field')}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-800"
+              >
+                Ouvrir les données de terrain
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-2 grid gap-1.5 text-[11px] sm:grid-cols-2">
+              {fieldData.mesures.slice(0, 4).map((measure) => (
+                <p key={measure.label} className="text-emerald-950/90 dark:text-emerald-200/90">
+                  <span className="font-extrabold">
+                    {measure.value}
+                    {measure.unit ? ` ${measure.unit}` : ''}
+                  </span>{' '}
+                  — {measure.label}
+                </p>
+              ))}
+            </div>
+            <p className="mt-2 text-[11px] text-emerald-900/70 dark:text-emerald-300/70">
+              {fieldData.metiers.length} métiers, {fieldData.seuils.length} seuils de maîtrise,{' '}
+              {fieldData.risques.length} risques documentés, {fieldData.entretien.length} questions
+              d’entretien et un calendrier de consolidation J0 → J+21.
+            </p>
+          </div>
+        )}
+
+        {viewMode === 'field' && fieldData && (
+          <div className="mt-6">
+            <CourseFieldPanel data={fieldData} />
           </div>
         )}
 

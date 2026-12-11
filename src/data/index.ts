@@ -229,6 +229,7 @@ import {
 import { V22_EXAMS, V22_EXAM_LINKS, buildAnnalesV22 } from './extensionV22';
 import { V38_EXAMS, V38_EXAM_LINKS, buildAnnalesV38 } from './extensionV38';
 import { V39_EXAMS, V39_EXAM_LINKS, buildAnnalesV39 } from './extensionV39';
+import { V763_EXAMS, V763_EXAM_LINKS, buildAnnalesV763 } from './extensionV763';
 import {
   TRADING_ANNALES,
   TRADING_CHAPTERS,
@@ -373,6 +374,8 @@ export const EXAMS: ExamTrack[] = [
   ...V38_EXAMS,
   // v39.0 — 13 nouveaux parcours d’examen (87 → 100)
   ...V39_EXAMS,
+  // v76.3 — 15 nouveaux parcours d’examen (100 → 115), adossés aux métiers
+  ...V763_EXAMS,
 ].map((exam) => ({
   ...exam,
   classLevels: inferExamClassLevels(exam),
@@ -572,6 +575,7 @@ export const SUBJECTS = [
       ...(V22_EXAM_LINKS[s.id] ?? []),
       ...(V38_EXAM_LINKS[s.id] ?? []),
       ...(V39_EXAM_LINKS[s.id] ?? []),
+      ...(V763_EXAM_LINKS[s.id] ?? []),
       ...(DYNAMIC_EXAM_LINKS_BY_SUBJECT[s.id] ?? []),
     ])
   ).filter((examId) => EXAM_ID_SET.has(examId)),
@@ -1231,6 +1235,8 @@ export const ANNALES = [
   // v38.0 — 40 annales inédites (10 nouveaux parcours × 4 sessions)
   ...buildAnnalesV38(QUESTIONS),
   ...buildAnnalesV39(QUESTIONS),
+  // v76.3 — 60 annales inédites (15 parcours × 4 sessions 2023-2026)
+  ...buildAnnalesV763(QUESTIONS),
   // v45.0 — trois sujets d’examen lycée (Seconde, Première, Terminale) par matière
   ...buildLyceePapersV45(SUBJECTS, QUESTIONS, EXAMS),
   // v46.0 — quatre sujets d’examen supplémentaires par matière (sessions 2020-2023)
