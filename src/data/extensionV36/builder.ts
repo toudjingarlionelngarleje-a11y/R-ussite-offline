@@ -136,12 +136,19 @@ function illustrateBundle(bundle: CenturionBundle, subject: Subject, startOrder:
   return illustrated;
 }
 
-function buildWave(
+export function buildWave(
   existing: Chapter[],
   subjects: Subject[],
   modulesBySubject: ExtensionSubjectModules,
   stages: Stage[],
-  options: { idPrefix: string; zone: string; annalesCount: number; label: string }
+  options: {
+    idPrefix: string;
+    zone: string;
+    annalesCount: number;
+    label: string;
+    /** v76.4 — impose un niveau de classe à tous les chapitres de la vague. */
+    forceClassLevel?: ClassLevelId;
+  }
 ): V36Bundle {
   const maxOrder = maxOrders(existing);
   const bundles: CenturionBundle[] = [];
@@ -162,6 +169,7 @@ function buildWave(
       levelLoad[lvl] = existing.filter((ch) => ch.subjectId === subject.id && ch.classLevel === lvl).length;
     });
     const pickLevel = (): ClassLevelId => {
+      if (options.forceClassLevel) return options.forceClassLevel;
       let best = usableLevels[0];
       for (const lvl of usableLevels) {
         if (levelLoad[lvl] < levelLoad[best]) best = lvl;
