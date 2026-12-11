@@ -486,7 +486,7 @@ export async function applyAppUpdate(options: ApplyUpdateOptions = {}): Promise<
   };
 }
 
-/** Texte lisible pour la version embarquée : « v66.0 · 240 matières ». */
+/** Texte lisible pour la version embarquée : « v76.2 · 250 matières ». */
 export function describeLocalRelease(local: AppRelease | null): string {
   if (!local) return 'version inconnue';
   return `${local.releaseId} · ${local.counts.subjects} matières · ${local.counts.chapters} chapitres`;

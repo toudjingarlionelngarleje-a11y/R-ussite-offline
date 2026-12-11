@@ -1,32 +1,32 @@
 {
-  "releaseId": "v76.1",
-  "version": "76.1",
-  "code": 80,
+  "releaseId": "v76.2",
+  "version": "76.2",
+  "code": 81,
   "releasedAt": "2026-11-22",
   "counts": {
-    "subjects": 240,
-    "chapters": 124800,
-    "courses": 124800,
-    "fiches": 124800,
-    "questions": 124945,
-    "flashcards": 123875,
-    "annales": 8890,
+    "subjects": 250,
+    "chapters": 130000,
+    "courses": 130000,
+    "fiches": 130000,
+    "questions": 130145,
+    "flashcards": 129075,
+    "annales": 9010,
     "exams": 100,
     "languages": 50
   },
   "highlights": [
-    "Validation stricte des entrées (v76.1) — chaque formulaire passe désormais par un schéma unique (bibliothèque zod) : e-mail normalisé et vérifié, mot de passe de 8 caractères minimum à l’inscription, nom sans caractères dangereux, note bornée.",
-    "Messages précis (v76.1) — en cas de refus, l’application indique le champ fautif et la règle exacte au lieu d’un message générique.",
-    "Connexion préservée (v76.1) — les anciens comptes hors-ligne qui s’ouvrent avec un simple nom, et les anciens mots de passe courts, continuent de fonctionner.",
-    "Proxy encore plus strict (v76.1) — la forme de chaque requête est validée avant analyse : chemin borné et décodé, type de contenu MIME, taille annoncée, clé publique et origine.",
-    "Aucune régression (v76.1) — 51 tests automatisés (dont 24 nouveaux sur les schémas) et toutes les séries de sécurité au vert."
+    "Dix nouvelles matières professionnelles (v76.2) — travail social et intervention sociale, maintenance biomédicale, sécurité routière et code de la route, comptabilité des ONG, suivi-évaluation de projets, paie et CNPS, coopératives et mutuelles, protection de l’enfance, forage et ouvrages hydrauliques, métré et devis : le catalogue passe de 240 à 250 matières.",
+    "120 chapitres écrits pour chacune (v76.2) — douze modules inédits par matière, ancrés dans le métier et déclinés en dix étapes : situation d’amorce, mots du métier, règle de l’art, démonstration, incident, norme, dossier technique, chiffrage, parole au client et bilan.",
+    "520 chapitres par matière, comme les autres (v76.2) — la vague de complétude porte les dix nouvelles matières de 120 à 520 chapitres : le catalogue atteint 130 000 chapitres, 130 000 cours et 130 000 fiches.",
+    "Nouveaux volumes (v76.2) — 250 matières, 130 000 chapitres, 130 145 QCM, 129 075 flashcards et 9 010 annales, dont 50 langues vivantes inchangées.",
+    "Aucune régression (v76.2) — 51 tests automatisés au vert, typage strict sans erreur, build PWA et APK reconstruits ; les 240 matières existantes conservent exactement leur programme."
   ],
   "apk": {
-    "version": "76.1",
-    "versionCode": 80,
-    "bytes": 3700980,
-    "sha256": "1238008cd28c31ac66edf40449759e7e322593fd219dbd7d58edff7a7f109056",
+    "version": "76.2",
+    "versionCode": 81,
+    "bytes": 3713268,
+    "sha256": "d676c6e4d0e032f6c4ef91772e1ef0c59ca1d133ff8772fb8117d8fd5cd3574d",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-80.apk"
+    "versionedPath": "/downloads/reussite-offline-81.apk"
   }
 }

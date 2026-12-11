@@ -8,6 +8,7 @@ import {
 import { getSubjectClassLevels } from '../hyperExpansion72/classLevels';
 import { getSubjectDiagramGallery } from '../../lib/subjectDiagrams';
 import { NEW_SUBJECT_MODULES_V36 } from '../newSubjectsV36/modules';
+import { NEW_SUBJECT_MODULES_V762 } from '../newSubjectsV762/modules';
 import { ExtensionModuleTuple, ExtensionSubjectModules } from '../extensionV23/types';
 
 interface Stage {
@@ -210,12 +211,32 @@ function buildWave(
   return { ...merged, subjectsCovered: covered.size, illustratedChapters: illustrated };
 }
 
-/** v36.0 — Programme des cinquante nouvelles matières (120 chapitres chacune). */
-export function buildNewSubjectsV36(existing: Chapter[], subjects: Subject[]): V36Bundle {
-  return buildWave(existing, subjects, NEW_SUBJECT_MODULES_V36, NEW_SUBJECT_STAGES_V36, {
+/**
+ * v36.0 — Programme des cinquante nouvelles matières (120 chapitres chacune).
+ *
+ * v76.2 — `modules` devient paramétrable : la même mécanique (12 modules
+ * × 10 étapes, cours, fiches, QCM, flashcards, annales) sert aux vagues
+ * suivantes, sans dupliquer le moteur ni changer les matières v36.0.
+ */
+export function buildNewSubjectsV36(
+  existing: Chapter[],
+  subjects: Subject[],
+  modules: ExtensionSubjectModules = NEW_SUBJECT_MODULES_V36
+): V36Bundle {
+  return buildWave(existing, subjects, modules, NEW_SUBJECT_STAGES_V36, {
     idPrefix: 'x36n',
     zone: 'Nouveau programme v36.0 — matière créée, ancrée dans le métier et illustrée',
     annalesCount: 3,
     label: 'nouvelle matière v36.0',
+  });
+}
+
+/** v76.2 — Dix nouvelles matières professionnelles (240 → 250), 120 chapitres chacune. */
+export function buildNewSubjectsV762(existing: Chapter[], subjects: Subject[]): V36Bundle {
+  return buildWave(existing, subjects, NEW_SUBJECT_MODULES_V762, NEW_SUBJECT_STAGES_V36, {
+    idPrefix: 'x762n',
+    zone: 'Nouveau programme v76.2 — métier, norme et cas de terrain',
+    annalesCount: 3,
+    label: 'nouvelle matière v76.2',
   });
 }
