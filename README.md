@@ -2,6 +2,19 @@
 
 Application web et mobile **utilisable hors connexion (PWA)** conçue pour les lycéens, étudiants, candidats aux concours administratifs et professionnels préparant un examen ou une certification : cours, fiches, annales, QCM et examens blancs sur le téléphone comme sur le site.
 
+## Accès direct
+
+| Quoi | Lien |
+|---|---|
+| **Application (site / PWA)** | https://reussite-offline.vercel.app |
+| **Page d’installation (Android, iPhone, WebView)** | https://reussite-offline.vercel.app/install |
+| **APK Android — lien stable (toujours la dernière version)** | https://reussite-offline.vercel.app/get/reussite-offline.apk |
+| Empreinte SHA-256 de l’APK | https://reussite-offline.vercel.app/get/reussite-offline.apk.sha256 |
+| Manifeste de version publié | https://reussite-offline.vercel.app/app-release.json |
+| **Toutes les versions** (notes + APK par version) | https://github.com/toudjingarlionelngarleje-a11y/R-ussite-offline/releases |
+
+> **Version courante : v76.3** — 250 matières, **115 examens**, 130 000 chapitres, **9 070 annales** · APK `versionCode 82`, **3 729 652 octets**, SHA-256 `ed1201a0d0f6ed5b1c4605673a807e7c38b32b34c2f49d05e93594ef807a701d`, cache `secure-v82-1`.
+
 ## Points forts techniques & pédagogiques
 
 - **Synchronisation et stockage** :
