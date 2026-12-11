@@ -30,7 +30,6 @@ import {
   StickyNote,
   Target,
   Volume2,
-  VolumeX,
 } from 'lucide-react';
 import { PedagogicalDiagram } from '../components/PedagogicalDiagram';
 import { ChapterPracticeCard } from '../components/ChapterPracticeCard';
@@ -46,7 +45,18 @@ import { buildChapterDataSheet } from '../lib/chapterDataSheet';
 import { buildCourseFieldData } from '../lib/courseFieldData';
 import { CourseFieldPanel } from '../components/CourseFieldPanel';
 import { getDiagramMeta } from '../lib/subjectDiagrams';
-import { isSpeechSupported, speakFrench, stopSpeaking } from '../lib/speech';
+import {
+  buildAiReaderScript,
+  detectAiReaderBackend,
+  grantAiReaderConsent,
+  hasAiReaderConsent,
+  revokeAiReaderConsent,
+  type AiReaderBackendInfo,
+  type AiReaderScope,
+  type ReadingScript,
+} from '../lib/aiReader';
+import { AiReaderBar } from '../components/AiReaderBar';
+import { AiReaderConsentDialog } from '../components/AiReaderConsentDialog';
 import { ANNALES, getClassLevelMeta } from '../data';
 
 type ReaderViewMode =
@@ -275,7 +285,12 @@ export const CourseReaderScreen: React.FC = () => {
 
   const [viewMode, setViewMode] = useState<ReaderViewMode>('all');
   const [noteInput, setNoteInput] = useState('');
-  const [speaking, setSpeaking] = useState(false);
+  // v76.5 — mode de lecture par l’IA : autorisation explicite puis lecture.
+  const [aiConsentOpen, setAiConsentOpen] = useState(false);
+  const [aiBarOpen, setAiBarOpen] = useState(false);
+  const [aiScope, setAiScope] = useState<AiReaderScope>('course');
+  const [aiSolutions, setAiSolutions] = useState(false);
+  const [aiBackend, setAiBackend] = useState<AiReaderBackendInfo>(() => detectAiReaderBackend());
   const [aiResult, setAiResult] = useState<ReturnType<typeof generateOfflineCourseSummary> | null>(
     null
   );
@@ -292,8 +307,6 @@ export const CourseReaderScreen: React.FC = () => {
     setOpenHints({});
     setOpenSolutions({});
     setAiResult(null);
-    stopSpeaking();
-    setSpeaking(false);
   }, [course.id]);
 
   const completedExercisesCount = detailed.practicalExercises.filter(
@@ -329,27 +342,79 @@ export const CourseReaderScreen: React.FC = () => {
   };
 
   const handleSelectCourse = (nextCourseId: string) => {
-    stopSpeaking();
-    setSpeaking(false);
     setAiResult(null);
     setSelectedCourseId(nextCourseId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleSpeak = () => {
-    if (speaking) {
-      stopSpeaking();
-      setSpeaking(false);
+  /** v76.5 — script lu par l’IA : cours, exercices, ou les deux. */
+  const aiScript = useMemo<ReadingScript>(
+    () =>
+      buildAiReaderScript(
+        {
+          courseTitle: course.title,
+          subjectName: subject?.name ?? 'Matière',
+          classLabel: detailed.classLabel,
+          objectives: detailed.learningObjectives,
+          sections: detailed.enrichedSections.map((section) => ({
+            heading: section.heading,
+            content: section.content,
+            deepExplanation: section.deepExplanation,
+            keyTakeaway: section.keyTakeaway,
+            formula: section.formula,
+          })),
+          caseStudy: {
+            title: detailed.workedCaseStudy.title,
+            scenario: detailed.workedCaseStudy.scenario,
+            givenData: detailed.workedCaseStudy.givenData,
+            methodChoice: detailed.workedCaseStudy.methodChoice,
+            steps: detailed.workedCaseStudy.steps,
+            finalAnswer: detailed.workedCaseStudy.finalAnswer,
+            verificationCheck: detailed.workedCaseStudy.verificationCheck,
+          },
+          exercises: detailed.practicalExercises.map((exercise) => ({
+            number: exercise.number,
+            title: exercise.title,
+            prompt: exercise.prompt,
+            tasks: exercise.tasks,
+            hint: exercise.hint,
+            solutionSteps: exercise.solutionSteps,
+            modelAnswer: exercise.modelAnswer,
+          })),
+          recap: detailed.quickRecapChecklist,
+        },
+        { scope: aiScope, includeSolutions: aiSolutions }
+      ),
+    [course.title, subject?.name, detailed, aiScope, aiSolutions]
+  );
+
+  /** Ouvre la lecture : l’autorisation est demandée **avant** toute lecture. */
+  const openAiReader = () => {
+    const backend = detectAiReaderBackend();
+    setAiBackend(backend);
+    if (!hasAiReaderConsent()) {
+      setAiConsentOpen(true);
       return;
     }
-    const text = `${course.title}. ${detailed.enrichedSections
-      .map(
-        (s) =>
-          `${s.heading}. ${s.content}. Explication approfondie : ${s.deepExplanation}. Point clé : ${s.keyTakeaway}`
-      )
-      .join(' ')}`;
-    setSpeaking(true);
-    speakFrench(text, state.accessibility.audioRate, () => setSpeaking(false));
+    setAiBarOpen(true);
+  };
+
+  const acceptAiReader = () => {
+    const record = grantAiReaderConsent('reader', aiBackend.id);
+    setAiConsentOpen(false);
+    setAiBarOpen(true);
+    notify(
+      record.grantedAt
+        ? 'Lecture par l’IA autorisée : le cours et les exercices peuvent être lus à voix haute.'
+        : 'Lecture par l’IA autorisée.',
+      'success'
+    );
+  };
+
+  const removeAiReaderConsent = () => {
+    revokeAiReaderConsent();
+    setAiBarOpen(false);
+    notify('Autorisation retirée : la lecture par l’IA est désactivée.', 'info');
   };
 
   const handleSaveNote = (e: React.FormEvent) => {
@@ -450,20 +515,19 @@ export const CourseReaderScreen: React.FC = () => {
             A±
           </button>
 
-          {isSpeechSupported() && (
-            <button
-              type="button"
-              onClick={handleSpeak}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ${
-                speaking
-                  ? 'bg-amber-600 text-white'
-                  : 'border border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
-              }`}
-            >
-              {speaking ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-              {speaking ? 'Arrêter' : 'Écouter'}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={openAiReader}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ${
+              aiBarOpen
+                ? 'bg-indigo-700 text-white'
+                : 'border border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200'
+            }`}
+            aria-haspopup="dialog"
+          >
+            <Sparkles className="h-4 w-4" />
+            {aiBarOpen ? 'Lecture en cours' : 'Lecture IA'}
+          </button>
 
           <button
             type="button"
@@ -1459,6 +1523,25 @@ export const CourseReaderScreen: React.FC = () => {
           </div>
         </>
       )}
+
+      <AiReaderConsentDialog
+        open={aiConsentOpen}
+        backend={aiBackend}
+        onAccept={acceptAiReader}
+        onDecline={() => setAiConsentOpen(false)}
+      />
+      <AiReaderBar
+        open={aiBarOpen}
+        script={aiScript}
+        scope={aiScope}
+        includeSolutions={aiSolutions}
+        rate={state.accessibility.audioRate}
+        onScopeChange={setAiScope}
+        onToggleSolutions={() => setAiSolutions((value) => !value)}
+        onRateChange={(rate) => updateAccessibility({ audioRate: rate })}
+        onClose={() => setAiBarOpen(false)}
+        onRevoke={removeAiReaderConsent}
+      />
     </div>
   );
 };
