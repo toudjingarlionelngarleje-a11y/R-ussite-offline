@@ -230,6 +230,7 @@ import { V22_EXAMS, V22_EXAM_LINKS, buildAnnalesV22 } from './extensionV22';
 import { V38_EXAMS, V38_EXAM_LINKS, buildAnnalesV38 } from './extensionV38';
 import { V39_EXAMS, V39_EXAM_LINKS, buildAnnalesV39 } from './extensionV39';
 import { V763_EXAMS, V763_EXAM_LINKS, buildAnnalesV763 } from './extensionV763';
+import { buildProgrammeFirstS } from './extensionV764';
 import {
   TRADING_ANNALES,
   TRADING_CHAPTERS,
@@ -933,7 +934,23 @@ const PRE_V47_LEVELED = PRE_V47_CHAPTERS.map((ch) => ({
  */
 export const X47_EXTENSION = buildExtensionV47(PRE_V47_LEVELED, SUBJECTS);
 
-const RAW_CHAPTERS = [...PRE_V47_CHAPTERS, ...X47_EXTENSION.chapters];
+/**
+ * v76.4 — programme officiel de la classe de **1ère S** (Tchad, référence
+ * Lycée Sacré-Cœur) : huit séquences × dix étapes = **80 chapitres** ajoutés à
+ * chacune des 250 matières, tous au niveau `1ere-s` et numérotés à la suite
+ * des 520 chapitres existants. Chaque matière atteint exactement **600
+ * chapitres**, soit 150 000 chapitres au catalogue.
+ */
+export const X764_EXTENSION = buildProgrammeFirstS(
+  [...PRE_V47_CHAPTERS, ...X47_EXTENSION.chapters],
+  SUBJECTS
+);
+
+const RAW_CHAPTERS = [
+  ...PRE_V47_CHAPTERS,
+  ...X47_EXTENSION.chapters,
+  ...X764_EXTENSION.chapters,
+];
 
 export const CHAPTERS = RAW_CHAPTERS.map((ch) => {
   const classLevel =
@@ -1022,6 +1039,8 @@ export const COURSES = [
   ...X44_EXTENSION.courses,
   // v47.0 — vingt chapitres de gestes d’examen par matière
   ...X47_EXTENSION.courses,
+  // v76.4 — courses du programme de 1ère S (Tchad) : 80 chapitres par matière
+  ...X764_EXTENSION.courses,
 ].map((crs) => {
   const chapterDiagram = getChapterIllustration(SUBJECT_BY_ID.get(crs.subjectId), crs.chapterId);
   return {
@@ -1088,6 +1107,8 @@ export const FICHES = [
   ...X32_EXTENSION.fiches,
   ...X44_EXTENSION.fiches,
   ...X47_EXTENSION.fiches,
+  // v76.4 — fiches du programme de 1ère S (Tchad) : 80 chapitres par matière
+  ...X764_EXTENSION.fiches,
 ].map((fic) => {
   const classLevel =
     fic.classLevel ?? CHAPTER_CLASS_MAP[fic.chapterId] ?? getSubjectClassLevels(fic.subjectId)[0];
@@ -1149,6 +1170,8 @@ const CORE_AND_MEGA_QUESTIONS = [
   ...X32_EXTENSION.questions,
   ...X44_EXTENSION.questions,
   ...X47_EXTENSION.questions,
+  // v76.4 — questions du programme de 1ère S (Tchad) : 80 chapitres par matière
+  ...X764_EXTENSION.questions,
 ];
 
 const SUBJECT_META_MAP: Record<string, { name: string; examIds: string[] }> = Object.fromEntries(
@@ -1230,6 +1253,8 @@ export const ANNALES = [
   ...X44_EXTENSION.annales,
   // v47.0 — un sujet d’examen de synthèse (session 2019) par matière
   ...X47_EXTENSION.annales,
+  // v76.4 — annales du programme de 1ère S (Tchad) : 80 chapitres par matière
+  ...X764_EXTENSION.annales,
   // v22.0 — 24 annales inédites (6 nouveaux parcours × 4 sessions)
   ...buildAnnalesV22(QUESTIONS),
   // v38.0 — 40 annales inédites (10 nouveaux parcours × 4 sessions)
@@ -1307,6 +1332,8 @@ export const FLASHCARDS = [
   ...X32_EXTENSION.flashcards,
   ...X44_EXTENSION.flashcards,
   ...X47_EXTENSION.flashcards,
+  // v76.4 — flashcards du programme de 1ère S (Tchad) : 80 chapitres par matière
+  ...X764_EXTENSION.flashcards,
 ].map((fc) => {
   const subjectId = CHAPTER_SUBJECT_ID[fc.chapterId] ?? (fc as { subjectId?: string }).subjectId;
   const isPremium = Boolean(fc.isPremium) || FULLY_PREMIUM_SUBJECT_IDS.has(subjectId ?? '');
