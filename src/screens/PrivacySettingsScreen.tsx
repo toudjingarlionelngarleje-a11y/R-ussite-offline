@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   BatteryCharging,
+  CheckCircle2,
   Download,
   Eye,
   KeyRound,
@@ -8,11 +9,19 @@ import {
   Moon,
   Shield,
   ShieldCheck,
+  Sparkles,
   Trash2,
   Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { FIREWALL_SYSTEMS, SECURITY_SYSTEMS_CATALOG } from '../lib/securityFirewall';
+import {
+  detectAiReaderBackend,
+  grantAiReaderConsent,
+  readAiReaderConsent,
+  revokeAiReaderConsent,
+} from '../lib/aiReader';
 import { FontSizeScale } from '../types';
 
 export const PrivacySettingsScreen: React.FC = () => {
@@ -35,6 +44,9 @@ export const PrivacySettingsScreen: React.FC = () => {
   } = useApp();
 
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // v76.5 — autorisation de lecture par l’IA (révocable à tout moment).
+  const [aiConsent, setAiConsent] = useState(() => readAiReaderConsent());
+  const [aiBackend] = useState(() => detectAiReaderBackend());
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -138,6 +150,50 @@ export const PrivacySettingsScreen: React.FC = () => {
               onChange={(e) => updateAccessibility({ audioRate: Number(e.target.value) })}
               className="mt-2 w-full accent-blue-700"
             />
+          </div>
+
+          <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 dark:border-indigo-900 dark:bg-indigo-950/40">
+            <p className="flex items-center gap-2 text-xs font-bold text-indigo-900 dark:text-indigo-100">
+              <Sparkles className="h-4 w-4 text-indigo-600" />
+              Lecture par l’IA — autorisation
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-indigo-900/80 dark:text-indigo-100/80">
+              {aiConsent
+                ? `Autorisée le ${new Date(aiConsent.grantedAt).toLocaleDateString('fr-FR')} · ${aiBackend.label}. La voix lit le cours et les exercices sur cet appareil, sans envoi de texte.`
+                : `${aiBackend.label}. Tant que tu n’autorises pas, aucune lecture n’a lieu.`}
+            </p>
+            <p className="mt-1 text-[11px] text-indigo-900/60 dark:text-indigo-100/60">{aiBackend.detail}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {aiConsent ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    revokeAiReaderConsent();
+                    setAiConsent(null);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-white px-3 py-1.5 text-[11px] font-bold text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300"
+                >
+                  <VolumeX className="h-3.5 w-3.5" />
+                  Retirer l’autorisation
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setAiConsent(grantAiReaderConsent('settings', aiBackend.id))}
+                  disabled={!aiBackend.canRead}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-700 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Volume2 className="h-3.5 w-3.5" />
+                  Autoriser la lecture par l’IA
+                </button>
+              )}
+              {aiConsent && (
+                <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2 py-1 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+                  <CheckCircle2 className="h-3 w-3" />
+                  Consentement enregistré sur cet appareil
+                </span>
+              )}
+            </div>
           </div>
         </div>
 

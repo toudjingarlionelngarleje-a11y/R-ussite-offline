@@ -16,6 +16,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -59,6 +61,11 @@ public class MainActivity extends Activity {
     private static final int REQ_NOTIFICATIONS = 1001;
     private static final int REQ_MICROPHONE = 1002;
     private static final String JS_BRIDGE = "ReussiteNative";
+    /**
+     * v76.5 — pont de **lecture par l’IA** : la synthèse vocale du téléphone lit
+     * le cours et les exercices, en local (aucun texte envoyé sur le réseau).
+     */
+    private static final String JS_TTS_BRIDGE = "ReussiteTts";
 
     private FrameLayout root;
     private LocalAssetServer assetServer;
@@ -70,6 +77,10 @@ public class MainActivity extends Activity {
     /** v67.0 — lien profond Google reçu avant que le WebView ne soit prêt. */
     private String pendingAuthCallback;
     private boolean pageReady;
+    /** v76.5 — moteur vocal Android (TextToSpeech), initialisé à la demande. */
+    private TextToSpeech tts;
+    private volatile boolean ttsReady;
+    private volatile String ttsStatus = "initializing";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -107,6 +118,7 @@ public class MainActivity extends Activity {
         }
 
         askNotificationPermission();
+        initTextToSpeech();
 
         // v67.0 — l’application a pu être relancée par le retour Google
         // (processus tué pendant la connexion dans le navigateur).
@@ -208,6 +220,16 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        stopTextToSpeech();
+        if (tts != null) {
+            try {
+                tts.shutdown();
+            } catch (Exception ignored) {
+                // Moteur déjà libéré par le système.
+            }
+            tts = null;
+            ttsReady = false;
+        }
         if (assetServer != null) {
             assetServer.stop();
             assetServer = null;
@@ -233,6 +255,8 @@ public class MainActivity extends Activity {
         // bac à sable de l’application, l’écran « Autorisations » ne doit plus
         // annoncer « stockage indisponible » ni échouer à chaque tentative.
         view.addJavascriptInterface(new NativeStorageBridge(), JS_BRIDGE);
+        // v76.5 — lecture par l’IA : voix du téléphone, disponible hors ligne.
+        view.addJavascriptInterface(new NativeTtsBridge(), JS_TTS_BRIDGE);
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setUserAgentString(settings.getUserAgentString() + " ReussiteOffline/70.0");
@@ -337,6 +361,127 @@ public class MainActivity extends Activity {
      * navigateur). Les méthodes répondent donc « protégé » et la fenêtre
      * d’autorisations l’affiche correctement.
      */
+    /* ——— v76.5 — lecture par l’IA (TextToSpeech, 100 % local) ——————— */
+
+    private void initTextToSpeech() {
+        if (tts != null) return;
+        try {
+            tts = new TextToSpeech(getApplicationContext(), new TextToSpeech.OnInitListener() {
+                @Override
+                public void onInit(int status) {
+                    if (status != TextToSpeech.SUCCESS || tts == null) {
+                        ttsStatus = "missing";
+                        ttsReady = false;
+                        return;
+                    }
+                    int result = tts.setLanguage(Locale.FRENCH);
+                    if (result == TextToSpeech.LANG_MISSING_DATA
+                            || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        ttsStatus = "missing-language";
+                        ttsReady = false;
+                        return;
+                    }
+                    tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                        @Override
+                        public void onStart(String utteranceId) {
+                            emitTtsEvent("start", utteranceId);
+                        }
+
+                        @Override
+                        public void onDone(String utteranceId) {
+                            emitTtsEvent("done", utteranceId);
+                        }
+
+                        @Override
+                        public void onError(String utteranceId) {
+                            emitTtsEvent("error", utteranceId);
+                        }
+
+                        @Override
+                        public void onError(String utteranceId, int errorCode) {
+                            emitTtsEvent("error", utteranceId);
+                        }
+                    });
+                    ttsReady = true;
+                    ttsStatus = "ready";
+                }
+            });
+        } catch (Exception e) {
+            ttsStatus = "missing";
+            ttsReady = false;
+        }
+    }
+
+    private void stopTextToSpeech() {
+        try {
+            if (tts != null) tts.stop();
+        } catch (Exception ignored) {
+            // Rien à arrêter.
+        }
+    }
+
+    /** Renvoie un évènement de lecture au WebView, sans jamais interpréter de HTML. */
+    private void emitTtsEvent(final String event, final String utteranceId) {
+        if (webView == null) return;
+        final String script = "window.__reussiteTtsEvent && window.__reussiteTtsEvent("
+                + "{\"event\":" + JSONObject.quote(event)
+                + ",\"id\":" + JSONObject.quote(utteranceId == null ? "" : utteranceId) + "});";
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    webView.evaluateJavascript(script, null);
+                } catch (Exception ignored) {
+                    // Page fermée : la lecture est de toute façon arrêtée.
+                }
+            }
+        });
+    }
+
+    /**
+     * Pont exposé au WebView sous le nom `ReussiteTts`. L’autorisation est
+     * demandée **dans l’application** avant tout appel : ce pont ne lit que le
+     * texte du cours, sans accès aux fichiers, au réseau ni aux comptes.
+     */
+    public class NativeTtsBridge {
+        @JavascriptInterface
+        public String ttsStatus() {
+            return ttsStatus;
+        }
+
+        @JavascriptInterface
+        public boolean isSpeaking() {
+            try {
+                return tts != null && tts.isSpeaking();
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean speak(String text, float rate, String utteranceId) {
+            if (text == null) return false;
+            String clean = text.trim();
+            if (clean.isEmpty() || clean.length() > 3800) return false;
+            if (utteranceId == null || utteranceId.length() > 64) return false;
+            initTextToSpeech();
+            if (tts == null || !ttsReady) return false;
+            try {
+                float safeRate = Math.min(1.8f, Math.max(0.5f, rate));
+                tts.setSpeechRate(safeRate);
+                int result = tts.speak(clean, TextToSpeech.QUEUE_FLUSH, null, utteranceId);
+                return result == TextToSpeech.SUCCESS;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void stopSpeaking() {
+            stopTextToSpeech();
+        }
+    }
+
     public class NativeStorageBridge {
         @JavascriptInterface
         public boolean storagePersisted() {
@@ -688,6 +833,13 @@ public class MainActivity extends Activity {
             return true;
         }
         return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
+    protected void onPause() {
+        // La lecture s’arrête quand l’application passe en arrière-plan.
+        stopTextToSpeech();
+        super.onPause();
     }
 
     @Override
