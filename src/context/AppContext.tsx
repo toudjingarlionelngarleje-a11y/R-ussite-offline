@@ -83,6 +83,16 @@ import {
   establishCloudSession,
   updateCloudPassword,
 } from '../lib/cloudAuth';
+import {
+  LIMITS,
+  displayNameSchema,
+  emailSchema,
+  loginPasswordSchema,
+  noteTextSchema,
+  registrationInputSchema,
+  sanitizeText,
+  validate,
+} from '../lib/validation';
 import { hasPremiumAccess } from '../lib/premiumAccess';
 import { isOfflineAccountEmail } from '../lib/offlineAccess';
 import { hasValidConsent, readConsent, writeConsent } from '../lib/consent';
@@ -1938,8 +1948,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           error: 'Les nouvelles inscriptions sont temporairement fermées par le Propriétaire.',
         };
       }
-      if (!nameGuard.cleanText || !trimmedEmail || input.password.length < 4) {
-        return { ok: false, error: 'Remplis ton nom, un e-mail valide et un mot de passe (4 caractères min.).' };
+      // v76.1 — validation stricte (zod) : nom, e-mail normalisé, mot de passe
+      // de 8 caractères minimum, catégorie non vide. Message précis par champ.
+      const registrationCheck = validate(registrationInputSchema, {
+        name: nameGuard.cleanText,
+        email: trimmedEmail,
+        password: input.password,
+        category: input.category,
+      });
+      if (!registrationCheck.ok) {
+        return { ok: false, error: registrationCheck.message };
       }
 
       if (secCfg.bruteForceProtection) {
@@ -2214,6 +2232,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           error:
             'Ce compte a été créé avec Google : touche « Continuer avec Google » pour entrer sans mot de passe.',
         };
+      }
+
+      // v76.1 — validation stricte de l’identité saisie. Un compte historique
+      // hors-ligne s’ouvre encore avec son NOM : on valide alors comme un nom,
+      // pas comme une adresse e-mail (aucune régression pour ces comptes).
+      const identityCheck = trimmedEmail.includes('@')
+        ? validate(emailSchema, emailGuard.cleanText)
+        : validate(displayNameSchema, emailGuard.cleanText);
+      if (!identityCheck.ok) {
+        return { ok: false, error: identityCheck.message };
+      }
+      const passwordCheck = validate(loginPasswordSchema, password);
+      if (!passwordCheck.ok) {
+        return { ok: false, error: passwordCheck.message };
       }
 
       // Always consult Supabase Cloud when online so cross-device accounts, legacy accounts,
@@ -3409,12 +3441,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const addNote = useCallback(
     (note: Omit<PersonalNote, 'id' | 'createdAt' | 'updatedAt'>) => {
-      const check = guardInput('Note personnelle', note.content, 4000);
+      const check = guardInput('Note personnelle', note.content, LIMITS.note);
       if (!check.allowed) return;
+      const noteCheck = validate(noteTextSchema, sanitizeText(check.cleanText, LIMITS.note));
+      if (!noteCheck.ok) {
+        notify(noteCheck.message, 'error');
+        return;
+      }
       const now = new Date().toISOString();
       const created: PersonalNote = {
         ...note,
-        content: check.cleanText,
+        content: noteCheck.data,
         id: `note-${Date.now()}`,
         createdAt: now,
         updatedAt: now,
@@ -3428,12 +3465,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateNote = useCallback(
     (id: string, content: string) => {
-      const check = guardInput('Modification de note', content, 4000);
+      const check = guardInput('Modification de note', content, LIMITS.note);
       if (!check.allowed) return;
+      const noteCheck = validate(noteTextSchema, sanitizeText(check.cleanText, LIMITS.note));
+      if (!noteCheck.ok) {
+        notify(noteCheck.message, 'error');
+        return;
+      }
       setState((prev) => ({
         ...prev,
         notes: prev.notes.map((n) =>
-          n.id === id ? { ...n, content: check.cleanText, updatedAt: new Date().toISOString() } : n
+          n.id === id ? { ...n, content: noteCheck.data, updatedAt: new Date().toISOString() } : n
         ),
       }));
       enqueueSync('note_update', 'Modification d’une note personnelle', 2);

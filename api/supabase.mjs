@@ -23,6 +23,15 @@ import {
   RATE_LIMIT_MAX,
   RATE_LIMIT_WINDOW_MS,
 } from './_lib/security.mjs';
+import {
+  apikeySchema,
+  contentLengthSchema,
+  contentTypeSchema,
+  methodSchema,
+  originSchema,
+  parseWith,
+  proxyPathSchema,
+} from './_lib/validation.mjs';
 
 const DEFAULT_UPSTREAM = 'https://bfccjtyaoiubvlpflyee.supabase.co';
 
@@ -168,7 +177,125 @@ export default async function handler(req, res) {
     return;
   }
 
-  /* 2. Filtrage (méthode, chemin, motifs, origine, apikey) ------------- */
+  /* 2. Forme de la requête (zod) : structure avant tout traitement ----- */
+  const methodShape = parseWith(methodSchema, String(req.method || '').toUpperCase(), {
+    status: 405,
+    code: 'WAF-METHOD',
+  });
+  if (!methodShape.ok) {
+    sendJson(res, methodShape.status, {
+      error: 'blocked_by_proxy',
+      rule: methodShape.code,
+      message: methodShape.message,
+    });
+    return;
+  }
+
+  // Le chemin est contrôlé **après décodage** : `%22`, `%5C` ou `%00` ne
+  // contournent donc pas la règle de forme.
+  const rawPath = resolveUpstreamPath(req);
+  let decodedPath = rawPath;
+  try {
+    decodedPath = decodeURIComponent(rawPath);
+  } catch {
+    sendJson(res, 400, {
+      error: 'blocked_by_proxy',
+      rule: 'WAF-ENCODING',
+      message: 'Encodage d’URL invalide.',
+    });
+    return;
+  }
+
+  const pathShape = parseWith(proxyPathSchema, decodedPath, {
+    status: 400,
+    code: 'WAF-PATH-SHAPE',
+  });
+  if (!pathShape.ok) {
+    sendJson(res, pathShape.status, {
+      error: 'blocked_by_proxy',
+      rule: pathShape.code,
+      message: pathShape.message,
+    });
+    return;
+  }
+
+  const originHeader = req.headers?.origin;
+  if (originHeader !== undefined && originHeader !== '') {
+    const originShape = parseWith(
+      originSchema,
+      Array.isArray(originHeader) ? originHeader.join(', ') : String(originHeader),
+      { status: 400, code: 'WAF-ORIGIN-SHAPE' }
+    );
+    if (!originShape.ok) {
+      sendJson(res, originShape.status, {
+        error: 'blocked_by_proxy',
+        rule: originShape.code,
+        message: originShape.message,
+      });
+      return;
+    }
+  }
+
+  const apikeyHeader = req.headers?.apikey;
+  if (apikeyHeader !== undefined && apikeyHeader !== '') {
+    const keyShape = parseWith(
+      apikeySchema,
+      Array.isArray(apikeyHeader) ? String(apikeyHeader[0]) : String(apikeyHeader),
+      { status: 401, code: 'WAF-APIKEY' }
+    );
+    if (!keyShape.ok) {
+      sendJson(res, keyShape.status, {
+        error: 'blocked_by_proxy',
+        rule: keyShape.code,
+        message: keyShape.message,
+      });
+      return;
+    }
+  }
+
+  const verb = String(req.method || '').toUpperCase();
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(verb)) {
+    const contentType = req.headers?.['content-type'];
+    if (contentType !== undefined && contentType !== '') {
+      const typeShape = parseWith(
+        contentTypeSchema,
+        Array.isArray(contentType) ? String(contentType[0]) : String(contentType),
+        { status: 415, code: 'WAF-CONTENT-TYPE' }
+      );
+      if (!typeShape.ok) {
+        sendJson(res, typeShape.status, {
+          error: 'blocked_by_proxy',
+          rule: typeShape.code,
+          message: typeShape.message,
+        });
+        return;
+      }
+    }
+    const declaredLength = req.headers?.['content-length'];
+    if (declaredLength !== undefined && declaredLength !== '') {
+      const lengthShape = parseWith(contentLengthSchema, String(declaredLength), {
+        status: 400,
+        code: 'WAF-CONTENT-LENGTH',
+      });
+      if (!lengthShape.ok) {
+        sendJson(res, lengthShape.status, {
+          error: 'blocked_by_proxy',
+          rule: lengthShape.code,
+          message: lengthShape.message,
+        });
+        return;
+      }
+      if (lengthShape.data > MAX_BODY_BYTES) {
+        sendJson(res, 413, {
+          error: 'payload_too_large',
+          message: `Corps de requête limité à ${Math.round(MAX_BODY_BYTES / 1024)} Ko.`,
+        });
+        return;
+      }
+    }
+  }
+
+  /* 3. Filtrage (chemin, motifs, origine, apikey) ---------------------- */
   const path = resolveUpstreamPath(req);
   const pathname = `/${path}`;
   const search = stripInternalQuery(String(req.url || '').split('?')[1] || '');
@@ -187,7 +314,7 @@ export default async function handler(req, res) {
     return;
   }
 
-  /* 3. Corps borné (256 Ko) -------------------------------------------- */
+  /* 4. Corps borné (256 Ko) -------------------------------------------- */
   let body;
   if (!['GET', 'HEAD', 'DELETE'].includes(String(req.method).toUpperCase())) {
     const read = await readBody(req, MAX_BODY_BYTES);
@@ -201,7 +328,7 @@ export default async function handler(req, res) {
     body = read.body;
   }
 
-  /* 4. Transmission à Supabase ----------------------------------------- */
+  /* 5. Transmission à Supabase ----------------------------------------- */
   const upstreamQuery = stripInternalQuery(decision.query);
   const target = `${upstreamBase()}/${decision.path}${upstreamQuery ? `?${upstreamQuery}` : ''}`;
   const headers = pickHeaders(req.headers || {}, FORWARDED_REQUEST_HEADERS);
