@@ -838,7 +838,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         // La lecture s’arrête quand l’application passe en arrière-plan.
+        // v76.6 — on prévient la page pour qu’elle garde la place exacte : la
+        // reprise se fera sur la même phrase, jamais en la sautant.
         stopTextToSpeech();
+        emitTtsEvent("stopped", "");
         super.onPause();
     }
 

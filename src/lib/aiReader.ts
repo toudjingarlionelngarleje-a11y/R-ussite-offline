@@ -44,6 +44,8 @@ interface NativeTtsBridge {
   ttsStatus?: () => string;
   speak?: (text: string, rate: number, id: string) => boolean;
   stopSpeaking?: () => void;
+  /** Vrai tant que le moteur vocal prononce réellement quelque chose. */
+  isSpeaking?: () => boolean;
 }
 
 interface NativeTtsEvent {
@@ -233,7 +235,8 @@ export function normalizeForSpeech(input: string): string {
   let text = String(input ?? '');
   if (!text) return '';
   text = text.replace(/\r/g, '\n');
-  text = text.replace(/<[^>]*>/g, ' ');
+  // Seules les vraies balises sont retirées : « a<b<c » reste une inégalité.
+  text = text.replace(/<\/?[a-zA-Z][^>]*>/g, ' ');
   for (const { pattern, replacement } of SPEECH_REPLACEMENTS) {
     text = text.replace(pattern, replacement);
   }
@@ -284,7 +287,23 @@ export function splitIntoSentences(input: string, maxLength = 180): string[] {
     }
     pushChunk(rest);
   }
-  return chunks;
+
+  // Les fragments trop courts (« 1. », « Point clé. ») sont collés à leur
+  // voisin : la voix garde un débit naturel et ne saccade pas.
+  const merged: string[] = [];
+  for (const chunk of chunks) {
+    const previous = merged[merged.length - 1];
+    if (
+      previous &&
+      (previous.length < 30 || chunk.length < 30) &&
+      previous.length + chunk.length + 1 <= limit
+    ) {
+      merged[merged.length - 1] = `${previous} ${chunk}`;
+    } else {
+      merged.push(chunk);
+    }
+  }
+  return merged;
 }
 
 /* ————————————————————————— Script de lecture ————————————————————— */
@@ -562,11 +581,12 @@ interface ReadingUnit {
 }
 
 const nativeListeners = new Set<(event: NativeTtsEvent) => void>();
-let nativeListenerInstalled = false;
+const instrumentedWindows = new WeakSet<object>();
 
+/** Branche l’écoute des évènements du pont natif sur la page courante. */
 function installNativeListener(): void {
   const win = readerWindow();
-  if (!win || nativeListenerInstalled) return;
+  if (!win || instrumentedWindows.has(win)) return;
   win.__reussiteTtsEvent = (event: NativeTtsEvent) => {
     for (const listener of nativeListeners) {
       try {
@@ -576,17 +596,33 @@ function installNativeListener(): void {
       }
     }
   };
-  nativeListenerInstalled = true;
+  instrumentedWindows.add(win);
 }
 
 const clampRate = (rate: number): number =>
   Math.min(1.6, Math.max(0.6, Math.round(rate * 100) / 100));
 
 /**
- * Moteur unique de lecture : file de phrases, pause/reprise, saut de section,
- * changement de vitesse et progression. Fonctionne avec la voix native de
- * l’APK (`ReussiteTts`) ou celle du navigateur (`speechSynthesis`).
+ * Moteur unique de lecture : file de phrases, pause/reprise, changement de
+ * section (sur ordre de l’élève) et progression. Fonctionne avec la voix
+ * native de l’APK (`ReussiteTts`) ou celle du navigateur (`speechSynthesis`).
+ *
+ * **Règle d’or (v76.6) : la lecture suit son cours jusqu’au bout.**
+ *  • une phrase n’est **jamais sautée** : si la voix tarde ou se tait, la même
+ *    phrase est reprise une fois, puis la lecture se met en **pause** au même
+ *    endroit — elle n’avance pas sans l’ordre de l’élève ;
+ *  • changer la **vitesse** ne relit pas la phrase en cours : la nouvelle
+ *    vitesse s’applique à partir de la phrase suivante ;
+ *  • changer de **périmètre** (cours / exercices / corrigés) reprend à la
+ *    partie en cours au lieu de repartir du début ;
+ *  • un compteur de lecture (`token`) invalide les évènements en retard des
+ *    moteurs vocaux, ce qui évite les doubles avancées et les redites.
  */
+export interface AiReaderStartOptions {
+  /** Partie (index du segment) par laquelle commencer : reprise sans saut. */
+  startAtSegmentIndex?: number;
+}
+
 export class AiReaderEngine {
   private listeners = new Set<(state: AiReaderEngineState) => void>();
   private units: ReadingUnit[] = [];
@@ -606,19 +642,36 @@ export class AiReaderEngine {
     message: '',
   };
   private watchdog: ReturnType<typeof setTimeout> | null = null;
+  /** Jeton de la phrase en cours : tout évènement d’un ancien jeton est ignoré. */
+  private token = 0;
+  /** Tentatives sur la phrase courante (jamais plus d’une reprise). */
+  private attempts = 0;
   private nativeCounter = 0;
   private pendingNativeId: string | null = null;
+
   private readonly onNativeEvent = (event: NativeTtsEvent) => {
+    if (event.event === 'stopped') {
+      // Application mise en arrière-plan : on garde la place exacte.
+      this.clearWatchdog();
+      this.pendingNativeId = null;
+      this.token += 1;
+      this.emit({
+        status: 'paused',
+        message:
+          'Lecture interrompue par le téléphone. Aucune phrase n’a été sautée : appuie sur Reprendre.',
+      });
+      return;
+    }
     if (!this.pendingNativeId) return;
     if (event.id && event.id !== this.pendingNativeId) return;
-    const id = this.pendingNativeId;
     this.pendingNativeId = null;
     this.clearWatchdog();
     if (event.event === 'error') {
-      this.advance();
+      // On ne saute pas : on reprend la même phrase, puis on s’arrête en pause.
+      this.retryOrPause();
       return;
     }
-    if (id) this.advance();
+    this.advance();
   };
 
   subscribe(listener: (state: AiReaderEngineState) => void): () => void {
@@ -651,18 +704,62 @@ export class AiReaderEngine {
     }
   }
 
-  private armWatchdog(unit: ReadingUnit): void {
+  /** La voix travaille-t-elle encore ? (sinon la phrase a été perdue) */
+  private voiceIsAlive(): boolean {
+    const win = readerWindow();
+    if (!win) return false;
+    if (this.state.backend === 'native') {
+      try {
+        const bridge = win.ReussiteTts;
+        if (!bridge || typeof bridge.isSpeaking !== 'function') return true;
+        return Boolean(bridge.isSpeaking());
+      } catch {
+        return false;
+      }
+    }
+    try {
+      return Boolean(win.speechSynthesis?.speaking);
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Surveillance de la phrase : on ne passe **jamais** à la suivante par
+   * minuterie. Si la voix est vivante, on attend ; sinon on reprend la même
+   * phrase, et à la deuxième alerte on met en pause sans rien sauter.
+   */
+  private armWatchdog(unit: ReadingUnit, token: number): void {
     this.clearWatchdog();
-    const budget = 5000 + unit.text.length * 110;
+    const budget = Math.round((8000 + unit.text.length * 160) / Math.max(0.6, this.state.rate));
     this.watchdog = setTimeout(() => {
-      // Moteur muet (voix non installée, WebView en veille…) : on n’immobilise
-      // pas l’élève, on passe à la phrase suivante.
-      this.pendingNativeId = null;
-      this.advance();
+      this.watchdog = null;
+      if (this.token !== token) return;
+      if (this.voiceIsAlive()) {
+        this.armWatchdog(unit, token);
+        return;
+      }
+      this.retryOrPause();
     }, budget);
   }
 
-  start(script: ReadingScript, rate: number): void {
+  private retryOrPause(): void {
+    this.clearWatchdog();
+    this.pendingNativeId = null;
+    this.attempts += 1;
+    if (this.attempts <= 1) {
+      this.emit({ message: 'La voix a marqué un temps d’arrêt : reprise de la même phrase.' });
+      this.speakCurrent();
+      return;
+    }
+    this.emit({
+      status: 'paused',
+      message:
+        'La voix s’est arrêtée. Aucune phrase n’a été sautée : appuie sur Reprendre pour continuer exactement ici.',
+    });
+  }
+
+  start(script: ReadingScript, rate: number, options?: AiReaderStartOptions): void {
     this.cancelPlayback();
     const backend = detectAiReaderBackend();
     const units: ReadingUnit[] = [];
@@ -680,7 +777,11 @@ export class AiReaderEngine {
     this.units = units;
     this.segmentCount = script.segments.length;
     this.segmentLabels = script.segments.map((segment) => segment.label);
-    this.cursor = 0;
+    this.attempts = 0;
+
+    const wanted = Math.max(0, Math.min(options?.startAtSegmentIndex ?? 0, this.segmentCount - 1));
+    const startCursor = units.findIndex((unit) => unit.segmentIndex >= wanted);
+    this.cursor = startCursor === -1 ? 0 : startCursor;
 
     if (units.length === 0) {
       this.emit({
@@ -702,16 +803,17 @@ export class AiReaderEngine {
 
     installNativeListener();
     nativeListeners.add(this.onNativeEvent);
+    const first = units[this.cursor];
     this.emit({
       status: 'playing',
       backend: backend.id,
       rate: clampRate(rate),
-      segmentIndex: 0,
+      segmentIndex: first.segmentIndex,
       segmentCount: this.segmentCount,
-      segmentLabel: script.segments[0]?.label ?? '',
-      sentenceIndex: 0,
-      sentenceCount: units[0]?.sentenceCount ?? 0,
-      progress: 0,
+      segmentLabel: this.segmentLabels[first.segmentIndex] ?? '',
+      sentenceIndex: first.sentenceIndex,
+      sentenceCount: first.sentenceCount,
+      progress: this.cursor / units.length,
       message: '',
     });
     this.speakCurrent();
@@ -723,14 +825,16 @@ export class AiReaderEngine {
       this.finish();
       return;
     }
+    const token = (this.token += 1);
     this.emit({
       status: 'playing',
       segmentIndex: unit.segmentIndex,
+      segmentLabel: this.segmentLabels[unit.segmentIndex] ?? this.state.segmentLabel,
       sentenceIndex: unit.sentenceIndex,
       sentenceCount: unit.sentenceCount,
       progress: this.units.length === 0 ? 0 : this.cursor / this.units.length,
     });
-    this.armWatchdog(unit);
+    this.armWatchdog(unit, token);
 
     if (this.state.backend === 'native') {
       const bridge = readerWindow()?.ReussiteTts;
@@ -754,10 +858,10 @@ export class AiReaderEngine {
       return;
     }
 
-    this.speakWithBrowser(unit);
+    this.speakWithBrowser(unit, token);
   }
 
-  private speakWithBrowser(unit: ReadingUnit): void {
+  private speakWithBrowser(unit: ReadingUnit, token: number): void {
     const win = readerWindow();
     if (!win || typeof win.speechSynthesis === 'undefined') {
       this.clearWatchdog();
@@ -771,12 +875,13 @@ export class AiReaderEngine {
       utterance.rate = this.state.rate;
       utterance.pitch = 1;
       utterance.onend = () => {
+        if (this.token !== token) return;
         this.clearWatchdog();
         this.advance();
       };
       utterance.onerror = () => {
-        this.clearWatchdog();
-        this.advance();
+        if (this.token !== token) return;
+        this.retryOrPause();
       };
       win.speechSynthesis.speak(utterance);
     } catch {
@@ -788,18 +893,15 @@ export class AiReaderEngine {
     }
   }
 
+  /** Passe à la phrase suivante, dans l’ordre, sans rien omettre. */
   private advance(): void {
     this.clearWatchdog();
+    this.attempts = 0;
     this.cursor += 1;
     if (this.cursor >= this.units.length) {
       this.finish();
       return;
     }
-    const unit = this.units[this.cursor];
-    this.emit({
-      segmentIndex: unit.segmentIndex,
-      segmentLabel: this.segmentLabels[unit.segmentIndex] ?? this.state.segmentLabel,
-    });
     this.speakCurrent();
   }
 
@@ -809,13 +911,14 @@ export class AiReaderEngine {
     this.emit({
       status: 'finished',
       progress: 1,
-      message: 'Lecture terminée. Tu peux relire ou passer aux exercices.',
+      message: 'Lecture terminée, du début à la fin. Tu peux relire ou passer aux exercices.',
     });
   }
 
   private cancelPlayback(): void {
     this.clearWatchdog();
     this.pendingNativeId = null;
+    this.token += 1;
     const win = readerWindow();
     try {
       win?.ReussiteTts?.stopSpeaking?.();
@@ -832,11 +935,12 @@ export class AiReaderEngine {
 
   pause(): void {
     if (this.state.status !== 'playing') return;
+    this.token += 1;
     if (this.state.backend === 'web') {
       try {
         readerWindow()?.speechSynthesis?.pause();
       } catch {
-        // La pause sera simulée par l’arrêt de la phrase.
+        // La pause sera obtenue en reprenant la phrase à l’identique.
       }
     } else {
       try {
@@ -847,7 +951,10 @@ export class AiReaderEngine {
     }
     this.clearWatchdog();
     this.pendingNativeId = null;
-    this.emit({ status: 'paused', message: 'Lecture en pause.' });
+    this.emit({
+      status: 'paused',
+      message: 'Lecture en pause — la reprise se fera exactement ici.',
+    });
   }
 
   resume(): void {
@@ -857,19 +964,24 @@ export class AiReaderEngine {
         if (synth?.paused) {
           try {
             synth.resume();
+            this.attempts = 0;
             this.emit({ status: 'playing', message: '' });
+            const unit = this.units[this.cursor];
+            if (unit) this.armWatchdog(unit, this.token);
             return;
           } catch {
-            // Repli : on relit la phrase en cours.
+            // Repli : on reprend la phrase en cours depuis son début.
           }
         }
       }
+      this.attempts = 0;
       this.emit({ status: 'playing', message: '' });
       this.speakCurrent();
       return;
     }
     if (this.state.status === 'finished' || this.state.status === 'error') {
       this.cursor = 0;
+      this.attempts = 0;
       this.emit({ status: 'playing', message: '' });
       this.speakCurrent();
     }
@@ -878,6 +990,7 @@ export class AiReaderEngine {
   stop(): void {
     this.cancelPlayback();
     this.cursor = 0;
+    this.attempts = 0;
     this.units = [];
     this.segmentLabels = [];
     this.emit({
@@ -890,7 +1003,7 @@ export class AiReaderEngine {
     });
   }
 
-  /** Passe à la section suivante (1) ou précédente (-1), sans perdre le fil. */
+  /** Ouvre la partie suivante (1) ou précédente (-1) — **ordre explicite**. */
   skip(direction: 1 | -1): void {
     if (this.units.length === 0) return;
     const current = this.units[Math.min(this.cursor, this.units.length - 1)];
@@ -918,6 +1031,7 @@ export class AiReaderEngine {
     this.cancelPlayback();
     nativeListeners.add(this.onNativeEvent);
     this.cursor = Math.max(0, target);
+    this.attempts = 0;
     const unit = this.units[this.cursor];
     this.emit({
       status: 'playing',
@@ -930,16 +1044,12 @@ export class AiReaderEngine {
     this.speakCurrent();
   }
 
+  /**
+   * Change la vitesse **sans interrompre** : la phrase en cours finit à
+   * l’ancienne vitesse, les suivantes prennent la nouvelle.
+   */
   setRate(rate: number): void {
-    const next = clampRate(rate);
-    const wasPlaying = this.state.status === 'playing';
-    this.emit({ rate: next });
-    if (!wasPlaying) return;
-    // On relit la phrase courante à la nouvelle vitesse, sans perdre la place.
-    this.cancelPlayback();
-    nativeListeners.add(this.onNativeEvent);
-    this.emit({ status: 'playing', message: '' });
-    this.speakCurrent();
+    this.emit({ rate: clampRate(rate) });
   }
 
   destroy(): void {

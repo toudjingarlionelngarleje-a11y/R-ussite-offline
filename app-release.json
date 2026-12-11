@@ -1,7 +1,7 @@
 {
-  "releaseId": "v76.5",
-  "version": "76.5",
-  "code": 84,
+  "releaseId": "v76.6",
+  "version": "76.6",
+  "code": 85,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,19 +15,20 @@
     "languages": 50
   },
   "highlights": [
-    "Lecture par l’IA du cours et des exercices (v76.5) — un bouton « Lecture IA » dans le lecteur de cours ouvre une barre de lecture qui lit à voix haute le cours (objectifs, sections, explications approfondies, points clés, formules, cas résolu, récapitulatif) et les exercices (énoncé, consignes, indice, corrigé au choix), phrase par phrase, avec pause, reprise, partie suivante/précédente, arrêt et vitesse réglable de 0,8× à 1,4×.",
-    "Une autorisation demandée d’abord (v76.5) — avant la toute première lecture, une fenêtre explique ce que fait la fonctionnalité et demande l’accord de l’élève ; aucune lecture n’a lieu sans cet accord, qui est daté et enregistré sur l’appareil, puis révocable à tout moment dans Réglages → Confidentialité.",
-    "Une voix 100 % locale, hors ligne (v76.5) — la synthèse utilise le moteur vocal du téléphone (pont natif `ReussiteTts` ajouté à l’APK) ou la voix du navigateur : aucun texte du cours ne part sur Internet, aucun compte supplémentaire, aucun traqueur. Si la voix française manque ou si le moteur est absent, l’application l’explique et indique quoi installer au lieu d’échouer.",
-    "Un texte préparé pour la voix (v76.5) — notation mathématique épelée (x² → « au carré », ≥ → « supérieur ou égal à », × → « fois », % → « pour cent », → → « vers »), Markdown retiré, phrases découpées avec un plafond de 180 caractères et durée de lecture estimée : la lecture reste compréhensible et reprend au bon endroit.",
-    "Aucune régression (v76.5) — 64 tests automatisés au vert (+13 sur la lecture par l’IA), typage strict sans erreur, build PWA et APK reconstruits ; catalogue inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 149 075 flashcards, 9 570 annales, 115 examens."
+    "Lecture continue, sans saut ni modification (v76.6) — l’IA lit désormais chaque phrase du cours et des exercices dans l’ordre, du début à la fin, et ne passe à la suivante que lorsque la précédente est réellement terminée. Fin des avancées par minuterie : si la voix tarde, elle est attendue ; si elle se tait, la même phrase est reprise une fois, puis la lecture se met en pause exactement au même endroit sans rien sauter.",
+    "Aucune redite ni double lecture (v76.6) — un jeton de lecture invalide les évènements en retard des moteurs vocaux (fin, erreur, annulation), ce qui supprime les phrases lues deux fois ou sautées lors des enchaînements.",
+    "Changer la vitesse ne coupe plus la phrase (v76.6) — la nouvelle vitesse s’applique à partir de la phrase suivante ; la phrase en cours va au bout.",
+    "Changer de périmètre reprend au même endroit (v76.6) — passer de « Le cours » aux « Exercices » ou afficher les corrigés reprend à la partie en cours au lieu de repartir de la présentation ; seuls un changement de chapitre ou une action explicite (partie suivante/précédente, arrêt) modifient le déroulement.",
+    "Interruption du téléphone maîtrisée (v76.6) — quand Android met l’application en arrière-plan, la lecture se met en pause au lieu de disparaître : le pont natif `ReussiteTts` prévient la page et la reprise se fait sur la même phrase.",
+    "Un débit plus naturel (v76.6) — les fragments trop courts (« 1. », « Point clé. ») sont collés à leur voisin, les inégalités mathématiques (`a < b < c`) ne sont plus prises pour des balises, et la lecture garde un flux continu. 71 tests au vert (+7 sur la continuité de lecture)."
   ],
   "apk": {
-    "version": "76.5",
-    "versionCode": 84,
+    "version": "76.6",
+    "versionCode": 85,
     "bytes": 3754312,
-    "sha256": "ba858a238356c8a6236008d59e502d7846e455a77d4946121ab4bf7bc1d1a495",
+    "sha256": "4abcf5d216472509f1b9ec6c31d9a28b52a1572cb908601a94398aaad6baad21",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-84.apk",
+    "versionedPath": "/downloads/reussite-offline-85.apk",
     "sizeLabel": "3,58 Mo"
   }
 }
