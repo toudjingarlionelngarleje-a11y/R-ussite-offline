@@ -109,7 +109,7 @@ const CHANGE_LABELS: { key: ReleaseChangeKey; label: string; singular: string }[
 
 const COUNT_KEYS: ReleaseChangeKey[] = CHANGE_LABELS.map((entry) => entry.key);
 
-/** « 124 800 » — séparateur de milliers simple (espace), stable en test. */
+/** « 130 000 » — séparateur de milliers simple (espace), stable en test. */
 export function formatCount(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
   return Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
