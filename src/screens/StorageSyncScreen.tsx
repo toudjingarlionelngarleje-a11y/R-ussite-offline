@@ -5,10 +5,13 @@ import {
   Clock,
   Cloud,
   Crown,
+  Download,
   HardDrive,
   RefreshCw,
   Smartphone,
   Trash2,
+  UserPlus,
+  Users,
   Wifi,
   WifiOff,
 } from 'lucide-react';
@@ -20,6 +23,14 @@ import { isOfflineAccountEmail } from '../lib/offlineAccess';
 import { isOwnerProfile } from '../lib/owner';
 import { formatBytesFromKb } from '../lib/storage';
 import { isSupabaseConfigured } from '../lib/supabaseSync';
+// v77.0 — réinsertion des anciens comptes et export de sauvegarde lisible.
+import {
+  ACCOUNT_RESTORE_VERSION,
+  describeAccountRestorePlan,
+  describeAccountRestoreResult,
+  type AccountRestorePlan,
+  type AccountRestoreResult,
+} from '../lib/accountRestore';
 
 export const StorageSyncScreen: React.FC = () => {
   const {
@@ -33,17 +44,75 @@ export const StorageSyncScreen: React.FC = () => {
     cloudAccounts,
     cloudAccess,
     saveAllAccountsToCloud,
+    restoreOldAccounts,
     removeDownloadedItem,
     clearAllDownloads,
     updateAccessibility,
     navigate,
   } = useApp();
   const [linkingCloud, setLinkingCloud] = useState(false);
+  const [restoringAccounts, setRestoringAccounts] = useState(false);
+  const [restoreReport, setRestoreReport] = useState<{
+    plan: AccountRestorePlan;
+    result: AccountRestoreResult;
+  } | null>(null);
 
   const handleLinkAllAccounts = async () => {
     setLinkingCloud(true);
     await saveAllAccountsToCloud({ force: true });
     setLinkingCloud(false);
+  };
+
+  // v77.0 — retrouve les anciens comptes de l’appareil (états des versions
+  // précédentes, copie de secours) et les sauvegarde dans le Cloud.
+  const handleRestoreOldAccounts = async () => {
+    setRestoringAccounts(true);
+    try {
+      const report = await restoreOldAccounts({ silent: false });
+      setRestoreReport(report);
+    } finally {
+      setRestoringAccounts(false);
+    }
+  };
+
+  const handleDownloadAccountsBackup = () => {
+    const payload = {
+      application: 'Reussite Offline',
+      kind: 'sauvegarde-comptes',
+      version: ACCOUNT_RESTORE_VERSION,
+      exportedAt: new Date().toISOString(),
+      totalAccounts: state.profiles.length,
+      cloudConfirmed: cloudAccounts.savedInCloud,
+      accounts: state.profiles.map((profile) => {
+        const entry = cloudAccounts.entries.find(
+          (item) => item.email === profile.email.trim().toLowerCase()
+        );
+        return {
+          id: profile.id,
+          name: profile.name,
+          email: profile.email,
+          category: profile.category,
+          studyLevel: profile.studyLevel,
+          examId: profile.examId,
+          plan: profile.plan,
+          createdAt: profile.createdAt,
+          onboardingCompleted: profile.onboardingCompleted,
+          authProvider: profile.authProvider ?? 'password',
+          cloudStatus: entry?.status ?? 'pending',
+          cloudSavedAt: entry?.lastSavedAt ?? null,
+        };
+      }),
+      note: 'Liste des comptes reconstituée depuis l’appareil : aucun mot de passe ni code secret n’est inclus.',
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `sauvegarde-comptes-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
   };
 
   const items = Object.values(state.downloadedItems);
@@ -369,6 +438,86 @@ export const StorageSyncScreen: React.FC = () => {
             </p>
           </div>
         )}
+
+        {/* v77.0 — Anciens comptes : réinsertion + sauvegarde Cloud */}
+        <div
+          className="mt-4 rounded-xl border border-blue-200 bg-blue-50/60 p-4 dark:border-blue-900/60 dark:bg-blue-950/30"
+          data-testid="restore-old-accounts-card"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-xs font-extrabold text-blue-950 dark:text-blue-100">
+              <Users className="h-4 w-4 text-blue-600" />
+              Anciens comptes ({ACCOUNT_RESTORE_VERSION})
+            </p>
+            <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-[10px] font-bold text-blue-800 dark:bg-blue-900/60 dark:text-blue-200">
+              {state.profiles.length} compte(s) sur l’appareil
+            </span>
+          </div>
+          <p className="mt-2 text-[11px] font-semibold leading-relaxed text-blue-950/90 dark:text-blue-100/90">
+            Toutes les fiches écrites par les versions précédentes de l’application (état
+            principal, copie de secours, anciennes sauvegardes) sont retrouvées, fusionnées par
+            adresse e-mail puis <strong>réinsérées et sauvegardées dans le Cloud</strong> — profil,
+            progression et archivage automatique. Rien n’est inventé, rien n’est perdu, rien n’est
+            écrasé par du vide. La réinsertion se fait aussi <strong>automatiquement au démarrage</strong>.
+          </p>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleRestoreOldAccounts}
+              disabled={restoringAccounts || linkingCloud}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <UserPlus className={restoringAccounts ? 'h-4 w-4 animate-pulse' : 'h-4 w-4'} />
+              {restoringAccounts ? 'Réinsertion en cours…' : 'Réinsérer et sauvegarder les anciens comptes'}
+            </button>
+            <button
+              type="button"
+              onClick={handleLinkAllAccounts}
+              disabled={linkingCloud || restoringAccounts}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-blue-300 bg-white px-4 py-2.5 text-xs font-bold text-blue-800 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-200"
+            >
+              <Cloud className={linkingCloud ? 'h-4 w-4 animate-pulse' : 'h-4 w-4'} />
+              {linkingCloud ? 'Envoi en cours…' : 'Lier tous les comptes au Cloud'}
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadAccountsBackup}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-blue-300 bg-white px-4 py-2.5 text-xs font-bold text-blue-800 hover:bg-blue-50 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-200"
+            >
+              <Download className="h-4 w-4" />
+              Télécharger la sauvegarde
+            </button>
+          </div>
+          {restoreReport && (
+            <div
+              className="mt-2.5 rounded-lg bg-white/80 p-2.5 text-[11px] font-semibold text-blue-950 dark:bg-slate-900/70 dark:text-blue-100"
+              data-testid="restore-old-accounts-report"
+            >
+              <p>{describeAccountRestorePlan(restoreReport.plan)}</p>
+              <p className="mt-0.5">{describeAccountRestoreResult(restoreReport.result)}</p>
+              {restoreReport.plan.scannedSources.length > 0 && (
+                <p className="mt-0.5 text-blue-900/70 dark:text-blue-200/70">
+                  Sources explorées :{' '}
+                  {restoreReport.plan.scannedSources
+                    .map((source) => `${source.label} (${source.profiles})`)
+                    .join(' · ')}
+                </p>
+              )}
+              {restoreReport.result.failed.length > 0 && (
+                <p className="mt-0.5 text-rose-700 dark:text-rose-300">
+                  {restoreReport.result.failed.length} compte(s) en attente : la reprise est
+                  automatique dès que le réseau le permet.
+                </p>
+              )}
+              {restoreReport.plan.skipped.length > 0 && (
+                <p className="mt-0.5 text-amber-700 dark:text-amber-300">
+                  {restoreReport.plan.skipped.length} fiche(s) écartée(s) : comptes locaux
+                  historiques (prénom seul) ou fiches sans identifiant utilisable.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* All 5 States Reference & Interactive Simulation Controls */}
         <div className="mt-5 grid gap-3 border-t border-slate-100 pt-5 sm:grid-cols-2 dark:border-slate-800">
