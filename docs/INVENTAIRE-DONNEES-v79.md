@@ -9,15 +9,15 @@ famille par famille. Ne pas modifier à la main : relancer le script.
 
 | Indicateur | Valeur |
 | --- | --- |
-| Familles de contenu | **54** |
-| Modules importés par `index.ts` | **56** |
+| Familles de contenu | **55** |
+| Modules importés par `index.ts` | **57** |
 | Code de données compilé (minifié) | **7,46 Mo** |
 | Objets instanciés au démarrage | **57 579** |
 | Matières distinctes couvertes (union des familles) | **161** |
 | Poids compilé de l’**agrégat** `index.ts` | **6,36 Mo** |
 | Objets instanciés par l’**agrégat** | **759 736** |
-| Évaluation de l’agrégat (poste de mesure) | **5 414 ms** |
-| Mémoire vive de l’agrégat | **1 308 Mo** |
+| Évaluation de l’agrégat (poste de mesure) | **5 162 ms** |
+| Mémoire vive de l’agrégat | **1 314 Mo** |
 
 ## Les 25 familles les plus lourdes
 

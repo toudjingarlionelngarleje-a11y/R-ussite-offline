@@ -1,4 +1,5 @@
-import { ClassLevelId, ExamTrack } from '../types';
+import { ClassLevelId, ExamTrack, Subject } from '../types';
+import { isSubjectInScope, scopeBySubject, scopeSubjects } from './scope';
 import { getChapterIllustration } from '../lib/subjectDiagrams';
 import {
   CHAPTERS as BASE_CHAPTERS,
@@ -531,7 +532,11 @@ for (const exam of [
 /** v37.0 — seuls les examens réellement présents au catalogue sont référencés par une matière. */
 const EXAM_ID_SET = new Set(EXAMS.map((e) => e.id));
 
-export const SUBJECTS = [
+/**
+ * v78.9 — les définitions de matières sont construites une fois, puis filtrées
+ * par le périmètre (catalogue complet si aucun périmètre n’est fixé).
+ */
+const ALL_SUBJECTS: Subject[] = [
   ...BASE_SUBJECTS,
   ...EXTRA_SUBJECTS,
   ...MEGA_SUBJECTS,
@@ -581,6 +586,9 @@ export const SUBJECTS = [
     ])
   ).filter((examId) => EXAM_ID_SET.has(examId)),
 }));
+
+/** Les matières visibles : toutes, ou seulement celles du périmètre (lot C″). */
+export const SUBJECTS: Subject[] = scopeSubjects(ALL_SUBJECTS);
 
 /**
  * v42.0 — Réussite Plus : une matière dont TOUS les niveaux vont de la Terminale au Master
@@ -665,7 +673,7 @@ const SUBJECTS_V27 = SUBJECTS.filter(
     !NEW_SUBJECT_IDS_V762.has(s.id)
 );
 
-const RAW_CHAPTERS_BASE = [
+const RAW_CHAPTERS_BASE = scopeBySubject([
   ...BASE_CHAPTERS,
   ...EXTRA_CHAPTERS,
   ...MEGA_CHAPTERS,
@@ -686,7 +694,7 @@ const RAW_CHAPTERS_BASE = [
   ...LYCEE_CHAPTERS,
   // v17.9 — 720 chapitres scolaires (6 matières collège/lycée × 120 chapitres)
   ...COLLEGE_LYCEE_CHAPTERS,
-];
+]);
 
 /**
  * v19.0 — Extension universelle : 10 chapitres d’approfondissement pour
@@ -1041,7 +1049,7 @@ export const COURSES = [
   ...X47_EXTENSION.courses,
   // v76.4 — courses du programme de 1ère S (Tchad) : 80 chapitres par matière
   ...X764_EXTENSION.courses,
-].map((crs) => {
+].filter((crs) => (crs.subjectId ? isSubjectInScope(crs.subjectId) : true)).map((crs) => {
   const chapterDiagram = getChapterIllustration(SUBJECT_BY_ID.get(crs.subjectId), crs.chapterId);
   return {
     ...crs,
@@ -1109,7 +1117,7 @@ export const FICHES = [
   ...X47_EXTENSION.fiches,
   // v76.4 — fiches du programme de 1ère S (Tchad) : 80 chapitres par matière
   ...X764_EXTENSION.fiches,
-].map((fic) => {
+].filter((fic) => (fic.subjectId ? isSubjectInScope(fic.subjectId) : true)).map((fic) => {
   const classLevel =
     fic.classLevel ?? CHAPTER_CLASS_MAP[fic.chapterId] ?? getSubjectClassLevels(fic.subjectId)[0];
   return {
@@ -1185,7 +1193,7 @@ const CHAPTER_COVERAGE_QUESTIONS = buildMissingChapterExercises(
   SUBJECT_META_MAP
 );
 
-export const QUESTIONS = [...CORE_AND_MEGA_QUESTIONS, ...CHAPTER_COVERAGE_QUESTIONS].map((q) => {
+export const QUESTIONS = [...CORE_AND_MEGA_QUESTIONS, ...CHAPTER_COVERAGE_QUESTIONS].filter((q) => (q.subjectId ? isSubjectInScope(q.subjectId) : true)).map((q) => {
   const classLevel =
     q.classLevel ?? CHAPTER_CLASS_MAP[q.chapterId] ?? getSubjectClassLevels(q.subjectId)[0];
   return {
@@ -1266,7 +1274,7 @@ export const ANNALES = [
   ...buildLyceePapersV45(SUBJECTS, QUESTIONS, EXAMS),
   // v46.0 — quatre sujets d’examen supplémentaires par matière (sessions 2020-2023)
   ...buildExamPapersV46(SUBJECTS, QUESTIONS, EXAMS),
-].map((a) => {
+].filter((a) => (a.subjectId ? isSubjectInScope(a.subjectId) : true)).map((a) => {
   const examClasses = EXAM_CLASS_MAP[a.examId];
   const subjectClasses = getSubjectClassLevels(a.subjectId);
   const fallbackClass =
@@ -1334,7 +1342,7 @@ export const FLASHCARDS = [
   ...X47_EXTENSION.flashcards,
   // v76.4 — flashcards du programme de 1ère S (Tchad) : 80 chapitres par matière
   ...X764_EXTENSION.flashcards,
-].map((fc) => {
+].filter((fc) => (fc.subjectId ? isSubjectInScope(fc.subjectId) : true)).map((fc) => {
   const subjectId = CHAPTER_SUBJECT_ID[fc.chapterId] ?? (fc as { subjectId?: string }).subjectId;
   const isPremium = Boolean(fc.isPremium) || FULLY_PREMIUM_SUBJECT_IDS.has(subjectId ?? '');
   if (fc.diagramId) return { ...fc, isPremium };
