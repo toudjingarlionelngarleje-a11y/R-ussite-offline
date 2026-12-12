@@ -1,0 +1,41 @@
+{
+  "application": "Reussite Offline",
+  "kind": "sauvegarde-comptes",
+  "version": "v77.0",
+  "exportedAt": "2026-11-22T09:00:00.000Z",
+  "totalAccounts": 2,
+  "cloudConfirmed": 1,
+  "accounts": [
+    {
+      "id": "profile-1",
+      "name": "Amina",
+      "email": "Amina@Example.com",
+      "category": "lyceen",
+      "studyLevel": "Terminale (Baccalauréat)",
+      "examId": "bac-scientifique",
+      "plan": "premium",
+      "createdAt": "2025-01-05T10:00:00.000Z",
+      "onboardingCompleted": true,
+      "authProvider": "password",
+      "cloudStatus": "synced",
+      "cloudSavedAt": "2026-11-22T08:55:00.000Z",
+      "passwordPresent": true
+    },
+    {
+      "id": "profile-2",
+      "name": "Issouf",
+      "email": "issouf@example.com",
+      "category": "etudiant",
+      "studyLevel": "Licence 2",
+      "examId": "concours-admin",
+      "plan": "gratuit",
+      "createdAt": "2025-02-01T10:00:00.000Z",
+      "onboardingCompleted": false,
+      "authProvider": "password",
+      "cloudStatus": "pending",
+      "cloudSavedAt": null,
+      "passwordPresent": true
+    }
+  ],
+  "schemaVersion": "account-audit-1"
+}
