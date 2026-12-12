@@ -1,13 +1,22 @@
 # Plan P0-1 — démarrer vite : charger le catalogue à la demande
 
-**Cible :** v79.0 · **Statut :** planifié (non commencé) · **Rédigé en v78.2**
+**Cible :** v79.0 → v79.3 · **Statut :** **lot A livré en v78.3**, lots B à D à venir
 
 L’audit v78.0 a mesuré le défaut le plus lourd de l’application : le démarrage.
 Ce document est le plan de travail du chantier qui le corrige. Il existe parce
 que la v78.2 a d’abord posé le filet (CI + budgets) sans lequel ce refactor ne
 peut pas être tenté sans risque.
 
-## 1. Mesure de départ (v78.2, build de production)
+## 1. Mesure de départ (v78.3, `scripts/data-manifest.mjs`)
+
+L’inventaire exécute chaque famille séparément puis l’agrégat entier : il mesure
+le démarrage au lieu de l’estimer. Résultat : **759 736 objets**, **12,8 s**
+d’évaluation et **≈ 1,3 Go** de mémoire vive pour l’agrégat, contre 57 579 objets
+et 7,45 Mo pour l’ensemble des familles prises une à une. L’écart est le coût du
+contenu **dérivé** (exercices manquants, chemins de révision, fiches) fabriqué
+par `index.ts` au démarrage.
+
+Mesures du paquet (build de production v78.2) :
 
 | Indicateur | Valeur mesurée | Plafond v78.2 |
 | --- | --- | --- |
@@ -53,7 +62,7 @@ statiquement** : le navigateur les télécharge et les évalue avant de peindre.
 
 | Lot | Contenu | Sortie vérifiable | Durée |
 | --- | --- | --- | --- |
-| **A** | `scripts/data-manifest.mjs` : inventorie chaque famille (matières, octets, gzip) et écrit `src/data/manifest.json` | rapport chiffré par famille, commité | ½ j |
+| **A** ✅ | `scripts/data-manifest.mjs` : inventorie chaque famille (poids compilé, matières, éléments) et écrit `src/data/manifest.json` + `docs/INVENTAIRE-DONNEES-v79.md` | **livré en v78.3** — 54 familles, 759 736 objets mesurés, table « matière → familles » | ½ j |
 | **B** | Séparer `src/data/index.ts` en `core.ts` (statique) + un chargeur par famille ; l’API publique reste identique pour ne rien casser | `index` sous 400 Ko, tests verts | 1 j |
 | **C** | Façade `catalog.ts` + `useCatalog()` ; migration des 9 fichiers consommateurs (`AppContext`, `adaptiveEngine`, `owner`, 6 écrans) | chaque écran charge ce qu’il affiche | 1 ½ j |
 | **D** | AppContext : suppression des tableaux complets en mémoire (`QUESTIONS`, `FICHES`, `ANNALES` dérivés → accès par matière) ; plan de charge au premier écran | tas mesuré sous 300 Mo | 1 j |

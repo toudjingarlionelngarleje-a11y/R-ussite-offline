@@ -15,7 +15,8 @@
     "audit:comptes": "bash tools/account_audit/audit.sh",
     "test:elixir": "bash tools/account_audit/test.sh",
     "service:test": "bash services/account_service/test.sh",
-    "service:run": "cd services/account_service && mix run --no-halt"
+    "service:run": "cd services/account_service && mix run --no-halt",
+    "data:manifest": "node scripts/data-manifest.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
