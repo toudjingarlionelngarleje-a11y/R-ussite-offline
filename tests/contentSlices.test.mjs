@@ -15,6 +15,10 @@ import {
   buildIndexTitles,
   sliceForSubject,
   summarize,
+  chapterIdsOf,
+  bundleForChapter,
+  titlesForSubject,
+  summarizeBundle,
 } from '../scripts/lib/contentSlices.mjs';
 
 const catalogue = {
@@ -124,4 +128,78 @@ test('la somme des lots redonne le catalogue', () => {
   // `c4` appartient à une matière inexistante : il n’est dans aucun lot.
   assert.equal(totals.CHAPTERS, 3);
   assert.equal(totals.QUESTIONS, 3);
+});
+
+/* ------------------------------------------------------------------ *
+ * v78.7 — découpage par chapitre
+ * ------------------------------------------------------------------ */
+
+const riche = {
+  SUBJECTS: [{ id: 'maths', name: 'Mathématiques', examIds: [] }],
+  EXAMS: [],
+  CHAPTERS: [
+    { id: 'c2', subjectId: 'maths', title: 'Intégrales', order: 2 },
+    { id: 'c1', subjectId: 'maths', title: 'Dérivées', order: 1 },
+  ],
+  COURSES: [
+    { id: 'k1', subjectId: 'maths', chapterId: 'c1', title: 'Cours dérivées', sections: [{ title: 'a' }] },
+    { id: 'k2', subjectId: 'maths', chapterId: 'c2', title: 'Cours intégrales', sections: [] },
+  ],
+  FICHES: [{ id: 'f1', subjectId: 'maths', chapterId: 'c1', title: 'Fiche dérivées' }],
+  QUESTIONS: [
+    { id: 'q1', subjectId: 'maths', chapterId: 'c1' },
+    { id: 'q2', subjectId: 'maths', chapterId: 'c1' },
+    { id: 'q3', subjectId: 'maths', chapterId: 'c2' },
+  ],
+  FLASHCARDS: [{ id: 'fc1', subjectId: 'maths', chapterId: 'c1' }],
+  ANNALES: [
+    { id: 'a1', subjectId: 'maths', chapterIds: ['c1', 'c2'] },
+    { id: 'a2', subjectId: 'maths', chapterIds: ['c2'] },
+  ],
+};
+
+test('les chapitres sortent dans l’ordre du programme', () => {
+  assert.deepEqual(chapterIdsOf(sliceForSubject(riche, 'maths')), ['c1', 'c2']);
+});
+
+test('un lot de chapitre ne contient que ce chapitre', () => {
+  const bundle = bundleForChapter(sliceForSubject(riche, 'maths'), 'c1');
+  assert.equal(bundle.schema, 'catalogue-chapter-1');
+  assert.equal(bundle.chapter.id, 'c1');
+  assert.equal(bundle.course.id, 'k1');
+  assert.equal(bundle.fiche.id, 'f1');
+  assert.deepEqual(bundle.questions.map((q) => q.id), ['q1', 'q2']);
+  assert.deepEqual(bundle.flashcards.map((f) => f.id), ['fc1']);
+  // L’annale a1 cite c1 et c2 : elle apparaît dans les deux lots, c’est voulu.
+  assert.deepEqual(bundle.annales.map((a) => a.id), ['a1']);
+  // Aucun contenu de c2 ne fuit dans le lot de c1.
+  assert.equal(JSON.stringify(bundle).includes('Intégrales'), false);
+});
+
+test('un chapitre sans fiche ni flashcard reste valide', () => {
+  const bundle = bundleForChapter(sliceForSubject(riche, 'maths'), 'c2');
+  assert.equal(bundle.fiche, null);
+  assert.deepEqual(bundle.flashcards, []);
+  assert.equal(bundle.questions.length, 1);
+});
+
+test('un chapitre inconnu échoue franchement', () => {
+  assert.throws(() => bundleForChapter(sliceForSubject(riche, 'maths'), 'c9'), /Chapitre inconnu/);
+});
+
+test('l’index d’une matière porte les titres, sans contenu', () => {
+  const titles = titlesForSubject(sliceForSubject(riche, 'maths'));
+  assert.equal(titles.schema, 'catalogue-subject-titles-1');
+  assert.deepEqual(titles.chapters, [
+    { i: 'c1', t: 'Dérivées', o: 1 },
+    { i: 'c2', t: 'Intégrales', o: 2 },
+  ]);
+  assert.equal(JSON.stringify(titles).includes('Cours'), false);
+});
+
+test('le résumé d’un lot compte cours, fiche, QCM et flashcards', () => {
+  const summary = summarizeBundle(bundleForChapter(sliceForSubject(riche, 'maths'), 'c1'));
+  // chapitre + cours + fiche + 2 QCM + 1 flashcard = 6 ; les annales sont
+  // comptées à part, car une même annale peut couvrir plusieurs chapitres.
+  assert.deepEqual(summary, { objects: 6, questions: 2, flashcards: 1, annales: 1 });
 });

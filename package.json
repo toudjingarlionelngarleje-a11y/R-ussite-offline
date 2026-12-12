@@ -17,7 +17,8 @@
     "service:test": "bash services/account_service/test.sh",
     "service:run": "cd services/account_service && mix run --no-halt",
     "data:manifest": "node scripts/data-manifest.mjs",
-    "data:slices": "node scripts/subject-slices.mjs"
+    "data:slices": "node scripts/subject-slices.mjs",
+    "data:chapters": "node scripts/chapter-slices.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
