@@ -3,7 +3,7 @@
   "source": "src/data/index.ts",
   "aggregate": {
     "module": "index.ts",
-    "exportBytes": 6668055,
+    "exportBytes": 6668034,
     "items": 759736,
     "arrays": {
       "ANNALES": 9570,
@@ -29,8 +29,8 @@
   "totals": {
     "families": 55,
     "modules": 57,
-    "exportBytes": 7821119,
-    "sourceBytes": 987793,
+    "exportBytes": 7821098,
+    "sourceBytes": 988094,
     "items": 57579,
     "subjects": 161
   },
@@ -1667,8 +1667,8 @@
       "modules": [
         "scope.ts"
       ],
-      "sourceBytes": 3186,
-      "exportBytes": 814,
+      "sourceBytes": 3487,
+      "exportBytes": 793,
       "items": 0,
       "subjectCount": 0,
       "subjects": [],
