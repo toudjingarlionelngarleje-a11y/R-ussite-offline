@@ -1,7 +1,7 @@
 {
-  "releaseId": "v78.6",
-  "version": "78.6",
-  "code": 94,
+  "releaseId": "v78.7",
+  "version": "78.7",
+  "code": 95,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,20 +15,20 @@
     "languages": 50
   },
   "highlights": [
-    "Le chargement par matière est mesuré, et il tient ses promesses (v78.6) — un prototype découpe le catalogue en lots par matière : une session de cinq matières (maths, physique, SVT, français, anglais) construit 15 269 objets au lieu de 759 736, consomme 231 Mo au lieu de 1 308 Mo et se charge en 554 ms au lieu de 6 000 ms. C’est 50 fois moins d’objets.",
-    "L’index léger tient en 17 Ko (v78.6) — un fichier d’index porte les 250 matières, les 115 examens et tous les compteurs, sans un seul texte de contenu. Il peut donc être chargé d’entrée de jeu : les écrans de navigation n’ont plus besoin de construire le catalogue pour afficher une liste de matières.",
-    "La surprise du prototype : le poids (v78.6) — en JSON, une matière pèse environ 470 Ko gzip et cinq matières 2 399 Ko, soit plus que les 6,36 Mo compilés qui contiennent aujourd’hui tout le catalogue. Le découpage par matière est donc une victoire de mémoire et de temps, pas de bande passante ; pour gagner aussi en poids, il faudra un format compact ou des modules précalculés, pas du JSON brut.",
-    "L’index des titres n’a rien à faire au démarrage (v78.6) — 150 000 titres de chapitres pèsent 1 899 Ko gzip : c’est l’index de la recherche, à charger au moment de la recherche. Le prototype le prouve et le documente, plutôt que de le supposer.",
-    "Sept tests verrouillent la logique de découpage (v78.6) — index léger, index des titres, lots par matière, refus d’une matière inconnue, et vérification que la somme des lots redonne bien le catalogue.",
-    "121 + 7 tests applicatifs et 52 tests Elixir au vert (v78.6) — APK versionCode 94 signé v2 + v3, cache secure-v94-1. Aucun contenu pédagogique modifié : 250 matières, 150 000 chapitres, 150 145 QCM, 149 075 flashcards, 9 570 annales, 115 examens, 50 langues."
+    "Le chargement par chapitre est mesuré (v78.7) — un chapitre complet (cours, fiche, QCM, flashcards) pèse 3 Ko gzip en médiane, pour 5 objets. Ouvrir l’application, choisir une matière et lire dix chapitres coûte 60 Ko gzip et 902 objets, en 7 ms, contre 2,75 Mo gzip et 759 736 objets aujourd’hui.",
+    "L’index d’une matière tient en 15 Ko (v78.7) — les 600 titres de chapitres d’une matière s’affichent sans générer un seul cours. L’index global des 150 000 titres (1 899 Ko gzip) reste réservé à la recherche.",
+    "L’hypothèse du « format compact » est morte, et c’est mesuré (v78.7) — une table de chaînes fait passer le brut d’une matière de 6 582 à 4 686 Ko (−29 %) mais le gzip de 470 à 450 Ko (−4 %) : gzip exploite déjà cette redondance. Inutile d’écrire un encodeur.",
+    "L’arithmétique qui interdit de précalculer (v78.7) — une matière pèse 470 Ko gzip en JSON ; les 250 matières pèseraient 115 Mo gzip, soit 43 fois le catalogue compilé actuel (2,75 Mo). Le catalogue est petit parce qu’il est généré, pas stocké : on découpera les générateurs par matière, jamais les données.",
+    "1 200 lots de chapitre pèsent 3 582 Ko gzip (v78.7) — plus que les deux matières entières (940 Ko) : la compression perd son contexte d’un fichier à l’autre. Le chapitre est donc une unité d’affichage, pas de précache.",
+    "Six nouveaux tests et 52 tests Elixir au vert (v78.7) — lots de chapitre, ordre du programme, index de matière, chapitre inconnu, annale partagée entre deux chapitres. APK versionCode 95 signé v2 + v3, cache secure-v95-1. Aucun contenu pédagogique modifié : 250 matières, 150 000 chapitres, 150 145 QCM, 149 075 flashcards, 9 570 annales, 115 examens, 50 langues."
   ],
   "apk": {
-    "version": "78.6",
-    "versionCode": 94,
+    "version": "78.7",
+    "versionCode": 95,
     "bytes": 3762504,
-    "sha256": "0424a731bf4cfef0c1c6899744ed641d61b86033a2da1fcd5ad63238f91df15c",
+    "sha256": "80c0b1a89d76c1f1e997375a80114765f915d75aafebba9d7aa8937b10ae2baf",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-94.apk",
+    "versionedPath": "/downloads/reussite-offline-95.apk",
     "sizeLabel": "3,59 Mo"
   }
 }
