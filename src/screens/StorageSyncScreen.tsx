@@ -31,6 +31,11 @@ import {
   type AccountRestorePlan,
   type AccountRestoreResult,
 } from '../lib/accountRestore';
+// v77.1 — export de sauvegarde partagé avec l’outil Elixir `tools/account_audit`.
+import {
+  accountAuditExportFileName,
+  buildAccountAuditExport,
+} from '../lib/accountAuditExport';
 
 export const StorageSyncScreen: React.FC = () => {
   const {
@@ -76,39 +81,17 @@ export const StorageSyncScreen: React.FC = () => {
   };
 
   const handleDownloadAccountsBackup = () => {
-    const payload = {
-      application: 'Reussite Offline',
-      kind: 'sauvegarde-comptes',
-      version: ACCOUNT_RESTORE_VERSION,
-      exportedAt: new Date().toISOString(),
-      totalAccounts: state.profiles.length,
-      cloudConfirmed: cloudAccounts.savedInCloud,
-      accounts: state.profiles.map((profile) => {
-        const entry = cloudAccounts.entries.find(
-          (item) => item.email === profile.email.trim().toLowerCase()
-        );
-        return {
-          id: profile.id,
-          name: profile.name,
-          email: profile.email,
-          category: profile.category,
-          studyLevel: profile.studyLevel,
-          examId: profile.examId,
-          plan: profile.plan,
-          createdAt: profile.createdAt,
-          onboardingCompleted: profile.onboardingCompleted,
-          authProvider: profile.authProvider ?? 'password',
-          cloudStatus: entry?.status ?? 'pending',
-          cloudSavedAt: entry?.lastSavedAt ?? null,
-        };
-      }),
-      note: 'Liste des comptes reconstituée depuis l’appareil : aucun mot de passe ni code secret n’est inclus.',
-    };
+    // v77.1 — la structure de l’export est un contrat testé
+    // (`src/lib/accountAuditExport.ts`) relu par l’outil Elixir du dépôt.
+    const payload = buildAccountAuditExport({
+      profiles: state.profiles,
+      cloudAccounts,
+    });
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `sauvegarde-comptes-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = accountAuditExportFileName(payload.exportedAt);
     document.body.appendChild(link);
     link.click();
     link.remove();

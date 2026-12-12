@@ -1,7 +1,7 @@
 {
-  "releaseId": "v77.0",
-  "version": "77.0",
-  "code": 86,
+  "releaseId": "v77.1",
+  "version": "77.1",
+  "code": 87,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,20 +15,20 @@
     "languages": 50
   },
   "highlights": [
-    "Tous les anciens comptes réinsérés (v77.0) — l’application retrouve les comptes créés par les versions précédentes, où qu’ils aient été écrits sur le téléphone : état principal, copie de secours de l’appareil et anciennes sauvegardes. Les doublons sont fusionnés par adresse e-mail et aucun compte n’est laissé prisonnier de l’appareil.",
-    "Sauvegarde Cloud de chaque compte (v77.0) — chaque compte retrouvé est envoyé au Cloud (profil, progression, plan) puis relu pour vérification. La nouvelle version contient 9 comptes et 35 sauvegardes archivées : les 9 comptes ont reçu une sauvegarde fraîche au format v77.0.",
-    "Aucun mot de passe perdu, aucune donnée écrasée par du vide (v77.0) — lors de la fusion, l’ancienne fiche ne complète que les champs vides : un mot de passe enregistré reste en place, la date de création la plus ancienne est conservée et les fiches réellement incomplètes sont signalées au lieu d’être inventées.",
-    "Réinsertion automatique au démarrage (v77.0) — dès que le téléphone est en ligne, la réinsertion puis la sauvegarde Cloud s’exécutent une fois par session, sans aucune action et sans interrompre l’élève. Hors ligne, tout reste sur l’appareil et l’envoi reprend au retour du réseau.",
-    "Un bouton et un rapport clair (v77.0) — dans « Stockage et synchronisation », la carte « Anciens comptes » affiche les sources explorées, les comptes réinsérés, mis à jour, déjà à jour ou écartés, avec « Réinsérer et sauvegarder les anciens comptes » et « Lier tous les comptes au Cloud ».",
-    "Sauvegarde téléchargeable et vérifiable (v77.0) — le bouton « Télécharger la sauvegarde » produit un fichier JSON lisible (nom, e-mail, catégorie, niveau, plan, statut Cloud) sans aucun mot de passe ni code secret. 17 nouveaux tests couvrent la réinsertion ; 88 tests au vert."
+    "Un vérificateur de comptes écrit en Elixir (v77.1) — l’outil tools/account_audit relit la sauvegarde des comptes sans navigateur, sans réseau et sans dépendance : il signale les doublons d’adresse, les comptes sans identifiant utilisable, les progressions absentes et les profils non confirmés dans le Cloud.",
+    "Deux implémentations qui se contrôlent (v77.1) — la règle de fusion de l’application (fusion par e-mail, mot de passe jamais perdu, champs vides seulement complétés, date de création la plus ancienne) est rejouée à l’identique en Elixir, avec les mêmes attentes de test : une régression dans l’une des deux implémentations est détectée immédiatement.",
+    "Rapprochement appareil ↔ Cloud (v77.1) — avec un export des profils Cloud, l’outil liste les comptes à réinsérer, les profils présents dans le Cloud mais absents de l’appareil et les divergences de plan, de nom ou de niveau : la question « tous les anciens comptes sont-ils bien dans le Cloud ? » reçoit une réponse chiffrée.",
+    "Un export de sauvegarde normalisé et testé (v77.1) — le bouton « Télécharger la sauvegarde » produit désormais le contrat account-audit-1 : schéma versionné, version de l’application, statut Cloud par compte, commande d’audit, et toujours aucun mot de passe ni code secret. 7 tests verrouillent cette structure et sa cohérence avec app-release.json.",
+    "Une vérification automatisable (v77.1) — codes de sortie 0 (conforme), 1 (usage ou lecture) et 2 (anomalie), rapport JSON pour un script ou une CI, et mode --strict qui traite aussi les avertissements comme des échecs.",
+    "Zéro dépendance, zéro effet de bord (v77.1) — l’outil Elixir ne télécharge rien (mix deps.get inutile), ne modifie aucune base et n’ajoute aucun secret ; l’application reste identique pour l’élève et fonctionne toujours hors ligne. 95 tests applicatifs et 29 tests Elixir au vert."
   ],
   "apk": {
-    "version": "77.0",
-    "versionCode": 86,
+    "version": "77.1",
+    "versionCode": 87,
     "bytes": 3758408,
-    "sha256": "79c3e8e1dc8b59cb74f62b5d2a0d679c91b1206dcbc4bbdd8917a0eb4587f5ff",
+    "sha256": "b27694a1289492fce0a67f4991adf4189e610e3ad38afde9ffe3618c7f2586c1",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-86.apk",
+    "versionedPath": "/downloads/reussite-offline-87.apk",
     "sizeLabel": "3,58 Mo"
   }
 }

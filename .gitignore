@@ -245,3 +245,10 @@ android/keystore/*.keystore
 # v75.1 — accès temporaires remis aux élèves (jamais publiés)
 secrets/
 .cache/acces-temporaires.json
+
+# v77.1 — outil Elixir de vérification des comptes (binaires générés)
+tools/account_audit/_build/
+tools/account_audit/account_audit
+tools/account_audit/.elixir_ls/
+tools/account_audit/erl_crash.dump
+tools/account_audit/ebin/

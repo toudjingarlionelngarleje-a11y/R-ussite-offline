@@ -10,7 +10,9 @@
     "preview": "vite preview --host 0.0.0.0 --port 4173",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
-    "test:security": "node --test tests/*.test.mjs"
+    "test:security": "node --test tests/*.test.mjs",
+    "audit:comptes": "bash tools/account_audit/audit.sh",
+    "test:elixir": "cd tools/account_audit && mix test"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

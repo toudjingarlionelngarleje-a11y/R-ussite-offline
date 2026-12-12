@@ -1,0 +1,20 @@
+{
+  "accounts": [
+    {
+      "email": "amina@example.com",
+      "name": "Amina",
+      "plan": "premium",
+      "study_level": "Terminale (Baccalauréat)",
+      "password_hash": "pbkdf2$120000$abcdef$0123456789abcdef",
+      "cloud_state_json": { "sessions": 4 }
+    },
+    {
+      "email": "mariam@example.com",
+      "name": "Mariam",
+      "plan": "gratuit",
+      "study_level": "Terminale (Baccalauréat)",
+      "password_hash": "pbkdf2$120000$fedcba$0123456789abcdef",
+      "cloud_state_json": { "sessions": 1 }
+    }
+  ]
+}
