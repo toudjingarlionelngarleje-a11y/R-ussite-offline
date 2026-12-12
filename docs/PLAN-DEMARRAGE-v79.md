@@ -1,6 +1,6 @@
 # Plan P0-1 — démarrer vite : charger le catalogue à la demande
 
-**Cible :** v79.0 → v79.3 · **Statut :** **lot A livré (v78.3)**, **profil + première optimisation du lot B livrés (v78.4 : 13,3 s → 6,1 s)**, lot C à venir
+**Cible :** v79.0 → v79.3 · **Statut :** **lot A livré (v78.3)**, **profil et deux optimisations livrés (13,3 s → 6,0 s)**, lot C à venir
 
 L’audit v78.0 a mesuré le défaut le plus lourd de l’application : le démarrage.
 Ce document est le plan de travail du chantier qui le corrige. Il existe parce
@@ -64,6 +64,7 @@ statiquement** : le navigateur les télécharge et les évalue avant de peindre.
 | --- | --- | --- | --- |
 | **A** ✅ | `scripts/data-manifest.mjs` : inventorie chaque famille (poids compilé, matières, éléments) et écrit `src/data/manifest.json` + `docs/INVENTAIRE-DONNEES-v79.md` | **livré en v78.3** — 54 familles, 759 736 objets mesurés, table « matière → familles » | ½ j |
 | **B** | Profil par étape + suppression des parcours redondants dans les onze vagues (`src/data/levelCounts.ts`) | **fait en v78.4** : agrégat 13,3 s → **6,1 s**, compteurs identiques | 1 j |
+| **B″** | Profil CPU + nettoyage des intitulés sans expression régulière (`cleanV44Theme`) | **fait en v78.5** : 7,2 s → **6,0 s**, équivalence vérifiée sur 299 086 titres | ½ j |
 | **B′** | Séparer `src/data/index.ts` en `core.ts` statique + chargeurs par famille | `index` sous 400 Ko, tests verts | 1 j |
 | **C** | Façade `catalog.ts` + `useCatalog()` ; migration des 9 fichiers consommateurs (`AppContext`, `adaptiveEngine`, `owner`, 6 écrans) | chaque écran charge ce qu’il affiche | 1 ½ j |
 | **D** | AppContext : suppression des tableaux complets en mémoire (`QUESTIONS`, `FICHES`, `ANNALES` dérivés → accès par matière) ; plan de charge au premier écran | tas mesuré sous 300 Mo | 1 j |
