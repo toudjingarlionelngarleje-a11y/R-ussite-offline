@@ -18,7 +18,9 @@
     "service:run": "cd services/account_service && mix run --no-halt",
     "data:manifest": "node scripts/data-manifest.mjs",
     "data:slices": "node scripts/subject-slices.mjs",
-    "data:chapters": "node scripts/chapter-slices.mjs"
+    "data:chapters": "node scripts/chapter-slices.mjs",
+    "data:subject-cost": "node scripts/subject-cost.mjs",
+    "data:filter-proof": "node scripts/filter-proof.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
