@@ -68,6 +68,7 @@ statiquement** : le navigateur les télécharge et les évalue avant de peindre.
 | **B′** | Séparer `src/data/index.ts` en `core.ts` statique + chargeurs par famille | `index` sous 400 Ko, tests verts | 1 j |
 | **C** | Prototype mesuré : index léger (17 Ko gzip) + lots par matière (~470 Ko gzip chacun) | **fait en v78.6** : session de 5 matières = 15 269 objets, 554 ms, 231 Mo | ½ j |
 | **C″-0** | Mesures préalables : coût d’une matière (**11 ms, 3 003 objets**) et preuve du filtrage sur v19 (**order 601 ≠ 121**) | **fait en v78.8** | ½ j |
+| **C″-1** | Périmètre de matières `scope.ts` + preuve objet par objet : 4 tables strictement égales, 2 défauts localisés | **fait en v78.9** | 1 j |
 | **C″** | Découper les **générateurs** par matière (11 builders) : import à la demande, index précalculé | mesuré v78.7 : générer coûte ~8 µs/objet, un précalcul complet pèserait 115 Mo gzip (43× le catalogue) | 2 j |
 | **C′** | Façade `catalog.ts` + `useCatalog()` ; migration des 9 fichiers consommateurs (`AppContext`, `adaptiveEngine`, `owner`, 6 écrans) ; générateurs sortis du démarrage (précalcul au build) | chaque écran charge ce qu’il affiche | 2 j |
 | **D** | AppContext : suppression des tableaux complets en mémoire (`QUESTIONS`, `FICHES`, `ANNALES` dérivés → accès par matière) ; plan de charge au premier écran | tas mesuré sous 300 Mo | 1 j |

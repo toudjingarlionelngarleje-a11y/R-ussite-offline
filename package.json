@@ -20,7 +20,8 @@
     "data:slices": "node scripts/subject-slices.mjs",
     "data:chapters": "node scripts/chapter-slices.mjs",
     "data:subject-cost": "node scripts/subject-cost.mjs",
-    "data:filter-proof": "node scripts/filter-proof.mjs"
+    "data:filter-proof": "node scripts/filter-proof.mjs",
+    "data:scope-proof": "node scripts/scope-proof.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
