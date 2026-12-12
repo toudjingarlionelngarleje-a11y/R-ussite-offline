@@ -1,0 +1,74 @@
+name: CI
+
+# v78.2 — le filet de sécurité qui manquait. L’audit v78.0 notait la qualité en
+# ★★☆☆☆ : aucune vérification automatique ne protégeait les versions. À partir
+# d’ici, chaque poussée et chaque pull request passent le typage, les tests, le
+# build et les budgets de démarrage — sans quoi le refactor du catalogue (P0-1)
+# ne peut pas être tenté sereinement.
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Application (typage, tests, build, budgets)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Typage strict (tsc -b)
+        run: npx tsc -b
+
+      - name: Tests applicatifs et de sécurité
+        run: npm test
+
+      - name: Build de production
+        run: npm run build
+
+      - name: Budgets de démarrage (poids, précache, secrets)
+        run: node --test tests/bootBudget.test.mjs
+
+      - name: Conserver le paquet construit
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 7
+
+  elixir:
+    name: Services Elixir (comptes, vérificateur)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27'
+          elixir-version: '1.18'
+
+      - name: Tests du service de comptes
+        run: npm run service:test
+
+      - name: Tests du vérificateur de comptes
+        run: npm run test:elixir

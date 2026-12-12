@@ -69,6 +69,20 @@
   }
 }
 
+/* v78.2 — le réglage système « Réduire les animations » est respecté même quand
+   l’option interne n’est pas activée : c’est le cas de la majorité des élèves
+   migraineux ou sur appareil lent, qui ne cherchent pas le réglage dans l’app. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* Focus visibility for keyboard navigation */
 :focus-visible {
   outline: 3px solid #2563eb;

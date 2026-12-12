@@ -200,6 +200,16 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      {/* v78.2 — lien d’évitement : au clavier, la première tabulation permet de
+          sauter l’en-tête et les menus pour aller directement au contenu. */}
+      {!isFocusLocked && (
+        <a
+          href="#contenu-principal"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-blue-700 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-white focus:shadow-lg"
+        >
+          Aller au contenu principal
+        </a>
+      )}
       {/* Top Header Bar */}
       {!isFocusLocked && (
         <header
@@ -461,7 +471,12 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         )}
 
         {/* Main Content Area */}
-        <main className={`min-w-0 flex-1 px-3 py-5 sm:px-6 ${!isFocusLocked ? 'pb-28 lg:pb-10' : 'pb-8'}`}>
+        <main
+          id="contenu-principal"
+          tabIndex={-1}
+          aria-label="Contenu de l’écran"
+          className={`min-w-0 flex-1 px-3 py-5 sm:px-6 ${!isFocusLocked ? 'pb-28 lg:pb-10' : 'pb-8'}`}
+        >
           {!isFocusLocked && <AppUpdatePrompt />}
           {!isFocusLocked && <MobileDownloadBanner />}
           {children}

@@ -11,8 +11,9 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
     "test:security": "node --test tests/*.test.mjs",
+    "test:budget": "node --test tests/bootBudget.test.mjs",
     "audit:comptes": "bash tools/account_audit/audit.sh",
-    "test:elixir": "cd tools/account_audit && mix test",
+    "test:elixir": "bash tools/account_audit/test.sh",
     "service:test": "bash services/account_service/test.sh",
     "service:run": "cd services/account_service && mix run --no-halt"
   },

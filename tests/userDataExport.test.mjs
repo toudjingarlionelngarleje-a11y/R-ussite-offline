@@ -7,6 +7,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { buildSync } from 'esbuild';
 
 const result = buildSync({
@@ -105,7 +106,13 @@ test('le document complet est daté, versionné et sans secret', () => {
   assert.equal(serialized.includes('google-sub-123'), false);
   assert.equal(serialized.includes('Bearer'), false);
   assert.deepEqual(document.stats, { sessions: 2, notes: 1, highlights: 3, studyPlanItems: 1 });
-  assert.equal(document.appVersion, '78.1');
+  // La version suit celle de l’application : on la lit à la source pour que ce
+  // test ne casse pas à chaque nouvelle version (il doit vérifier la présence du
+  // champ, pas un numéro figé).
+  const appVersion = fs
+    .readFileSync(new URL('../src/lib/appVersion.ts', import.meta.url).pathname, 'utf8')
+    .match(/APP_VERSION\s*=\s*'([^']+)'/)[1];
+  assert.equal(document.appVersion, appVersion, 'l’export doit porter la version courante');
 });
 
 test('les champs absents ne cassent pas l’export', () => {
