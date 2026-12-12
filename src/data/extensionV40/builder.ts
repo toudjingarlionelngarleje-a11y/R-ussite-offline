@@ -9,6 +9,7 @@ import { getSubjectClassLevels } from '../hyperExpansion72/classLevels';
 import { getSubjectDiagramGallery } from '../../lib/subjectDiagrams';
 import { X40_ATELIER_MODULES } from './modules';
 import { ExtensionModuleTuple, ExtensionSubjectModules } from '../extensionV23/types';
+import { countLevelsBySubject, levelsFor } from '../levelCounts';
 
 interface Stage {
   suffix: string;
@@ -219,6 +220,7 @@ function buildWave(
   options: { idPrefix: string; zone: string; annalesCount: number; label: string }
 ): V40Bundle {
   const maxOrder = maxOrders(existing);
+  const levelCounts = countLevelsBySubject(existing);
   const bundles: CenturionBundle[] = [];
   const covered = new Set<string>();
   let illustrated = 0;
@@ -233,10 +235,7 @@ function buildWave(
     const levels = getSubjectClassLevels(subject.id);
     const usableLevels = levels.length > 0 ? levels : (['terminale'] as ClassLevelId[]);
     const startOrder = (maxOrder[subject.id] ?? 0) + 1;
-    const levelLoad: Record<string, number> = {};
-    usableLevels.forEach((lvl) => {
-      levelLoad[lvl] = existing.filter((ch) => ch.subjectId === subject.id && ch.classLevel === lvl).length;
-    });
+    const levelLoad = levelsFor(levelCounts, subject.id, usableLevels);
     const pickLevel = (): ClassLevelId => {
       let best = usableLevels[0];
       for (const lvl of usableLevels) {

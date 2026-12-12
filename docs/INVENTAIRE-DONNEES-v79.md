@@ -11,13 +11,13 @@ famille par famille. Ne pas modifier à la main : relancer le script.
 | --- | --- |
 | Familles de contenu | **54** |
 | Modules importés par `index.ts` | **56** |
-| Code de données compilé (minifié) | **7,45 Mo** |
+| Code de données compilé (minifié) | **7,46 Mo** |
 | Objets instanciés au démarrage | **57 579** |
 | Matières distinctes couvertes (union des familles) | **161** |
 | Poids compilé de l’**agrégat** `index.ts` | **6,36 Mo** |
 | Objets instanciés par l’**agrégat** | **759 736** |
-| Évaluation de l’agrégat (poste de mesure) | **13 635 ms** |
-| Mémoire vive de l’agrégat | **1 320 Mo** |
+| Évaluation de l’agrégat (poste de mesure) | **6 039 ms** |
+| Mémoire vive de l’agrégat | **1 310 Mo** |
 
 ## Les 25 familles les plus lourdes
 
@@ -31,8 +31,8 @@ famille par famille. Ne pas modifier à la main : relancer le script.
 | `extensionV36` | 1 | 216 Ko | 0 | 0 |
 | `extensionV764` | 1 | 213 Ko | 0 | 0 |
 | `languagesV65` | 2 | 178 Ko | 28 | 0 |
-| `extensionV37` | 1 | 131 Ko | 0 | 0 |
-| `extensionV32` | 1 | 120 Ko | 0 | 0 |
+| `extensionV37` | 1 | 132 Ko | 0 | 0 |
+| `extensionV32` | 1 | 121 Ko | 0 | 0 |
 | `extensionV29` | 1 | 117 Ko | 0 | 0 |
 | `extensionV30` | 1 | 116 Ko | 0 | 0 |
 | `ultraCatalog` | 1 | 103 Ko | 108 | 18 |

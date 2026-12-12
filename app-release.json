@@ -1,7 +1,7 @@
 {
-  "releaseId": "v78.3",
-  "version": "78.3",
-  "code": 91,
+  "releaseId": "v78.4",
+  "version": "78.4",
+  "code": 92,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,20 +15,20 @@
     "languages": 50
   },
   "highlights": [
-    "L’inventaire du catalogue est mesuré, plus estimé (v78.3) — un nouveau script compile et exécute chaque famille de contenu séparément, puis l’agrégat entier. Résultat vérifié : le démarrage instancie 759 736 objets, coûte 12,8 s d’évaluation et environ 1,3 Go de mémoire vive, contre 57 579 objets pour les familles prises une à une. L’écart, c’est le contenu dérivé fabriqué au démarrage : c’est exactement ce que le lot suivant doit déplacer hors du chemin critique.",
-    "Une table « matière → familles » prête pour le découpage (v78.3) — l’inventaire relève, pour chacune des 54 familles, les matières qu’elle fournit : 161 matières identifiées côté familles, et les familles transverses (chemins de révision, savoir du coach, langues) repérées comme telles. C’est la table de correspondance dont le chargement à la demande aura besoin ; elle n’existait nulle part.",
-    "Les compteurs publiés sont désormais vérifiés par un test (v78.3) — les nombres du manifeste (250 matières, 150 000 chapitres, 150 145 QCM, 149 075 flashcards, 9 570 annales, 115 examens) sont confrontés à app-release.json à chaque exécution des tests. Si le catalogue et la vitrine divergent, la CI échoue au lieu de laisser passer.",
-    "L’inventaire ne peut pas devenir faux en silence (v78.3) — la commande node scripts/data-manifest.mjs --check tourne en intégration continue : modifier les données sans régénérer le manifeste fait échouer la construction. Le fichier est déterministe (aucun horodatage), donc le diff reste lisible.",
-    "Lot A du plan P0-1 terminé (v78.3) — docs/INVENTAIRE-DONNEES-v79.md publie les 25 familles les plus lourdes avec leur poids compilé : megaExpansion50 (1 203 Ko), centurion100 (1 053 Ko), hyperExpansion72 (944 Ko), curriculumExpansion (723 Ko), millennium100 (420 Ko). Le découpage du lot B peut commencer sur des chiffres, pas des impressions.",
-    "117 tests applicatifs et 52 tests Elixir au vert (v78.3) — cinq nouveaux tests vérifient la cohérence de l’inventaire ; l’APK versionCode 91 est signé v2 + v3, cache secure-v91-1. Aucun contenu pédagogique modifié : 250 matières, 150 000 chapitres, 150 145 QCM, 149 075 flashcards, 9 570 annales, 115 examens, 50 langues."
+    "Le catalogue se construit deux fois plus vite (v78.4) — la construction des données au démarrage est passée de 13 333 ms à 6 057 ms, soit −54 %, mesuré par l’inventaire et non estimé. Ce sont des secondes de processeur retirées du chemin critique, avant le premier écran utile : sur un téléphone modeste, l’écart se voit tout de suite.",
+    "La cause était un calcul redondant, pas un manque de puissance (v78.4) — les onze vagues d’extension comptaient les chapitres déjà présents par matière et par niveau en refiltrant à chaque fois une liste de 140 000 chapitres : environ 750 parcours complets par vague. Un seul passage suffit (src/data/levelCounts.ts). La vague du programme de 1re S est passée de 3 920 ms à 433 ms.",
+    "Contenu identique, prouvé et non supposé (v78.4) — le manifeste déterministe de la v78.3 ne diffère, après optimisation, que par deux nombres d’octets de code : 759 736 objets, 250 matières, 150 000 chapitres, 150 145 QCM, 149 075 flashcards, 9 570 annales, 115 examens. Les 117 tests passent, dont ceux qui confrontent ces compteurs à app-release.json.",
+    "Un profil par étape publié (v78.4) — docs/DEMARRAGE-v78.4.md donne le temps de chaque étape avant correction (X37 : 2 826 ms, X764 : 3 920 ms, dérivations finales : ~1,5 s) et après. C’est ce découpage qui rend la suite du chantier pilotable.",
+    "Ce qui reste à faire est nommé (v78.4) — la mémoire est inchangée (1 310 Mo pour 759 736 objets) et les 6,36 Mo de données sont toujours tous chargés : le chargement par matière (lot C) reste nécessaire pour cela. Le plan docs/PLAN-DEMARRAGE-v79.md est à jour.",
+    "117 tests applicatifs et 52 tests Elixir au vert (v78.4) — APK versionCode 92 signé v2 + v3, cache secure-v92-1. Aucun contenu pédagogique modifié : 250 matières, 150 000 chapitres, 150 145 QCM, 149 075 flashcards, 9 570 annales, 115 examens, 50 langues."
   ],
   "apk": {
-    "version": "78.3",
-    "versionCode": 91,
+    "version": "78.4",
+    "versionCode": 92,
     "bytes": 3762504,
-    "sha256": "27ba46290849e4b1d0625843b0ad1ee440d35c85f9a29599f6696d776c3f16b6",
+    "sha256": "de1a9432f76a534baa5a297d9fcfad7998de848a1e7acba33dfcbd68a4392e32",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-91.apk",
+    "versionedPath": "/downloads/reussite-offline-92.apk",
     "sizeLabel": "3,59 Mo"
   }
 }

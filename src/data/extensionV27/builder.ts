@@ -10,6 +10,7 @@ import { getSubjectDiagramGallery } from '../../lib/subjectDiagrams';
 import { NEW_SUBJECT_MODULES_V27 } from '../newSubjectsV27/modules';
 import { X27_BOOST_MODULES } from './boostModules';
 import { ExtensionModuleTuple, ExtensionSubjectModules } from '../extensionV23/types';
+import { countLevelsBySubject, levelsFor } from '../levelCounts';
 
 interface Stage {
   suffix: string;
@@ -96,6 +97,7 @@ function buildWave(
   options: { idPrefix: string; zone: string; levelWindow?: 'all' | 'top4'; annalesCount: number; label: string }
 ): V27Bundle {
   const maxOrder = maxOrders(existing);
+  const levelCounts = countLevelsBySubject(existing);
   const bundles: CenturionBundle[] = [];
   const covered = new Set<string>();
   let illustrated = 0;
@@ -111,10 +113,7 @@ function buildWave(
     const startOrder = (maxOrder[subject.id] ?? 0) + 1;
     // Équilibrage : on complète d'abord les niveaux qui comptent le moins de chapitres,
     // afin qu'aucun niveau ne se retrouve surchargé par rapport aux autres.
-    const levelLoad: Record<string, number> = {};
-    usableLevels.forEach((lvl) => {
-      levelLoad[lvl] = existing.filter((ch) => ch.subjectId === subject.id && ch.classLevel === lvl).length;
-    });
+    const levelLoad = levelsFor(levelCounts, subject.id, usableLevels);
     const pickLevel = (): ClassLevelId => {
       let best = usableLevels[0];
       for (const lvl of usableLevels) {

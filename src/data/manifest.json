@@ -3,7 +3,7 @@
   "source": "src/data/index.ts",
   "aggregate": {
     "module": "index.ts",
-    "exportBytes": 6667089,
+    "exportBytes": 6666692,
     "items": 759736,
     "arrays": {
       "ANNALES": 9570,
@@ -29,8 +29,8 @@
   "totals": {
     "families": 54,
     "modules": 56,
-    "exportBytes": 7816939,
-    "sourceBytes": 984637,
+    "exportBytes": 7818919,
+    "sourceBytes": 984607,
     "items": 57579,
     "subjects": 161
   },
@@ -440,8 +440,8 @@
       "modules": [
         "extensionV36/builder.ts"
       ],
-      "sourceBytes": 9078,
-      "exportBytes": 221081,
+      "sourceBytes": 9152,
+      "exportBytes": 221246,
       "items": 0,
       "subjectCount": 0,
       "subjects": [],
@@ -454,7 +454,7 @@
         "extensionV764/index.ts"
       ],
       "sourceBytes": 141,
-      "exportBytes": 217746,
+      "exportBytes": 217911,
       "items": 0,
       "subjectCount": 0,
       "subjects": [],
@@ -468,7 +468,7 @@
         "languagesV65/subjects.ts"
       ],
       "sourceBytes": 1929,
-      "exportBytes": 181846,
+      "exportBytes": 182011,
       "items": 28,
       "subjectCount": 0,
       "subjects": [],
@@ -482,8 +482,8 @@
       "modules": [
         "extensionV37/builder.ts"
       ],
-      "sourceBytes": 8091,
-      "exportBytes": 134591,
+      "sourceBytes": 8080,
+      "exportBytes": 134756,
       "items": 0,
       "subjectCount": 0,
       "subjects": [],
@@ -495,8 +495,8 @@
       "modules": [
         "extensionV32/builder.ts"
       ],
-      "sourceBytes": 7315,
-      "exportBytes": 123227,
+      "sourceBytes": 7304,
+      "exportBytes": 123392,
       "items": 0,
       "subjectCount": 0,
       "subjects": [],
@@ -508,8 +508,8 @@
       "modules": [
         "extensionV29/builder.ts"
       ],
-      "sourceBytes": 7505,
-      "exportBytes": 119810,
+      "sourceBytes": 7494,
+      "exportBytes": 119975,
       "items": 0,
       "subjectCount": 0,
       "subjects": [],
@@ -521,8 +521,8 @@
       "modules": [
         "extensionV30/builder.ts"
       ],
-      "sourceBytes": 7218,
-      "exportBytes": 118272,
+      "sourceBytes": 7207,
+      "exportBytes": 118437,
       "items": 0,
       "subjectCount": 0,
       "subjects": [],
@@ -576,7 +576,7 @@
         "extensionV40/index.ts"
       ],
       "sourceBytes": 138,
-      "exportBytes": 101919,
+      "exportBytes": 102084,
       "items": 0,
       "subjectCount": 0,
       "subjects": [],
@@ -588,8 +588,8 @@
       "modules": [
         "extensionV27/builder.ts"
       ],
-      "sourceBytes": 10325,
-      "exportBytes": 101283,
+      "sourceBytes": 10314,
+      "exportBytes": 101448,
       "items": 0,
       "subjectCount": 0,
       "subjects": [],
@@ -648,8 +648,8 @@
       "modules": [
         "extensionV26/builder.ts"
       ],
-      "sourceBytes": 10267,
-      "exportBytes": 100654,
+      "sourceBytes": 10256,
+      "exportBytes": 100819,
       "items": 0,
       "subjectCount": 0,
       "subjects": [],
@@ -749,8 +749,8 @@
         "languagesV51/builder.ts",
         "languagesV51/subjects.ts"
       ],
-      "sourceBytes": 9743,
-      "exportBytes": 97141,
+      "sourceBytes": 9716,
+      "exportBytes": 97306,
       "items": 12,
       "subjectCount": 0,
       "subjects": [],
@@ -1057,8 +1057,8 @@
       "modules": [
         "extensionV31/builder.ts"
       ],
-      "sourceBytes": 7430,
-      "exportBytes": 61384,
+      "sourceBytes": 7419,
+      "exportBytes": 61549,
       "items": 0,
       "subjectCount": 0,
       "subjects": [],
