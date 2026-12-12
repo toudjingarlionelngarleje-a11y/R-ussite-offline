@@ -1,23 +1,17 @@
 /**
- * v72.0 — Téléchargement obligatoire d’une matière.
+ * v78.1 — préparation d’une matière sur l’appareil, dite honnêtement.
  *
- * L’application fonctionne sans connexion : compte, planning, coach, notes,
- * examens blancs, statistiques. Seul le **contenu pédagogique d’une matière**
- * (cours, schémas, fiches, flashcards, QCM, annales) doit être préparé sur
- * l’appareil une première fois, avec la connexion. Ce panneau explique la
- * règle et lance le téléchargement ; il remplace le contenu tant que la
- * matière n’est pas sur l’appareil.
+ * Le contenu d’une matière (cours, schémas, fiches, flashcards, QCM, annales)
+ * est **déjà embarqué** dans l’application : ce panneau ne télécharge donc rien.
+ * Il demande un geste explicite, puis marque la matière comme disponible hors
+ * ligne — **même sans connexion**.
+ *
+ * La v72.0 présentait ici une barre de progression simulée et exigeait une
+ * connexion pour « télécharger » un contenu déjà présent : c’était faux, et
+ * bloquant pour un élève hors réseau. Corrigé en v78.1.
  */
 import React from 'react';
-import {
-  ArrowLeft,
-  BookOpen,
-  CheckCircle2,
-  DownloadCloud,
-  Loader2,
-  ShieldCheck,
-  WifiOff,
-} from 'lucide-react';
+import { ArrowLeft, BookOpen, CheckCircle2, DownloadCloud, ShieldCheck } from 'lucide-react';
 import { BRAND_LOGO } from '../lib/branding';
 import { SUBJECTS, useApp } from '../context/AppContext';
 
@@ -33,10 +27,10 @@ export const SubjectDownloadGate: React.FC<SubjectDownloadGateProps> = ({
   contentLabel,
   onBack,
 }) => {
-  const { state, downloadSubjectBundle, downloadingIds, isOnline } = useApp();
+  const { state, downloadSubjectBundle } = useApp();
   const subject = SUBJECTS.find((s) => s.id === subjectId);
   const key = `subject:${subjectId}`;
-  const progress = downloadingIds[key];
+  const alreadyReady = Boolean(state.downloadedItems[key]);
   const name = subject?.name ?? 'cette matière';
   const sizeKb = subject?.sizeKb ?? 0;
 
@@ -49,7 +43,7 @@ export const SubjectDownloadGate: React.FC<SubjectDownloadGateProps> = ({
           </span>
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-wide text-blue-700 dark:text-blue-300">
-              Matière à télécharger
+              Contenu déjà embarqué
             </p>
             <p className="truncate text-base font-extrabold text-slate-900 dark:text-white">{name}</p>
           </div>
@@ -57,7 +51,8 @@ export const SubjectDownloadGate: React.FC<SubjectDownloadGateProps> = ({
 
         <div className="space-y-4 px-5 py-5">
           <p className="text-sm font-semibold leading-relaxed text-slate-700 dark:text-slate-200">
-            Télécharge {name} une seule fois, avec la connexion, pour ouvrir {contentLabel} sans réseau.
+            Le contenu de {name} est déjà dans l’application : un geste suffit pour ouvrir {contentLabel}
+            sans réseau — même si tu n’as aucune connexion.
           </p>
 
           <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-300">
@@ -67,7 +62,9 @@ export const SubjectDownloadGate: React.FC<SubjectDownloadGateProps> = ({
             </li>
             <li className="flex items-start gap-2">
               <DownloadCloud className="mt-0.5 h-4 w-4 shrink-0 text-blue-700 dark:text-blue-300" />
-              {sizeKb > 0 ? `Environ ${Math.round(sizeKb / 1024)} Mo sur l’appareil.` : 'Préparé sur l’appareil.'}
+              {sizeKb > 0
+                ? `Environ ${Math.round(sizeKb / 1024)} Mo, déjà présents sur l’appareil.`
+                : 'Déjà présent sur l’appareil.'}
             </li>
             <li className="flex items-start gap-2">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
@@ -75,39 +72,24 @@ export const SubjectDownloadGate: React.FC<SubjectDownloadGateProps> = ({
             </li>
           </ul>
 
-          {progress !== undefined ? (
-            <div className="space-y-2" data-testid="subject-download-progress">
-              <div className="flex items-center gap-2 text-xs font-bold text-blue-800 dark:text-blue-200">
-                <Loader2 className="h-4 w-4 animate-spin" /> Téléchargement de {name}… {progress} %
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                <div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${progress}%` }} />
-              </div>
-            </div>
-          ) : !isOnline ? (
-            <div
-              className="flex items-start gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200"
-              data-testid="subject-download-offline"
-            >
-              <WifiOff className="mt-0.5 h-4 w-4 shrink-0" />
-              Pas de connexion pour le moment. Dès qu’elle revient, touche « Télécharger {name} » une seule fois.
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => downloadSubjectBundle(subjectId)}
-              className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-blue-700 px-4 text-sm font-extrabold text-white hover:bg-blue-800"
-              data-testid="subject-download-button"
-            >
-              <DownloadCloud className="h-5 w-5" /> Télécharger {name}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => downloadSubjectBundle(subjectId)}
+            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-blue-700 px-4 text-sm font-extrabold text-white hover:bg-blue-800"
+            data-testid="subject-download-button"
+          >
+            <DownloadCloud className="h-5 w-5" />
+            {alreadyReady ? 'Rouvrir hors ligne' : `Ouvrir ${contentLabel} hors ligne`}
+          </button>
+          <p className="text-center text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            Aucun téléchargement : rien ne sort de l’appareil, aucune donnée mobile n’est utilisée.
+          </p>
 
           <p className="flex items-start gap-2 rounded-2xl bg-slate-50 px-3 py-2.5 text-[11px] font-medium leading-relaxed text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
             <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            Le reste de l’application reste disponible sans connexion : création de compte, planning, coach,
-            notes, favoris, examens blancs et statistiques. Seuls les contenus des matières non téléchargées
-            attendent une connexion.
+            Toute l’application fonctionne sans connexion : compte, planning, coach, notes, favoris, examens
+            blancs, statistiques et le contenu des matières. Ce geste ne fait que confirmer que la matière est
+            prête sur cet appareil.
           </p>
 
           {onBack && (
@@ -120,9 +102,9 @@ export const SubjectDownloadGate: React.FC<SubjectDownloadGateProps> = ({
             </button>
           )}
 
-          {state.downloadedItems[`subject:${subjectId}`] && (
-            <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
-              Cette matière est déjà sur l’appareil : l’écran va s’ouvrir.
+          {alreadyReady && (
+            <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400" data-testid="subject-download-offline">
+              Cette matière est déjà disponible hors ligne sur cet appareil.
             </p>
           )}
         </div>

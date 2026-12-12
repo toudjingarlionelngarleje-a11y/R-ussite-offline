@@ -1,4 +1,5 @@
 import React, { Suspense, useEffect } from 'react';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { LoadingScreen } from './components/LoadingScreen';
 import { AppProvider, useApp } from './context/AppContext';
@@ -92,7 +93,9 @@ const ScreenRouter: React.FC = () => {
   if (!activeProfile && screen !== 'welcome' && screen !== 'auth' && screen !== 'install-app' && screen !== 'privacy-policy') {
     return withConsentBanner(
       <Layout>
-        <AuthScreen />
+        <ErrorBoundary screenName="auth" resetKey="auth">
+          <AuthScreen />
+        </ErrorBoundary>
       </Layout>
     );
   }
@@ -176,17 +179,28 @@ const ScreenRouter: React.FC = () => {
     }
   };
 
-  return withConsentBanner(<Layout>{renderScreen()}</Layout>);
+  // v78.1 — une erreur dans un écran ne casse plus toute l’application :
+  // la barrière affiche un écran de secours et l’élève peut continuer.
+  return withConsentBanner(
+    <Layout>
+      <ErrorBoundary screenName={screen} resetKey={screen}>
+        {renderScreen()}
+      </ErrorBoundary>
+    </Layout>
+  );
 };
 
 const ScreenFallback: React.FC = () => <LoadingScreen />;
 
 export const App: React.FC = () => (
-  <AppProvider>
-    <Suspense fallback={<ScreenFallback />}>
-      <ScreenRouter />
-    </Suspense>
-  </AppProvider>
+  // Barrière racine : même une erreur du fournisseur d’état laisse une porte de sortie.
+  <ErrorBoundary root screenName="application">
+    <AppProvider>
+      <Suspense fallback={<ScreenFallback />}>
+        <ScreenRouter />
+      </Suspense>
+    </AppProvider>
+  </ErrorBoundary>
 );
 
 export default App;

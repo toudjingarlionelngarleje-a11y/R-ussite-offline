@@ -20,6 +20,7 @@ import {
 } from '../data';
 import { COACH_KNOWLEDGE_STATS } from '../data/coachKnowledge';
 import { markAppReady, markSlowBoot } from '../lib/bootSplash';
+import { buildUserDataExport, buildUserDataExportFileName } from '../lib/userDataExport';
 import { generateAdaptiveStudyPlan, formatIsoDate } from '../lib/planner';
 import { computeNextFlashcardReview } from '../lib/sm2';
 import {
@@ -258,7 +259,7 @@ const DEFAULT_ACCESSIBILITY: AccessibilitySettings = {
 
 const DEFAULT_PRIVACY: PrivacySettings = {
   analyticsConsent: false,
-  aiAssistanceConsent: true,
+  aiAssistanceConsent: false,
   localEncryptionEnabled: true,
   syncMultiDevice: true,
   acceptedPolicyDate: '2026-11-22',
@@ -3338,42 +3339,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         notify('Déjà présent sur cet appareil (aucun re-téléchargement inutile).', 'info');
         return;
       }
-      if (!isOnline) {
-        notify('Ce contenu se télécharge avec la connexion. Connecte-toi une fois : il restera ensuite sur ton appareil, même sans réseau.', 'warning');
-        return;
-      }
-      if (downloadingIds[key] !== undefined) return;
-
-      setDownloadingIds((prev) => ({ ...prev, [key]: 15 }));
-      const steps = [40, 75, 100];
-      steps.forEach((pct, idx) => {
-        window.setTimeout(() => {
-          if (pct < 100) {
-            setDownloadingIds((prev) => ({ ...prev, [key]: pct }));
-          } else {
-            setDownloadingIds((prev) => {
-              const copy = { ...prev };
-              delete copy[key];
-              return copy;
-            });
-            setState((prev) => ({
-              ...prev,
-              downloadedItems: {
-                ...prev.downloadedItems,
-                [key]: {
-                  ...item,
-                  id: key,
-                  downloadedAt: new Date().toISOString(),
-                  version: 1,
-                },
-              },
-            }));
-            notify(`Téléchargé sur ton appareil : ${item.title} (${item.sizeKb} Ko)`, 'success');
-          }
-        }, (idx + 1) * 260);
-      });
+      // v78.1 — le contenu est déjà embarqué dans l’application : on l’inscrit
+      // comme disponible hors ligne, immédiatement et sans réseau. Plus de fausse
+      // barre de progression, plus d’exigence de connexion pour un fichier déjà
+      // présent sur l’appareil.
+      setState((prev) => ({
+        ...prev,
+        downloadedItems: {
+          ...prev.downloadedItems,
+          [key]: {
+            ...item,
+            id: key,
+            downloadedAt: new Date().toISOString(),
+            version: 2,
+          },
+        },
+      }));
+      notify(`Disponible hors ligne : ${item.title}`, 'success');
     },
-    [state.downloadedItems, isOnline, downloadingIds, notify]
+    [state.downloadedItems, notify]
   );
 
   const downloadSubjectBundle = useCallback(
@@ -3996,8 +3980,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const exportUserData = useCallback(() => {
-    exportJsonDownload(`reussite-offline-export-${formatIsoDate(new Date())}.json`, {
-      exportedAt: new Date().toISOString(),
+    // v78.1 — export en liste blanche : jamais d’empreinte de mot de passe,
+    // jamais de code de secours 2FA, jamais de jeton (cf. lib/userDataExport).
+    const now = new Date().toISOString();
+    const document = buildUserDataExport({
       profile: activeProfile,
       sessions: state.sessions,
       notes: state.notes,
@@ -4005,8 +3991,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       favorites: state.favorites,
       flashcardProgress: state.flashcardProgress,
       studyPlan: state.studyPlan,
+      now,
     });
-    notify('Export JSON téléchargé sur ton appareil.', 'success');
+    exportJsonDownload(buildUserDataExportFileName(now), document);
+    notify('Export téléchargé : tes données, sans aucun mot de passe ni empreinte.', 'success');
   }, [activeProfile, state, notify]);
 
   const resetAllLocalData = useCallback(async () => {

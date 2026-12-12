@@ -405,7 +405,7 @@ export const LibraryScreen: React.FC = () => {
                 ) : (
                   <>
                     <Download className="h-4 w-4" />
-                    Télécharger les cours ({selectedSubject.sizeKb} Ko)
+                    Ouvrir les cours hors ligne ({selectedSubject.sizeKb} Ko)
                   </>
                 )}
               </button>
@@ -1096,7 +1096,7 @@ export const LibraryScreen: React.FC = () => {
                       ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
                       : 'border-slate-300 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200'
                   }`}
-                  title="Télécharger cette matière"
+                  title="Rendre cette matière disponible hors ligne"
                 >
                   {downloaded ? (
                     <CheckCircle2 className="h-4 w-4" />
