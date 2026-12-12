@@ -1,0 +1,46 @@
+# v78.0 — déploiement Fly.io du service de comptes.
+#
+#   fly launch --no-deploy --copy-config --name reussite-account-service
+#   fly secrets set SERVICE_TOKEN=… (48 caractères aléatoires minimum)
+#   fly secrets set SUPABASE_URL=https://<projet>.supabase.co
+#   fly secrets set SUPABASE_SERVICE_ROLE_KEY=…
+#   fly deploy --config services/account_service/fly.toml \
+#              --dockerfile services/account_service/Dockerfile
+#
+# (à lancer **depuis la racine du dépôt** : le service partage le noyau
+#  d’audit `tools/account_audit/lib`, qui doit être dans le contexte Docker)
+#
+# La file d’attente est **en mémoire** : une seule machine, jamais d’arrêt
+# automatique, sinon les demandes en cours seraient perdues. Les demandes
+# abouties sont écrites dans Supabase (`account_restore_requests`) et restent
+# consultables même après un redémarrage.
+
+app = "reussite-account-service"
+primary_region = "cdg"
+
+[build]
+  # Chemin relatif à la racine du dépôt (contexte de construction).
+  dockerfile = "services/account_service/Dockerfile"
+
+[env]
+  PORT = "8080"
+  LOG_LEVEL = "info"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["app"]
+
+[[http_service.checks]]
+  interval = "30s"
+  timeout = "5s"
+  grace_period = "10s"
+  method = "GET"
+  path = "/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

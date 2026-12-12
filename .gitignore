@@ -252,3 +252,8 @@ tools/account_audit/account_audit
 tools/account_audit/.elixir_ls/
 tools/account_audit/erl_crash.dump
 tools/account_audit/ebin/
+
+# v78.0 — service de comptes (artefacts de compilation Elixir)
+services/account_service/_build/
+services/account_service/ebin/
+services/account_service/.elixir_ls/

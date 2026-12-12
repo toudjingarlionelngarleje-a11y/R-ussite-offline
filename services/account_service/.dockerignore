@@ -1,0 +1,8 @@
+# v78.0 — contexte de construction minimal.
+_build
+deps
+cover
+doc
+test
+*.beam
+erl_crash.dump

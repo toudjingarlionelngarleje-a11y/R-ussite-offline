@@ -1,7 +1,7 @@
 {
-  "releaseId": "v77.1",
-  "version": "77.1",
-  "code": 87,
+  "releaseId": "v78.0",
+  "version": "78.0",
+  "code": 88,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,20 +15,20 @@
     "languages": 50
   },
   "highlights": [
-    "Un vérificateur de comptes écrit en Elixir (v77.1) — l’outil tools/account_audit relit la sauvegarde des comptes sans navigateur, sans réseau et sans dépendance : il signale les doublons d’adresse, les comptes sans identifiant utilisable, les progressions absentes et les profils non confirmés dans le Cloud.",
-    "Deux implémentations qui se contrôlent (v77.1) — la règle de fusion de l’application (fusion par e-mail, mot de passe jamais perdu, champs vides seulement complétés, date de création la plus ancienne) est rejouée à l’identique en Elixir, avec les mêmes attentes de test : une régression dans l’une des deux implémentations est détectée immédiatement.",
-    "Rapprochement appareil ↔ Cloud (v77.1) — avec un export des profils Cloud, l’outil liste les comptes à réinsérer, les profils présents dans le Cloud mais absents de l’appareil et les divergences de plan, de nom ou de niveau : la question « tous les anciens comptes sont-ils bien dans le Cloud ? » reçoit une réponse chiffrée.",
-    "Un export de sauvegarde normalisé et testé (v77.1) — le bouton « Télécharger la sauvegarde » produit désormais le contrat account-audit-1 : schéma versionné, version de l’application, statut Cloud par compte, commande d’audit, et toujours aucun mot de passe ni code secret. 7 tests verrouillent cette structure et sa cohérence avec app-release.json.",
-    "Une vérification automatisable (v77.1) — codes de sortie 0 (conforme), 1 (usage ou lecture) et 2 (anomalie), rapport JSON pour un script ou une CI, et mode --strict qui traite aussi les avertissements comme des échecs.",
-    "Zéro dépendance, zéro effet de bord (v77.1) — l’outil Elixir ne télécharge rien (mix deps.get inutile), ne modifie aucune base et n’ajoute aucun secret ; l’application reste identique pour l’élève et fonctionne toujours hors ligne. 95 tests applicatifs et 29 tests Elixir au vert."
+    "Un service de comptes écrit en Elixir (v78.0) — le dépôt contient désormais services/account_service : un service OTP autonome (aucune dépendance Hex) qui reçoit un export de sauvegarde account-audit-1, l’audite, le rapproche du Cloud et enregistre les demandes de réinsertion. L’application reste hors ligne d’abord : sans réseau, elle fonctionne exactement comme avant.",
+    "Une file fiable, pas un formulaire (v78.0) — chaque demande est identifiée par son adresse e-mail : la renvoyer ne crée pas de doublon. Les envois sont réessayés avec un recul exponentiel (1 s, 2 s, 4 s, 8 s, 16 s, plafond 60 s), puis classés « abandonné » (dead) au lieu d’être perdus silencieusement. GET /v1/jobs montre à tout instant l’état de chaque demande : pending, running, retry, done ou dead.",
+    "Un contrat d’API explicite et protégé (v78.0) — POST /v1/audit, POST /v1/reconcile, POST /v1/restore (avec dryRun), GET /v1/jobs et GET /v1/jobs/:id, toutes derrière un jeton porteur comparé en temps constant ; /health seul est public. Corps limité à 512 Ko, requêtes limitées à 60 par minute et par adresse, réponses no-store : le service refuse le travail qu’il ne peut pas traiter proprement.",
+    "Aucun mot de passe, jamais (v78.0) — le service n’enregistre que l’adresse, un état, un compteur de tentatives et un instantané de profil filtré par liste blanche : name, plan, study_level, exam_id, password_present… Toute clé inconnue (password_hash, passwordHash, googleSub, jetons) est supprimée avant l’envoi, et un test le vérifie. La création du compte avec le secret reste locale à l’appareil.",
+    "Une table Supabase dédiée et fermée (v78.0) — public.account_restore_requests (adresse en clé primaire, état contraint, instantané jsonb, dates) est créée avec RLS active, aucune politique et droits retirés à anon et authenticated : seul le service, via sa clé service_role, peut y écrire. Les écritures sont idempotentes (on_conflict=email).",
+    "23 tests, dont de vraies sockets (v78.0) — le service est vérifié sans Mix comme avec : jeton, quota, liste blanche, file (exécution, idempotence, reprise puis abandon), et six tests qui ouvrent une vraie connexion TCP sur le serveur pour valider /health, le 401 sans jeton, le 200 avec, le refus 413 d’un corps trop gros et un restore complet jusqu’au job done. L’outil tools/account_audit et le service partagent le même noyau : une seule règle, deux usages."
   ],
   "apk": {
-    "version": "77.1",
-    "versionCode": 87,
+    "version": "78.0",
+    "versionCode": 88,
     "bytes": 3758408,
-    "sha256": "b27694a1289492fce0a67f4991adf4189e610e3ad38afde9ffe3618c7f2586c1",
+    "sha256": "8803a2d4179e7b317bed9c9fcdfb25b9e58edac910d44e156c120c3696ca93bc",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-87.apk",
+    "versionedPath": "/downloads/reussite-offline-88.apk",
     "sizeLabel": "3,58 Mo"
   }
 }
