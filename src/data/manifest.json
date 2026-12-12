@@ -1,0 +1,1666 @@
+{
+  "schema": "catalogue-manifest-1",
+  "source": "src/data/index.ts",
+  "aggregate": {
+    "module": "index.ts",
+    "exportBytes": 6667089,
+    "items": 759736,
+    "arrays": {
+      "ANNALES": 9570,
+      "CHAPTERS": 150000,
+      "CLASS_LEVELS": 17,
+      "COUNTRIES": 21,
+      "COURSES": 150000,
+      "EXAMS": 115,
+      "FICHES": 150000,
+      "FLASHCARDS": 149075,
+      "PREMIERE_STREAM_LEVELS": 2,
+      "QUESTIONS": 150145,
+      "REVISION_EXPRESS_PATHS": 250,
+      "REVISION_PATHS": 250,
+      "SCHOOL_CYCLES": 3,
+      "SELECTABLE_CLASS_LEVELS": 14,
+      "STUDY_LEVELS": 16,
+      "SUBJECTS": 250,
+      "USER_CATEGORIES": 8
+    },
+    "error": null
+  },
+  "totals": {
+    "families": 54,
+    "modules": 56,
+    "exportBytes": 7816939,
+    "sourceBytes": 984637,
+    "items": 57579,
+    "subjects": 161
+  },
+  "families": [
+    {
+      "family": "megaExpansion50",
+      "modules": [
+        "megaExpansion50/index.ts"
+      ],
+      "sourceBytes": 1274,
+      "exportBytes": 1232344,
+      "items": 8117,
+      "subjectCount": 51,
+      "subjects": [
+        "aeronautique_meteo",
+        "agronomie_env",
+        "anatomie_physio",
+        "anglais",
+        "arabe",
+        "chimie_bio",
+        "chimie_organique",
+        "commerce_maritime",
+        "comptabilite",
+        "culture_gen",
+        "cybersecurite",
+        "data_ia",
+        "droit",
+        "droit_numerique",
+        "droit_ohada",
+        "economie",
+        "educ_civique",
+        "energies_renouv",
+        "espagnol",
+        "ethique_gouvernance",
+        "finances_publiques",
+        "fintech_microfinance",
+        "francais",
+        "genie_civil_btp",
+        "geologie_mines",
+        "gestion_crises",
+        "gestion_projet",
+        "grh_travail",
+        "histoire_geo",
+        "informatique",
+        "journalisme_comm",
+        "logistique_ci",
+        "marketing_entrep",
+        "maths",
+        "methodo_redaction",
+        "nutrition_sante",
+        "obstetrique_pediatrie",
+        "pedagogie",
+        "pharmacologie",
+        "philo",
+        "physique",
+        "psychologie_cog",
+        "psychotechnique",
+        "relations_inter",
+        "reseaux_telecoms",
+        "sante_publique",
+        "statistiques",
+        "svt",
+        "tourisme_hotel",
+        "urbanisme_sig",
+        "veterinaire_elevage"
+      ],
+      "arrays": {
+        "MEGA50_ANNALES": 204,
+        "MEGA50_CHAPTERS": 1581,
+        "MEGA50_COURSES": 1581,
+        "MEGA50_EXAMS": 8,
+        "MEGA50_FICHES": 1581,
+        "MEGA50_FLASHCARDS": 1581,
+        "MEGA50_QUESTIONS": 1581
+      },
+      "errors": []
+    },
+    {
+      "family": "centurion100",
+      "modules": [
+        "centurion100/index.ts"
+      ],
+      "sourceBytes": 1302,
+      "exportBytes": 1077976,
+      "items": 11620,
+      "subjectCount": 66,
+      "subjects": [
+        "aeronautique_meteo",
+        "agronomie_env",
+        "allemand",
+        "anatomie_physio",
+        "anglais",
+        "arabe",
+        "architecture_design",
+        "arts_musique_patrimoine",
+        "astronomie_spatial",
+        "chimie_bio",
+        "chimie_organique",
+        "commerce_maritime",
+        "comptabilite",
+        "culture_gen",
+        "cybersecurite",
+        "data_ia",
+        "droit",
+        "droit_numerique",
+        "droit_ohada",
+        "droit_penal_proc",
+        "economie",
+        "educ_civique",
+        "electronique_electrotech",
+        "energies_renouv",
+        "eps_sciences_sport",
+        "espagnol",
+        "ethique_gouvernance",
+        "finance_marches_banque",
+        "finances_publiques",
+        "fintech_microfinance",
+        "francais",
+        "genetique_biotech",
+        "genie_civil_btp",
+        "geologie_mines",
+        "gestion_crises",
+        "gestion_projet",
+        "grh_travail",
+        "histoire_geo",
+        "hydrologie_eau_climat",
+        "informatique",
+        "journalisme_comm",
+        "linguistique_oralite",
+        "logistique_ci",
+        "marketing_entrep",
+        "maths",
+        "medecine_clinique",
+        "methodo_redaction",
+        "nutrition_sante",
+        "obstetrique_pediatrie",
+        "pedagogie",
+        "pharmacologie",
+        "philo",
+        "physique",
+        "psychologie_cog",
+        "psychotechnique",
+        "relations_inter",
+        "reseaux_telecoms",
+        "sante_publique",
+        "sciences_politiques",
+        "sociologie_anthropo",
+        "statistiques",
+        "svt",
+        "technologie_robotique",
+        "tourisme_hotel",
+        "urbanisme_sig",
+        "veterinaire_elevage"
+      ],
+      "arrays": {
+        "CENTURION100_ANNALES": 210,
+        "CENTURION100_CHAPTERS": 2280,
+        "CENTURION100_COURSES": 2280,
+        "CENTURION100_FICHES": 2280,
+        "CENTURION100_FLASHCARDS": 2280,
+        "CENTURION100_QUESTIONS": 2280,
+        "CENTURION_NEW_EXAMS": 4,
+        "CENTURION_NEW_SUBJECTS": 6
+      },
+      "errors": []
+    },
+    {
+      "family": "hyperExpansion72",
+      "modules": [
+        "hyperExpansion72/index.ts"
+      ],
+      "sourceBytes": 1821,
+      "exportBytes": 966487,
+      "items": 9305,
+      "subjectCount": 60,
+      "subjects": [
+        "aeronautique_meteo",
+        "agronomie_env",
+        "allemand",
+        "anatomie_physio",
+        "anglais",
+        "arabe",
+        "arts_musique_patrimoine",
+        "astronomie_spatial",
+        "chimie_bio",
+        "chimie_organique",
+        "commerce_maritime",
+        "comptabilite",
+        "culture_gen",
+        "cybersecurite",
+        "data_ia",
+        "droit",
+        "droit_numerique",
+        "droit_ohada",
+        "droit_penal_proc",
+        "economie",
+        "educ_civique",
+        "energies_renouv",
+        "eps_sciences_sport",
+        "espagnol",
+        "ethique_gouvernance",
+        "finances_publiques",
+        "fintech_microfinance",
+        "francais",
+        "genetique_biotech",
+        "genie_civil_btp",
+        "geologie_mines",
+        "gestion_crises",
+        "gestion_projet",
+        "grh_travail",
+        "histoire_geo",
+        "informatique",
+        "journalisme_comm",
+        "linguistique_oralite",
+        "logistique_ci",
+        "marketing_entrep",
+        "maths",
+        "methodo_redaction",
+        "nutrition_sante",
+        "obstetrique_pediatrie",
+        "pedagogie",
+        "pharmacologie",
+        "philo",
+        "physique",
+        "psychologie_cog",
+        "psychotechnique",
+        "relations_inter",
+        "reseaux_telecoms",
+        "sante_publique",
+        "sociologie_anthropo",
+        "statistiques",
+        "svt",
+        "technologie_robotique",
+        "tourisme_hotel",
+        "urbanisme_sig",
+        "veterinaire_elevage"
+      ],
+      "arrays": {
+        "CLASS_LEVELS": 17,
+        "HYPER72_ANNALES": 258,
+        "HYPER72_CHAPTERS": 1668,
+        "HYPER72_COURSES": 1668,
+        "HYPER72_EXAMS": 12,
+        "HYPER72_FICHES": 1668,
+        "HYPER72_FLASHCARDS": 1668,
+        "HYPER72_NEW_SUBJECTS": 9,
+        "HYPER72_QUESTIONS": 1668,
+        "LYCEE_STREAM_LEVELS": 6,
+        "PREMIERE_LITTERAIRE_SUBJECT_IDS": 101,
+        "PREMIERE_SCIENCE_SUBJECT_IDS": 118,
+        "PREMIERE_STREAM_LEVELS": 2,
+        "SCHOOL_CYCLES": 3,
+        "SECONDE_LITTERAIRE_SUBJECT_IDS": 107,
+        "SECONDE_SCIENCE_SUBJECT_IDS": 122,
+        "SELECTABLE_CLASS_LEVELS": 14,
+        "STREAM_BASE_LEVELS": 3,
+        "TERMINALE_LITTERAIRE_SUBJECT_IDS": 92,
+        "TERMINALE_SCIENCE_SUBJECT_IDS": 101
+      },
+      "errors": []
+    },
+    {
+      "family": "curriculumExpansion",
+      "modules": [
+        "curriculumExpansion/index.ts"
+      ],
+      "sourceBytes": 625,
+      "exportBytes": 740432,
+      "items": 2925,
+      "subjectCount": 51,
+      "subjects": [
+        "aeronautique_meteo",
+        "agronomie_env",
+        "anatomie_physio",
+        "anglais",
+        "arabe",
+        "chimie_bio",
+        "chimie_organique",
+        "commerce_maritime",
+        "comptabilite",
+        "culture_gen",
+        "cybersecurite",
+        "data_ia",
+        "droit",
+        "droit_numerique",
+        "droit_ohada",
+        "economie",
+        "educ_civique",
+        "energies_renouv",
+        "espagnol",
+        "ethique_gouvernance",
+        "finances_publiques",
+        "fintech_microfinance",
+        "francais",
+        "genie_civil_btp",
+        "geologie_mines",
+        "gestion_crises",
+        "gestion_projet",
+        "grh_travail",
+        "histoire_geo",
+        "informatique",
+        "journalisme_comm",
+        "logistique_ci",
+        "marketing_entrep",
+        "maths",
+        "methodo_redaction",
+        "nutrition_sante",
+        "obstetrique_pediatrie",
+        "pedagogie",
+        "pharmacologie",
+        "philo",
+        "physique",
+        "psychologie_cog",
+        "psychotechnique",
+        "relations_inter",
+        "reseaux_telecoms",
+        "sante_publique",
+        "statistiques",
+        "svt",
+        "tourisme_hotel",
+        "urbanisme_sig",
+        "veterinaire_elevage"
+      ],
+      "arrays": {
+        "EXPANDED_CHAPTERS": 975,
+        "EXPANDED_COURSES": 975,
+        "EXPANDED_FICHES": 975
+      },
+      "errors": []
+    },
+    {
+      "family": "millennium100",
+      "modules": [
+        "millennium100/index.ts"
+      ],
+      "sourceBytes": 1068,
+      "exportBytes": 430216,
+      "items": 17212,
+      "subjectCount": 51,
+      "subjects": [
+        "agroalimentaire_transformation",
+        "agronomie_env",
+        "anatomie_physio",
+        "archeologie_histoire_afrique",
+        "arts_musique_patrimoine",
+        "audiovisuel_cinema_podcast",
+        "audit_controle_interne",
+        "automatique_controle",
+        "bases_donnees_bigdata",
+        "chinois_mandarin",
+        "chirurgie_traumatologie",
+        "comptabilite",
+        "criminologie_securite",
+        "cybersecurite",
+        "design_ux_infographie",
+        "developpement_mobile_web",
+        "droit",
+        "droit_assurances_cima",
+        "droit_fiscal_douanes",
+        "droit_foncier_environnement",
+        "droit_international_public",
+        "econometrie_prevision",
+        "economie_developpement",
+        "finance_marches_banque",
+        "finances_publiques",
+        "foresterie_biodiversite",
+        "francais",
+        "genie_chimique_procedes",
+        "genie_logiciel_devops",
+        "genie_mecanique",
+        "geographie_amenagement",
+        "histoire_geo",
+        "hydrologie_eau_climat",
+        "informatique",
+        "iot_systemes_embarques",
+        "journalisme_comm",
+        "litterature_africaine",
+        "maths",
+        "medecine_clinique",
+        "microbiologie_biomed",
+        "negociation_commerce_b2b",
+        "odontologie_stomato",
+        "peche_aquaculture",
+        "physique",
+        "portugais_lusophone",
+        "qualite_hse_iso",
+        "sante_mentale_psychiatrie",
+        "science_materiaux",
+        "soins_infirmiers",
+        "svt",
+        "thermodynamique_froid"
+      ],
+      "arrays": {
+        "MILLENNIUM_ANNALES": 170,
+        "MILLENNIUM_CHAPTERS": 3400,
+        "MILLENNIUM_COURSES": 3400,
+        "MILLENNIUM_FICHES": 3400,
+        "MILLENNIUM_FLASHCARDS": 3400,
+        "MILLENNIUM_NEW_EXAMS": 8,
+        "MILLENNIUM_NEW_SUBJECTS": 34,
+        "MILLENNIUM_QUESTIONS": 3400
+      },
+      "errors": []
+    },
+    {
+      "family": "extensionV36",
+      "modules": [
+        "extensionV36/builder.ts"
+      ],
+      "sourceBytes": 9078,
+      "exportBytes": 221081,
+      "items": 0,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {},
+      "errors": []
+    },
+    {
+      "family": "extensionV764",
+      "modules": [
+        "extensionV764/index.ts"
+      ],
+      "sourceBytes": 141,
+      "exportBytes": 217746,
+      "items": 0,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {},
+      "errors": []
+    },
+    {
+      "family": "languagesV65",
+      "modules": [
+        "languagesV65/builder.ts",
+        "languagesV65/subjects.ts"
+      ],
+      "sourceBytes": 1929,
+      "exportBytes": 181846,
+      "items": 28,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {
+        "LANGUAGE_SUBJECTS_V65": 28
+      },
+      "errors": []
+    },
+    {
+      "family": "extensionV37",
+      "modules": [
+        "extensionV37/builder.ts"
+      ],
+      "sourceBytes": 8091,
+      "exportBytes": 134591,
+      "items": 0,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {},
+      "errors": []
+    },
+    {
+      "family": "extensionV32",
+      "modules": [
+        "extensionV32/builder.ts"
+      ],
+      "sourceBytes": 7315,
+      "exportBytes": 123227,
+      "items": 0,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {},
+      "errors": []
+    },
+    {
+      "family": "extensionV29",
+      "modules": [
+        "extensionV29/builder.ts"
+      ],
+      "sourceBytes": 7505,
+      "exportBytes": 119810,
+      "items": 0,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {},
+      "errors": []
+    },
+    {
+      "family": "extensionV30",
+      "modules": [
+        "extensionV30/builder.ts"
+      ],
+      "sourceBytes": 7218,
+      "exportBytes": 118272,
+      "items": 0,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {},
+      "errors": []
+    },
+    {
+      "family": "ultraCatalog",
+      "modules": [
+        "ultraCatalog.ts"
+      ],
+      "sourceBytes": 107249,
+      "exportBytes": 105917,
+      "items": 108,
+      "subjectCount": 18,
+      "subjects": [
+        "anatomie_physio",
+        "anglais",
+        "arabe",
+        "comptabilite",
+        "culture_gen",
+        "cybersecurite",
+        "data_ia",
+        "droit",
+        "droit_ohada",
+        "economie",
+        "finances_publiques",
+        "francais",
+        "informatique",
+        "physique",
+        "psychotechnique",
+        "sante_publique",
+        "statistiques",
+        "svt"
+      ],
+      "arrays": {
+        "ULTRA_ANNALES": 14,
+        "ULTRA_CHAPTERS": 12,
+        "ULTRA_COURSES": 12,
+        "ULTRA_EXAMS": 4,
+        "ULTRA_FICHES": 12,
+        "ULTRA_FLASHCARDS": 18,
+        "ULTRA_QUESTIONS": 30,
+        "ULTRA_SUBJECTS": 6
+      },
+      "errors": []
+    },
+    {
+      "family": "extensionV40",
+      "modules": [
+        "extensionV40/index.ts"
+      ],
+      "sourceBytes": 138,
+      "exportBytes": 101919,
+      "items": 0,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {},
+      "errors": []
+    },
+    {
+      "family": "extensionV27",
+      "modules": [
+        "extensionV27/builder.ts"
+      ],
+      "sourceBytes": 10325,
+      "exportBytes": 101283,
+      "items": 0,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {},
+      "errors": []
+    },
+    {
+      "family": "horizonCatalog",
+      "modules": [
+        "horizonCatalog.ts"
+      ],
+      "sourceBytes": 107770,
+      "exportBytes": 101260,
+      "items": 108,
+      "subjectCount": 24,
+      "subjects": [
+        "agronomie_env",
+        "anatomie_physio",
+        "anglais",
+        "chimie_organique",
+        "commerce_maritime",
+        "comptabilite",
+        "cybersecurite",
+        "data_ia",
+        "droit",
+        "droit_numerique",
+        "droit_ohada",
+        "economie",
+        "ethique_gouvernance",
+        "genie_civil_btp",
+        "gestion_crises",
+        "gestion_projet",
+        "informatique",
+        "logistique_ci",
+        "maths",
+        "nutrition_sante",
+        "obstetrique_pediatrie",
+        "pharmacologie",
+        "sante_publique",
+        "urbanisme_sig"
+      ],
+      "arrays": {
+        "HORIZON_ANNALES": 14,
+        "HORIZON_CHAPTERS": 12,
+        "HORIZON_COURSES": 12,
+        "HORIZON_EXAMS": 4,
+        "HORIZON_FICHES": 12,
+        "HORIZON_FLASHCARDS": 18,
+        "HORIZON_QUESTIONS": 30,
+        "HORIZON_SUBJECTS": 6
+      },
+      "errors": []
+    },
+    {
+      "family": "extensionV26",
+      "modules": [
+        "extensionV26/builder.ts"
+      ],
+      "sourceBytes": 10267,
+      "exportBytes": 100654,
+      "items": 0,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {},
+      "errors": []
+    },
+    {
+      "family": "apexCatalog",
+      "modules": [
+        "apexCatalog.ts"
+      ],
+      "sourceBytes": 108487,
+      "exportBytes": 100149,
+      "items": 108,
+      "subjectCount": 21,
+      "subjects": [
+        "agronomie_env",
+        "anglais",
+        "arabe",
+        "comptabilite",
+        "culture_gen",
+        "droit",
+        "droit_ohada",
+        "economie",
+        "educ_civique",
+        "energies_renouv",
+        "gestion_projet",
+        "grh_travail",
+        "informatique",
+        "logistique_ci",
+        "marketing_entrep",
+        "maths",
+        "pharmacologie",
+        "physique",
+        "relations_inter",
+        "statistiques",
+        "svt"
+      ],
+      "arrays": {
+        "APEX_ANNALES": 14,
+        "APEX_CHAPTERS": 12,
+        "APEX_COURSES": 12,
+        "APEX_EXAMS": 4,
+        "APEX_FICHES": 12,
+        "APEX_FLASHCARDS": 18,
+        "APEX_QUESTIONS": 30,
+        "APEX_SUBJECTS": 6
+      },
+      "errors": []
+    },
+    {
+      "family": "summitCatalog",
+      "modules": [
+        "summitCatalog.ts"
+      ],
+      "sourceBytes": 107057,
+      "exportBytes": 98991,
+      "items": 108,
+      "subjectCount": 20,
+      "subjects": [
+        "aeronautique_meteo",
+        "agronomie_env",
+        "anatomie_physio",
+        "anglais",
+        "comptabilite",
+        "cybersecurite",
+        "droit_ohada",
+        "energies_renouv",
+        "ethique_gouvernance",
+        "finances_publiques",
+        "fintech_microfinance",
+        "geologie_mines",
+        "maths",
+        "nutrition_sante",
+        "pharmacologie",
+        "physique",
+        "psychologie_cog",
+        "reseaux_telecoms",
+        "svt",
+        "veterinaire_elevage"
+      ],
+      "arrays": {
+        "SUMMIT_ANNALES": 14,
+        "SUMMIT_CHAPTERS": 12,
+        "SUMMIT_COURSES": 12,
+        "SUMMIT_EXAMS": 4,
+        "SUMMIT_FICHES": 12,
+        "SUMMIT_FLASHCARDS": 18,
+        "SUMMIT_QUESTIONS": 30,
+        "SUMMIT_SUBJECTS": 6
+      },
+      "errors": []
+    },
+    {
+      "family": "languagesV51",
+      "modules": [
+        "languagesV51/builder.ts",
+        "languagesV51/subjects.ts"
+      ],
+      "sourceBytes": 9743,
+      "exportBytes": 97141,
+      "items": 12,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {
+        "LANGUAGE_SUBJECTS": 12
+      },
+      "errors": []
+    },
+    {
+      "family": "zenithCatalog",
+      "modules": [
+        "zenithCatalog.ts"
+      ],
+      "sourceBytes": 104878,
+      "exportBytes": 96296,
+      "items": 108,
+      "subjectCount": 21,
+      "subjects": [
+        "agronomie_env",
+        "anatomie_physio",
+        "anglais",
+        "culture_gen",
+        "cybersecurite",
+        "energies_renouv",
+        "francais",
+        "genie_civil_btp",
+        "gestion_projet",
+        "informatique",
+        "journalisme_comm",
+        "maths",
+        "methodo_redaction",
+        "nutrition_sante",
+        "physique",
+        "relations_inter",
+        "reseaux_telecoms",
+        "sante_publique",
+        "statistiques",
+        "svt",
+        "tourisme_hotel"
+      ],
+      "arrays": {
+        "ZENITH_ANNALES": 14,
+        "ZENITH_CHAPTERS": 12,
+        "ZENITH_COURSES": 12,
+        "ZENITH_EXAMS": 4,
+        "ZENITH_FICHES": 12,
+        "ZENITH_FLASHCARDS": 18,
+        "ZENITH_QUESTIONS": 30,
+        "ZENITH_SUBJECTS": 6
+      },
+      "errors": []
+    },
+    {
+      "family": "extensionV25",
+      "modules": [
+        "extensionV25/builder.ts"
+      ],
+      "sourceBytes": 9865,
+      "exportBytes": 94857,
+      "items": 0,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {},
+      "errors": []
+    },
+    {
+      "family": "lyceeStreams",
+      "modules": [
+        "lyceeStreams/index.ts"
+      ],
+      "sourceBytes": 711,
+      "exportBytes": 94351,
+      "items": 2084,
+      "subjectCount": 12,
+      "subjects": [
+        "anglais",
+        "chimie_bio",
+        "culture_gen",
+        "eps_sciences_sport",
+        "francais",
+        "histoire_geo",
+        "informatique",
+        "litterature_africaine",
+        "maths",
+        "philo",
+        "physique",
+        "svt"
+      ],
+      "arrays": {
+        "LYCEE_ANNALES": 40,
+        "LYCEE_CHAPTERS": 400,
+        "LYCEE_COURSES": 400,
+        "LYCEE_FICHES": 400,
+        "LYCEE_FLASHCARDS": 400,
+        "LYCEE_NEW_EXAMS": 4,
+        "LYCEE_QUESTIONS": 400,
+        "LYCEE_SUBJECT_SPECS": 20,
+        "SECONDE_L_SUBJECTS": 5,
+        "SECONDE_S_SUBJECTS": 5,
+        "TERMINALE_L_SUBJECTS": 5,
+        "TERMINALE_S_SUBJECTS": 5
+      },
+      "errors": []
+    },
+    {
+      "family": "extensionV24",
+      "modules": [
+        "extensionV24/builder.ts"
+      ],
+      "sourceBytes": 8745,
+      "exportBytes": 90716,
+      "items": 0,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {},
+      "errors": []
+    },
+    {
+      "family": "megaCatalog",
+      "modules": [
+        "megaCatalog.ts"
+      ],
+      "sourceBytes": 92961,
+      "exportBytes": 85012,
+      "items": 108,
+      "subjectCount": 17,
+      "subjects": [
+        "anglais",
+        "comptabilite",
+        "culture_gen",
+        "cybersecurite",
+        "droit",
+        "educ_civique",
+        "espagnol",
+        "francais",
+        "gestion_projet",
+        "histoire_geo",
+        "informatique",
+        "marketing_entrep",
+        "maths",
+        "pedagogie",
+        "physique",
+        "psychotechnique",
+        "statistiques"
+      ],
+      "arrays": {
+        "MEGA_ANNALES": 14,
+        "MEGA_CHAPTERS": 12,
+        "MEGA_COURSES": 12,
+        "MEGA_EXAMS": 4,
+        "MEGA_FICHES": 12,
+        "MEGA_FLASHCARDS": 18,
+        "MEGA_QUESTIONS": 30,
+        "MEGA_SUBJECTS": 6
+      },
+      "errors": []
+    },
+    {
+      "family": "extensionV19",
+      "modules": [
+        "extensionV19/index.ts"
+      ],
+      "sourceBytes": 837,
+      "exportBytes": 81007,
+      "items": 0,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {},
+      "errors": []
+    },
+    {
+      "family": "extensionV20",
+      "modules": [
+        "extensionV20/index.ts"
+      ],
+      "sourceBytes": 728,
+      "exportBytes": 77222,
+      "items": 0,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {},
+      "errors": []
+    },
+    {
+      "family": "extensionV23",
+      "modules": [
+        "extensionV23/index.ts"
+      ],
+      "sourceBytes": 729,
+      "exportBytes": 75562,
+      "items": 0,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {},
+      "errors": []
+    },
+    {
+      "family": "collegeLycee",
+      "modules": [
+        "collegeLycee/index.ts"
+      ],
+      "sourceBytes": 828,
+      "exportBytes": 73454,
+      "items": 3630,
+      "subjectCount": 6,
+      "subjects": [
+        "arts_plastiques",
+        "latin_grec",
+        "methodes_travail",
+        "preparation_bac",
+        "sciences_ingenieur",
+        "technologie_college"
+      ],
+      "arrays": {
+        "COLLEGE_LYCEE_ANNALES": 18,
+        "COLLEGE_LYCEE_CHAPTERS": 720,
+        "COLLEGE_LYCEE_COURSES": 720,
+        "COLLEGE_LYCEE_FICHES": 720,
+        "COLLEGE_LYCEE_FLASHCARDS": 720,
+        "COLLEGE_LYCEE_NEW_SUBJECTS": 6,
+        "COLLEGE_LYCEE_QUESTIONS": 720,
+        "COLLEGE_LYCEE_SUBJECT_SPECS": 6
+      },
+      "errors": []
+    },
+    {
+      "family": "extensionV21",
+      "modules": [
+        "extensionV21/index.ts"
+      ],
+      "sourceBytes": 729,
+      "exportBytes": 73336,
+      "items": 0,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {},
+      "errors": []
+    },
+    {
+      "family": "extendedContent",
+      "modules": [
+        "extendedContent.ts"
+      ],
+      "sourceBytes": 77670,
+      "exportBytes": 72043,
+      "items": 74,
+      "subjectCount": 8,
+      "subjects": [
+        "anglais",
+        "chimie_bio",
+        "comptabilite",
+        "francais",
+        "histoire_geo",
+        "informatique",
+        "maths",
+        "svt"
+      ],
+      "arrays": {
+        "EXTRA_ANNALES": 14,
+        "EXTRA_FICHES": 12,
+        "EXTRA_FLASHCARDS": 18,
+        "EXTRA_QUESTIONS": 30
+      },
+      "errors": []
+    },
+    {
+      "family": "premiereStreams",
+      "modules": [
+        "premiereStreams/index.ts"
+      ],
+      "sourceBytes": 706,
+      "exportBytes": 67250,
+      "items": 1042,
+      "subjectCount": 11,
+      "subjects": [
+        "anglais",
+        "chimie_bio",
+        "eps_sciences_sport",
+        "francais",
+        "histoire_geo",
+        "informatique",
+        "litterature_africaine",
+        "maths",
+        "philo",
+        "physique",
+        "svt"
+      ],
+      "arrays": {
+        "PREMIERE_ANNALES": 20,
+        "PREMIERE_CHAPTERS": 200,
+        "PREMIERE_COURSES": 200,
+        "PREMIERE_FICHES": 200,
+        "PREMIERE_FLASHCARDS": 200,
+        "PREMIERE_L_SUBJECTS": 5,
+        "PREMIERE_NEW_EXAMS": 2,
+        "PREMIERE_QUESTIONS": 200,
+        "PREMIERE_SUBJECT_SPECS": 10,
+        "PREMIERE_S_SUBJECTS": 5
+      },
+      "errors": []
+    },
+    {
+      "family": "extensionV31",
+      "modules": [
+        "extensionV31/builder.ts"
+      ],
+      "sourceBytes": 7430,
+      "exportBytes": 61384,
+      "items": 0,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {},
+      "errors": []
+    },
+    {
+      "family": "extensionV47",
+      "modules": [
+        "extensionV47/index.ts"
+      ],
+      "sourceBytes": 365,
+      "exportBytes": 50201,
+      "items": 20,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {
+        "V47_TREATMENTS": 20
+      },
+      "errors": []
+    },
+    {
+      "family": "trading100",
+      "modules": [
+        "trading100/index.ts"
+      ],
+      "sourceBytes": 478,
+      "exportBytes": 45800,
+      "items": 507,
+      "subjectCount": 6,
+      "subjects": [
+        "economie",
+        "finance_marches_banque",
+        "fintech_microfinance",
+        "psychologie_cog",
+        "statistiques",
+        "trading_marches"
+      ],
+      "arrays": {
+        "TRADING_ANNALES": 5,
+        "TRADING_CHAPTERS": 100,
+        "TRADING_COURSES": 100,
+        "TRADING_FICHES": 100,
+        "TRADING_FLASHCARDS": 100,
+        "TRADING_NEW_EXAMS": 1,
+        "TRADING_NEW_SUBJECTS": 1,
+        "TRADING_QUESTIONS": 100
+      },
+      "errors": []
+    },
+    {
+      "family": "extensionV44",
+      "modules": [
+        "extensionV44/index.ts"
+      ],
+      "sourceBytes": 367,
+      "exportBytes": 43648,
+      "items": 16,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {
+        "V44_TREATMENTS": 16
+      },
+      "errors": []
+    },
+    {
+      "family": "fichesAndCards",
+      "modules": [
+        "fichesAndCards.ts"
+      ],
+      "sourceBytes": 37360,
+      "exportBytes": 36330,
+      "items": 32,
+      "subjectCount": 9,
+      "subjects": [
+        "culture_gen",
+        "cybersecurite",
+        "droit",
+        "economie",
+        "gestion_projet",
+        "maths",
+        "philo",
+        "physique",
+        "svt"
+      ],
+      "arrays": {
+        "FICHES": 12,
+        "FLASHCARDS": 20
+      },
+      "errors": []
+    },
+    {
+      "family": "questions",
+      "modules": [
+        "questions.ts"
+      ],
+      "sourceBytes": 37284,
+      "exportBytes": 34690,
+      "items": 41,
+      "subjectCount": 9,
+      "subjects": [
+        "culture_gen",
+        "cybersecurite",
+        "droit",
+        "economie",
+        "gestion_projet",
+        "maths",
+        "philo",
+        "physique",
+        "svt"
+      ],
+      "arrays": {
+        "ANNALES": 10,
+        "QUESTIONS": 31
+      },
+      "errors": []
+    },
+    {
+      "family": "newSubjectsV36",
+      "modules": [
+        "newSubjectsV36/subjects.ts"
+      ],
+      "sourceBytes": 381,
+      "exportBytes": 29213,
+      "items": 50,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {
+        "NEW_SUBJECTS_V36": 50
+      },
+      "errors": []
+    },
+    {
+      "family": "extendedMetadata",
+      "modules": [
+        "extendedMetadata.ts"
+      ],
+      "sourceBytes": 28259,
+      "exportBytes": 26247,
+      "items": 34,
+      "subjectCount": 12,
+      "subjects": [
+        "anglais",
+        "chimie_bio",
+        "comptabilite",
+        "droit",
+        "economie",
+        "francais",
+        "histoire_geo",
+        "informatique",
+        "maths",
+        "philo",
+        "physique",
+        "svt"
+      ],
+      "arrays": {
+        "EXTRA_CHAPTERS": 12,
+        "EXTRA_COURSES": 12,
+        "EXTRA_EXAMS": 4,
+        "EXTRA_SUBJECTS": 6
+      },
+      "errors": []
+    },
+    {
+      "family": "metadata",
+      "modules": [
+        "metadata.ts"
+      ],
+      "sourceBytes": 27259,
+      "exportBytes": 24890,
+      "items": 78,
+      "subjectCount": 9,
+      "subjects": [
+        "culture_gen",
+        "cybersecurite",
+        "droit",
+        "economie",
+        "gestion_projet",
+        "maths",
+        "philo",
+        "physique",
+        "svt"
+      ],
+      "arrays": {
+        "CHAPTERS": 12,
+        "COUNTRIES": 21,
+        "COURSES": 12,
+        "EXAMS": 4,
+        "STUDY_LEVELS": 12,
+        "SUBJECTS": 9,
+        "USER_CATEGORIES": 8
+      },
+      "errors": []
+    },
+    {
+      "family": "extensionV45",
+      "modules": [
+        "extensionV45/index.ts"
+      ],
+      "sourceBytes": 124,
+      "exportBytes": 20982,
+      "items": 3,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {
+        "V45_PAPER_TEMPLATES": 3
+      },
+      "errors": []
+    },
+    {
+      "family": "extensionV46",
+      "modules": [
+        "extensionV46/index.ts"
+      ],
+      "sourceBytes": 99,
+      "exportBytes": 20980,
+      "items": 4,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {
+        "V46_PAPER_TEMPLATES": 4
+      },
+      "errors": []
+    },
+    {
+      "family": "extensionV763",
+      "modules": [
+        "extensionV763/index.ts"
+      ],
+      "sourceBytes": 73,
+      "exportBytes": 10823,
+      "items": 15,
+      "subjectCount": 64,
+      "subjects": [
+        "achats_approvisionnement",
+        "architecture_design",
+        "audit_controle_interne",
+        "climat_adaptation",
+        "commerce_maritime",
+        "comptabilite",
+        "comptabilite_ong_projets",
+        "controle_gestion_budget",
+        "cooperatives_mutuelles",
+        "demographie",
+        "droit_civil_obligations",
+        "droit_famille_successions",
+        "droit_fiscal_douanes",
+        "droit_ohada",
+        "droit_penal_proc",
+        "econometrie_prevision",
+        "economie_agricole_filieres",
+        "economie_developpement",
+        "educ_civique",
+        "electronique_electrotech",
+        "energies_renouv",
+        "entrepreneuriat",
+        "ethique_gouvernance",
+        "finance_marches_banque",
+        "fle_didactique",
+        "forage_hydraulique",
+        "francais",
+        "genie_civil_btp",
+        "gestion_crises",
+        "gestion_projet",
+        "grh_travail",
+        "hydrologie_eau_climat",
+        "imagerie_medicale",
+        "inclusion_handicap",
+        "inspection_travail",
+        "logistique_ci",
+        "maintenance_biomedicale",
+        "mecanique_fluides_pompes",
+        "methodes_travail",
+        "methodo_redaction",
+        "metre_devis_batiment",
+        "metrologie_instrumentation",
+        "microbiologie_biomed",
+        "mobilite_urbaine",
+        "nutrition_sante",
+        "obstetrique_pediatrie",
+        "paie_protection_sociale",
+        "pedagogie",
+        "plomberie_sanitaire",
+        "protection_enfance",
+        "psychologie_cog",
+        "psychotechnique",
+        "qualite_hse_iso",
+        "relations_inter",
+        "sante_publique",
+        "securite_privee",
+        "securite_routiere_code",
+        "sociologie_anthropo",
+        "soins_infirmiers",
+        "statistiques",
+        "suivi_evaluation_projets",
+        "thermodynamique_froid",
+        "transport_ferroviaire",
+        "travail_social_intervention"
+      ],
+      "arrays": {
+        "V763_EXAMS": 15
+      },
+      "errors": []
+    },
+    {
+      "family": "extensionV38",
+      "modules": [
+        "extensionV38/index.ts"
+      ],
+      "sourceBytes": 70,
+      "exportBytes": 10532,
+      "items": 10,
+      "subjectCount": 54,
+      "subjects": [
+        "administration_penitentiaire",
+        "agroalimentaire_transformation",
+        "archeologie_histoire_afrique",
+        "archives_gestion_documentaire",
+        "arts_musique_patrimoine",
+        "audit_controle_interne",
+        "automatique_controle",
+        "bibliotheconomie",
+        "chimie_analytique",
+        "collectivites_territoriales",
+        "comptabilite",
+        "comptabilite_publique",
+        "controle_gestion_budget",
+        "droit_civil_obligations",
+        "droit_famille_successions",
+        "droit_foncier_environnement",
+        "droit_notarial",
+        "droit_penal_proc",
+        "economie",
+        "economie_agricole_filieres",
+        "energie_nucleaire",
+        "finances_publiques",
+        "fle_didactique",
+        "genie_civil_btp",
+        "genie_mecanique",
+        "gerontologie",
+        "haoussa_langue",
+        "immobilier_transaction",
+        "inclusion_handicap",
+        "langues_nationales",
+        "logistique_ci",
+        "mecanique_fluides_pompes",
+        "methodes_travail",
+        "methodo_redaction",
+        "metrologie_instrumentation",
+        "mobilite_urbaine",
+        "nutrition_sante",
+        "orthophonie_langage",
+        "pedagogie",
+        "procedure_civile_execution",
+        "protection_cultures",
+        "psychologie_cog",
+        "qualite_hse_iso",
+        "relations_inter",
+        "sante_mentale_psychiatrie",
+        "sante_publique",
+        "sculpture_restauration_art",
+        "securite_privee",
+        "soins_infirmiers",
+        "swahili_langue",
+        "tourisme_hotel",
+        "traduction_professionnelle",
+        "transport_ferroviaire",
+        "urbanisme_sig"
+      ],
+      "arrays": {
+        "V38_EXAMS": 10
+      },
+      "errors": []
+    },
+    {
+      "family": "extensionV39",
+      "modules": [
+        "extensionV39/index.ts"
+      ],
+      "sourceBytes": 70,
+      "exportBytes": 9169,
+      "items": 13,
+      "subjectCount": 61,
+      "subjects": [
+        "achats_approvisionnement",
+        "agronomie_env",
+        "athletisme_preparation",
+        "audit_controle_interne",
+        "bases_donnees_bigdata",
+        "bureautique_secretariat",
+        "climat_adaptation",
+        "comptabilite",
+        "criminologie_securite",
+        "data_ia",
+        "demographie",
+        "design_ux_infographie",
+        "droit_assurances_cima",
+        "droit_civil_obligations",
+        "droit_fiscal_douanes",
+        "droit_numerique",
+        "droit_penal_proc",
+        "economie",
+        "economie_agricole_filieres",
+        "economie_circulaire",
+        "economie_developpement",
+        "economie_sante",
+        "educ_civique",
+        "education_financiere",
+        "electronique_electrotech",
+        "energies_renouv",
+        "entrepreneuriat",
+        "eps_sciences_sport",
+        "ethique_gouvernance",
+        "finance_marches_banque",
+        "football_entrainement",
+        "foresterie_biodiversite",
+        "francais",
+        "genie_civil_btp",
+        "geologie_mines",
+        "gestion_club_sportif",
+        "gestion_crises",
+        "gestion_projet",
+        "grh_travail",
+        "hydrologie_eau_climat",
+        "inspection_travail",
+        "journalisme_comm",
+        "logistique_ci",
+        "maths",
+        "mecanique_fluides_pompes",
+        "medecine_clinique",
+        "methodo_redaction",
+        "metrologie_instrumentation",
+        "microbiologie_biomed",
+        "oceanographie_sciences_marines",
+        "peche_aquaculture",
+        "psychologie_cog",
+        "psychotechnique",
+        "qualite_hse_iso",
+        "sante_publique",
+        "sciences_ingenieur",
+        "securite_privee",
+        "soins_infirmiers",
+        "statistiques",
+        "thermodynamique_froid",
+        "urbanisme_sig"
+      ],
+      "arrays": {
+        "V39_EXAMS": 13
+      },
+      "errors": []
+    },
+    {
+      "family": "extensionV22",
+      "modules": [
+        "extensionV22/index.ts"
+      ],
+      "sourceBytes": 70,
+      "exportBytes": 6619,
+      "items": 6,
+      "subjectCount": 33,
+      "subjects": [
+        "agronomie_env",
+        "anatomie_physio",
+        "automatique_controle",
+        "commerce_maritime",
+        "comptabilite",
+        "cybersecurite",
+        "data_ia",
+        "droit_fiscal_douanes",
+        "droit_numerique",
+        "econometrie_prevision",
+        "economie",
+        "energies_renouv",
+        "eps_sciences_sport",
+        "foresterie_biodiversite",
+        "geographie_amenagement",
+        "geologie_mines",
+        "gestion_projet",
+        "grh_travail",
+        "hydrologie_eau_climat",
+        "iot_systemes_embarques",
+        "logistique_ci",
+        "marketing_entrep",
+        "nutrition_sante",
+        "pedagogie",
+        "psychologie_cog",
+        "qualite_hse_iso",
+        "relations_inter",
+        "reseaux_telecoms",
+        "sante_publique",
+        "sciences_ingenieur",
+        "sociologie_anthropo",
+        "statistiques",
+        "tourisme_hotel"
+      ],
+      "arrays": {
+        "V22_EXAMS": 6
+      },
+      "errors": []
+    },
+    {
+      "family": "newSubjectsV762",
+      "modules": [
+        "newSubjectsV762/subjects.ts"
+      ],
+      "sourceBytes": 6654,
+      "exportBytes": 5967,
+      "items": 10,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {
+        "NEW_SUBJECTS_V762": 10
+      },
+      "errors": []
+    },
+    {
+      "family": "revisionPaths",
+      "modules": [
+        "revisionPaths/builder.ts"
+      ],
+      "sourceBytes": 6290,
+      "exportBytes": 5793,
+      "items": 0,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {},
+      "errors": []
+    },
+    {
+      "family": "newSubjects",
+      "modules": [
+        "newSubjects/subjects.ts"
+      ],
+      "sourceBytes": 5707,
+      "exportBytes": 5079,
+      "items": 10,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {
+        "NEW_SUBJECTS_V24": 10
+      },
+      "errors": []
+    },
+    {
+      "family": "newSubjectsV25",
+      "modules": [
+        "newSubjectsV25/subjects.ts"
+      ],
+      "sourceBytes": 4730,
+      "exportBytes": 4214,
+      "items": 8,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {
+        "NEW_SUBJECTS_V25": 8
+      },
+      "errors": []
+    },
+    {
+      "family": "newSubjectsV31",
+      "modules": [
+        "newSubjectsV31/subjects.ts"
+      ],
+      "sourceBytes": 4818,
+      "exportBytes": 4171,
+      "items": 9,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {
+        "NEW_SUBJECTS_V31": 9
+      },
+      "errors": []
+    },
+    {
+      "family": "newSubjectsV26",
+      "modules": [
+        "newSubjectsV26/subjects.ts"
+      ],
+      "sourceBytes": 4576,
+      "exportBytes": 3978,
+      "items": 8,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {
+        "NEW_SUBJECTS_V26": 8
+      },
+      "errors": []
+    },
+    {
+      "family": "newSubjectsV27",
+      "modules": [
+        "newSubjectsV27/subjects.ts"
+      ],
+      "sourceBytes": 4383,
+      "exportBytes": 3781,
+      "items": 8,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {
+        "NEW_SUBJECTS_V27": 8
+      },
+      "errors": []
+    }
+  ]
+}
