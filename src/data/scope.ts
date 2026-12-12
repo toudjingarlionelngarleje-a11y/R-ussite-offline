@@ -24,13 +24,16 @@ let scope: Set<string> | null = null;
 
 /** Matières demandées par l’environnement (`CATALOGUE_SUBJECTS=a,b,c`). */
 function scopeFromEnvironment(): Set<string> | null {
-  const raw =
-    typeof process !== 'undefined' && process?.env ? process.env.CATALOGUE_SUBJECTS : undefined;
+  // On interroge `globalThis` plutôt que `process` : le catalogue est aussi
+  // compilé pour le navigateur, où `process` n’existe pas et où `@types/node`
+  // n’est pas installé (la CI Vercel l’a prouvé en refusant le build).
+  const runtime = globalThis as { process?: { env?: Record<string, string | undefined> } };
+  const raw = runtime.process?.env?.CATALOGUE_SUBJECTS;
   if (!raw) return null;
   const ids = raw
     .split(',')
-    .map((value) => value.trim())
-    .filter(Boolean);
+    .map((value: string) => value.trim())
+    .filter((value: string) => value.length > 0);
   return ids.length > 0 ? new Set(ids) : null;
 }
 

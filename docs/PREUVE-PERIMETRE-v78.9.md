@@ -23,7 +23,7 @@ mauvaise matière en mode restreint.
 | --- | --- | --- |
 | Matières construites | 250 | **3** |
 | Objets construits (six tables) | 758 790 | **24 606** |
-| Durée du build complet (processus) | 5 534 ms | **1 451 ms** |
+| Durée du build complet (processus) | 5 573 ms | **1 450 ms** |
 
 ## 2. Ce que les divergences disent
 

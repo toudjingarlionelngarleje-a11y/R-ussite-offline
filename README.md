@@ -14,7 +14,7 @@ Application web et mobile **utilisable hors connexion (PWA)** conçue pour les l
 | Manifeste de version publié | https://reussite-offline.vercel.app/app-release.json |
 | **Toutes les versions** (notes + APK par version) | https://github.com/toudjingarlionelngarleje-a11y/R-ussite-offline/releases |
 
-> **Version courante : v78.9** — 250 matières, **115 examens**, **150 000 chapitres (600 par matière)**, **9 570 annales**, **périmètre de matières prouvé sur 4 tables/6**, **une matière générée en 11 ms**, **chargement par chapitre mesuré (60 Ko gzip)**, **construction du catalogue −55 %**, **CI obligatoire** · APK `versionCode 97`, **3 762 504 octets**, SHA-256 `15e5febb50e8ff388fd50b15e985232526a3ffa0f5e16f8b4b19d6a00a345e0a`, cache `secure-v97-1`.
+> **Version courante : v78.9** — 250 matières, **115 examens**, **150 000 chapitres (600 par matière)**, **9 570 annales**, **périmètre de matières prouvé sur 4 tables/6**, **une matière générée en 11 ms**, **chargement par chapitre mesuré (60 Ko gzip)**, **construction du catalogue −55 %**, **CI obligatoire** · APK `versionCode 97`, **3 762 504 octets**, SHA-256 `78be6a4e707bda9bf7392c082bac73ced9e9026fbff7899156c73e5694351fea`, cache `secure-v97-1`.
 
 ## Points forts techniques & pédagogiques
 
