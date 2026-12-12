@@ -19,8 +19,8 @@ sur 3G et un risque de saturation mémoire sur les téléphones d’entrée de g
 Quatre corrections comptent plus que dix nouvelles matières :
 
 1. **Charger le catalogue à la demande** (index léger + contenu par matière) ;
-2. **Fermer la porte des empreintes** : `password_hash` lisible et modifiable par
-   le client, et aucune unicité sur l’adresse dans `user_profiles` ;
+2. **Fermer la porte des empreintes** : `password_hash` et les empreintes 2FA
+   sont lisibles et modifiables par le client dans `user_profiles` ;
 3. **Rendre les téléchargements honnêtes** (aujourd’hui simulés) ;
 4. **Ne plus exporter les empreintes de mot de passe** dans l’export personnel.
 
@@ -30,7 +30,7 @@ Quatre corrections comptent plus que dix nouvelles matières :
 | Hors-ligne | ★★★★☆ | PWA + APK réellement autonomes, SW bien pensé |
 | Performance de démarrage | ★★☆☆☆ | 7,43 Mo bruts / 2,63 Mo gzip préchargés, 1 Go de tas |
 | Architecture front | ★★☆☆☆ | `AppContext.tsx` : 5 351 lignes, 103 `useCallback`, valeur non mémoïsée |
-| Sécurité serveur | ★★★☆☆ | RLS partout, verrouillage 8 essais/10 min… mais empreintes exposées par colonne (P0-5) |
+| Sécurité serveur | ★★★☆☆ | RLS partout, verrouillage 8 essais/10 min… mais empreintes exposées par colonne (P1-0) |
 | Sécurité locale | ★★☆☆☆ | « Chiffrement » AES dont la clé est **dans le code** |
 | Qualité / tests | ★★☆☆☆ | 95 tests utiles mais 6 modules sur 49, aucune CI, aucun test d’écran |
 | Accessibilité | ★★☆☆☆ | 458 `onClick`, **1** `tabIndex`, aucun piège de focus |
@@ -100,7 +100,7 @@ routes `/api/` ni les APK (`public/sw.js:169-190`). C’est bien pensé.
    (`owner_uid = auth.uid() OR is_owner()`), verrouillage après 8 échecs en
    10 minutes (`login_or_provision`), `_set_temp_password` réservé à
    `service_role`, hachage bcrypt par GoTrue pour les comptes migrés.
-   ⚠️ La protection **par colonne** manque encore : voir P0-5.
+   ⚠️ La protection **par colonne** manque encore : voir P1-0.
 4. **Le proxy `/api/supabase`** avec liste blanche d’en-têtes, quota et refus des
    motifs d’attaque est une défense en profondeur utile.
 5. **Les en-têtes HTTP sont stricts** (`vercel.json`) : CSP, HSTS, `frame-ancestors 'none'`,
@@ -207,79 +207,60 @@ double authentification.
 
 **Effort.** 1 à 2 heures.
 
-#### P0-5. `user_profiles` : empreintes lisibles par le client et adresses non uniques
+#### P1-0. Empreintes de mot de passe accessibles par le client (et sélection non déterministe)
 
-**Constat (vérifié sur la base de production, pas une hypothèse).**
+> **Correction d’audit (v78.1).** La première rédaction de ce rapport indiquait
+> qu’aucune unicité n’existait sur l’adresse des profils. Vérification faite :
+> l’index unique `idx_user_profiles_email_lower_uniq` **existe bel et bien** (sur
+> `lower(email)`), donc les doublons d’adresse — et la « ligne fantôme » qui
+> aurait pu se glisser devant un compte — **étaient déjà impossibles**. Le
+> classement passe de P0 à P1 et la chaîne d’attaque décrite initialement est
+> retirée. Ce qui reste ci-dessous est vérifié.
+
+**Constat (requêtes directes sur la base de production).**
 
 | Élément | État observé |
 | --- | --- |
-| Contrainte d’unicité sur l’adresse | **aucune** (`pg_constraint` sur `user_profiles` : 9 contraintes, aucune sur `email`) |
-| Politique d’INSERT | `owner_uid = auth.uid()` **seulement** : l’adresse insérée n’est pas liée au porteur du jeton |
-| Droits `authenticated` | **`SELECT` et `UPDATE` accordés sur `password_hash`, `mfa_pin_hash`, `mfa_recovery_hashes`, `mfa_secret_encrypted`** |
-| `login_or_provision` | lit `select … where lower(email)=… **limit 1**` (sans `order by`) puis crée une identité GoTrue avec le mot de passe fourni |
-| Exposition actuelle | 9 profils, 9 adresses distinctes, **2 profils hérités sans identité GoTrue** |
+| Unicité de l’adresse | ✅ **assurée** par `idx_user_profiles_email_lower_uniq` (index unique sur `lower(email)`) |
+| Droits `authenticated` | ❌ **`SELECT` et `UPDATE` accordés sur `password_hash`, `mfa_pin_hash`, `mfa_recovery_hashes`, `mfa_secret_encrypted`** |
+| Politique d’INSERT | `owner_uid = auth.uid()` seulement : l’adresse insérée n’est pas liée au porteur du jeton (squat d’adresse possible **avant** la première inscription) |
+| `login_or_provision` | lisait `select … where lower(email)=… limit 1` **sans tri** (corrigé en v78.1) |
+| Effet de bord | le propriétaire (`is_owner()`) peut lire **toutes** les empreintes |
 
-**Chaîne de risque** (déduite du schéma et du code, non exécutée en production
-pendant l’audit) : un client `authenticated` peut insérer une ligne
-`user_profiles` avec **n’importe quelle adresse**, `owner_uid = auth.uid()` et un
-`password_hash` qu’il choisit. Sur un compte hérité (sans identité GoTrue),
-`login_or_provision` peut retenir cette ligne (`limit 1` sans tri), valider le
-mot de passe de l’attaquant, **créer l’identité GoTrue avec ce mot de passe** et
-revendiquer les lignes de l’adresse (`claim_account_rows`). L’attaquant obtient
-alors une session légitime sur l’adresse visée. Variante plus simple : occuper
-l’adresse d’un futur élève avant son inscription, ce qui le bloque
-(`no_cloud_account` / `invalid_credentials`) et capture les données Cloud que
-d’anciennes versions avaient déjà déposées sous cette adresse.
+**Impact réel.**
 
-Par ailleurs, `SELECT` sur `password_hash` permet à **tout porteur du jeton d’un
-compte** de récupérer l’empreinte PBKDF2 de ce compte en une requête PostgREST,
-donc de la casser hors ligne — et au **propriétaire**, via `is_owner()`, de lire
-celles de tout le monde.
+1. Tout porteur du jeton d’un compte peut récupérer l’empreinte PBKDF2 de ce
+   compte en une requête PostgREST (`select password_hash from user_profiles`) :
+   avec 120 000 itérations et un mot de passe court, une attaque hors ligne est
+   réaliste. Un jeton volé devient donc une prise utilisable même après
+   changement de mot de passe.
+2. Un client peut **écrire** `password_hash` sur sa propre ligne : sans effet sur
+   GoTrue (bcrypt reste la référence), mais cela entretient une seconde source de
+   vérité pour l’authentification des comptes hérités.
+3. Le propriétaire peut lire les empreintes de tous les comptes : un seul compte
+   compromis exposerait l’ensemble.
 
-**Pourquoi ce n’est pas corrigé dans cette version.** Le client lit et écrit
-`password_hash` dans son flux de synchronisation (`supabaseSync.ts:248-288,
-340, 1070, 1140, 1398`) : révoquer les colonnes sans toucher l’application casserait
-l’inscription et la restauration. C’est donc une migration en trois temps.
+**Corrigé en v78.1 (sans toucher à l’application).** La fonction
+`login_or_provision` a été réécrite : elle résout d’abord l’identité GoTrue de
+l’adresse, puis sélectionne la ligne **la plus ancienne** dont `owner_uid` est
+nul ou égal à cette identité, avec un tri explicite. Sélection déterministe,
+propriétaire vérifié, comportement inchangé pour les comptes légitimes
+(vérifié : `no_cloud_account` sur une adresse inconnue, doublon refusé par
+l’index unique). Le verrouillage 8 échecs / 10 minutes est conservé.
 
-**Correctif proposé.**
+**Reste à faire (P1, 3 jours).**
 
-*Étape 1 — fermeture immédiate, sans changer l’application (0,5 j, à tester en
-préproduction) :*
+*Étape 2 — l’empreinte quitte la portée du client :* écrire `password_hash`
+uniquement par une fonction `SECURITY DEFINER` vérifiant `auth.jwt()->>'email'`
+et n’écrivant que si la colonne est vide, puis
+`revoke select, update (password_hash, mfa_pin_hash, mfa_recovery_hashes,
+mfa_secret_encrypted) on public.user_profiles from authenticated, anon`.
+Adapter la synchronisation pour ne plus jamais lire ces colonnes (un booléen
+`has_password` suffit).
 
-```sql
--- (a) une seule ligne par adresse : plus de « ligne fantôme » prioritaire
-create unique index if not exists user_profiles_email_unique
-  on public.user_profiles (lower(email)) where email is not null;
-
--- (b) l'adresse insérée doit être celle du porteur du jeton
---     (ou le propriétaire, qui restaure des comptes)
-drop policy if exists user_profiles_own_insert on public.user_profiles;
-create policy user_profiles_own_insert on public.user_profiles
-  for insert to authenticated
-  with check (
-    owner_uid = auth.uid()
-    and (
-      is_owner()
-      or lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
-    )
-  );
-```
-
-*Étape 2 — l’empreinte quitte la portée du client (2 j) :* écrire
-`password_hash` uniquement par une fonction `SECURITY DEFINER`
-`set_legacy_password_hash(p_hash text)` qui vérifie `auth.jwt()->>'email'`,
-n’écrit **que si la colonne est vide**, puis `revoke select, update
-(password_hash, mfa_pin_hash, mfa_recovery_hashes, mfa_secret_encrypted)
-on public.user_profiles from authenticated, anon`. Adapter la synchronisation
-pour ne plus jamais lire ces colonnes (un booléen `has_password` suffit).
-
-*Étape 3 — sortie du mode hérité (1 j + accompagnement) :* forcer la migration
-des **2 comptes restants** vers GoTrue (réinitialisation par e-mail), puis
-supprimer `_set_temp_password`, `login_or_provision` et la colonne
-`password_hash`. À ce moment-là, l’authentification ne repose plus que sur
-GoTrue (bcrypt) et il n’y a plus d’empreinte à voler.
-
-**Effort total.** 3,5 jours, dont 0,5 jour pour l’étape 1.
+*Étape 3 — sortie du mode hérité (1 jour + accompagnement) :* migrer les
+**2 comptes restants** vers GoTrue (réinitialisation par e-mail), puis supprimer
+`_set_temp_password`, `login_or_provision` et la colonne `password_hash`.
 
 ---
 
@@ -416,14 +397,14 @@ pédagogique, sans identité) vers une fonction Vercel. Compatible avec la règl
 
 ## 6. Plan proposé (3 sprints)
 
-**Sprint A — « ça démarre vite et ça ne casse pas » (≈ 9 jours)**
-P0-1 (index + chargement par matière), P0-2 (ErrorBoundary), P0-4 (export sans
-secret), **P0-5 étape 1** (unicité de l’adresse + politique d’INSERT), P1-4
-(CI minimale). Objectif mesurable : première page utile
+**Sprint A — « ça démarre vite et ça ne casse pas » (≈ 8 jours)**
+P0-1 (index + chargement par matière), P1-4 (CI minimale). Les P0-2 (barrière
+d’erreur), P0-3 (contenus hors ligne honnêtes) et P0-4 (export sans secret) ont
+été livrés en **v78.1**, avec la sélection déterministe de `login_or_provision`. Objectif mesurable : première page utile
 < 400 Ko gzip, tas < 150 Mo, un échec d’écran ne laisse plus de page blanche.
 
 **Sprint B — « ça inspire confiance » (≈ 7 jours)**
-P0-3 (téléchargements honnêtes), P1-2/P1-3 (clé réelle ou vocabulaire honnête +
+P1-0 étapes 2 et 3 (empreintes hors de portée du client), P1-2/P1-3 (clé réelle ou vocabulaire honnête +
 600 000 itérations), P2-1 (consentement IA), P2-13 (discours produit), P1-6
 (erreurs visibles localement).
 

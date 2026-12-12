@@ -37,10 +37,11 @@ export const DownloadsScreen: React.FC = () => {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-            Téléchargements
+            Contenus hors ligne
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Télécharge uniquement ce dont tu as besoin. Les fichiers déjà enregistrés ne sont jamais re-téléchargés.
+            Les cours, fiches et annales sont déjà dans l’application : un geste les rend disponibles sans
+            réseau. Aucun téléchargement, aucune donnée mobile consommée.
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-right dark:border-slate-800 dark:bg-slate-900">
@@ -59,12 +60,12 @@ export const DownloadsScreen: React.FC = () => {
           </div>
           <div>
             <p className="text-sm font-bold text-slate-900 dark:text-white">
-              Télécharger uniquement en Wi-Fi (économie de forfait mobile)
+              Mises à jour uniquement en Wi-Fi (économie de forfait mobile)
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {isOnline
-                ? 'Connexion disponible — tu peux télécharger de nouveaux packs optimisés.'
-                : 'Sans connexion : consulte tes contenus déjà téléchargés ci-dessous.'}
+                ? 'Connexion disponible — les contenus ci-dessous s’ouvrent déjà hors ligne.'
+                : 'Sans connexion : tous les contenus ci-dessous restent disponibles.'}
             </p>
           </div>
         </div>
@@ -84,9 +85,9 @@ export const DownloadsScreen: React.FC = () => {
         className="rounded-2xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs font-medium leading-relaxed text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200"
         data-testid="downloads-offline-rule"
       >
-        <strong className="font-extrabold">Tout fonctionne sans connexion</strong> : compte, planning, coach, notes,
-        favoris, examens blancs et statistiques. Seuls les <strong>cours d’une matière</strong> demandent un
-        téléchargement — une seule fois, avec la connexion — avant de s’ouvrir sans réseau.
+        <strong className="font-extrabold">Tout fonctionne sans connexion</strong> : compte, planning, coach,
+        notes, favoris, examens blancs, statistiques et l’ensemble des cours. « Préparer hors ligne » ne fait
+        que marquer un contenu comme prêt sur cet appareil — rien n’est téléchargé, rien ne quitte le téléphone.
       </div>
 
       {/* Category Tabs */}
@@ -124,11 +125,11 @@ export const DownloadsScreen: React.FC = () => {
                 key={s.id}
                 icon={BookOpen}
                 title={`Cours de ${s.name}`}
-                subtitle="Cours, schémas, fiches, flashcards et QCM — à télécharger une fois avec la connexion pour les ouvrir sans réseau"
+                subtitle="Cours, schémas, fiches, flashcards et QCM — déjà embarqués, prêts à s’ouvrir sans réseau"
                 sizeKb={s.sizeKb}
                 downloaded={exists}
                 progress={pct}
-                canDownload={isOnline}
+                canDownload
                 onDownload={() => downloadSubjectBundle(s.id)}
                 onRemove={() => removeDownloadedItem(key)}
               />
@@ -149,7 +150,7 @@ export const DownloadsScreen: React.FC = () => {
                 sizeKb={a.sizeKb}
                 downloaded={exists}
                 progress={downloadingIds[key]}
-                canDownload={isOnline}
+                canDownload
                 onDownload={() =>
                   downloadItem({
                     id: a.id,
@@ -178,7 +179,7 @@ export const DownloadsScreen: React.FC = () => {
                 sizeKb={f.sizeKb}
                 downloaded={exists}
                 progress={downloadingIds[key]}
-                canDownload={isOnline}
+                canDownload
                 onDownload={() =>
                   downloadItem({
                     id: f.id,
@@ -207,7 +208,7 @@ export const DownloadsScreen: React.FC = () => {
                 sizeKb={c.sizeKb}
                 downloaded={exists}
                 progress={downloadingIds[key]}
-                canDownload={isOnline}
+                canDownload
                 onDownload={() =>
                   downloadItem({
                     id: c.id,
@@ -283,7 +284,7 @@ const DownloadRow: React.FC<{
           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-blue-700 px-4 py-2 text-xs font-bold text-white hover:bg-blue-800 disabled:opacity-50"
         >
           <Download className="h-4 w-4" />
-          {progress !== undefined ? `${progress}%` : 'Télécharger'}
+          {progress !== undefined ? `${progress}%` : 'Préparer hors ligne'}
         </button>
       )}
     </div>
