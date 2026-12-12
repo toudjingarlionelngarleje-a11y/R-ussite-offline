@@ -10,6 +10,7 @@ import { getSubjectDiagramGallery } from '../../lib/subjectDiagrams';
 import { NEW_SUBJECT_MODULES_V36 } from '../newSubjectsV36/modules';
 import { NEW_SUBJECT_MODULES_V762 } from '../newSubjectsV762/modules';
 import { ExtensionModuleTuple, ExtensionSubjectModules } from '../extensionV23/types';
+import { countLevelsBySubject, levelsFor } from '../levelCounts';
 
 interface Stage {
   suffix: string;
@@ -151,6 +152,8 @@ export function buildWave(
   }
 ): V36Bundle {
   const maxOrder = maxOrders(existing);
+  // v78.4 — comptage des niveaux en un seul passage (voir src/data/levelCounts.ts).
+  const levelCounts = countLevelsBySubject(existing);
   const bundles: CenturionBundle[] = [];
   const covered = new Set<string>();
   let illustrated = 0;
@@ -164,10 +167,7 @@ export function buildWave(
     const levels = getSubjectClassLevels(subject.id);
     const usableLevels = levels.length > 0 ? levels : (['terminale'] as ClassLevelId[]);
     const startOrder = (maxOrder[subject.id] ?? 0) + 1;
-    const levelLoad: Record<string, number> = {};
-    usableLevels.forEach((lvl) => {
-      levelLoad[lvl] = existing.filter((ch) => ch.subjectId === subject.id && ch.classLevel === lvl).length;
-    });
+    const levelLoad = levelsFor(levelCounts, subject.id, usableLevels);
     const pickLevel = (): ClassLevelId => {
       if (options.forceClassLevel) return options.forceClassLevel;
       let best = usableLevels[0];
