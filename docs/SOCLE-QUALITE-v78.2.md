@@ -2,7 +2,7 @@
 
 **Date :** 22 novembre 2026 · **Version :** 78.2 · **versionCode :** 90
 **APK :** `public/downloads/reussite-offline-90.apk` — voir `app-release.json` pour la taille et l’empreinte
-**Tests :** 112 applicatifs (+5) + 23 Elixir · `tsc -b` 0 erreur · build vérifié
+**Tests :** 112 applicatifs (+5) + 52 Elixir (23 service de comptes + 29 vérificateur) · `tsc -b` 0 erreur · build vérifié
 
 Cette version ne change **aucune fonctionnalité visible** et **aucun contenu**.
 Elle installe le filet qui manquait : l’audit v78.0 notait la qualité en
@@ -18,7 +18,7 @@ Elle installe le filet qui manquait : l’audit v78.0 notait la qualité en
 | `npm test` | 112 tests applicatifs et de sécurité |
 | `npm run build` | le paquet se construit réellement |
 | `node --test tests/bootBudget.test.mjs` | poids, précache, absence de secret |
-| `npm run service:test` + `npm run test:elixir` | 23 tests Elixir du service de comptes et du vérificateur |
+| `npm run service:test` + `npm run test:elixir` | 23 tests du service de comptes et 29 du vérificateur (exécutés sans Mix, `tools/account_audit/test.sh`) |
 
 Les artefacts `dist` sont conservés 7 jours pour inspection.
 
@@ -72,6 +72,7 @@ qu’avec la CI de cette version en place. Il fera l’objet de la v79.0.
 | `npx tsc -b` | 0 erreur |
 | `node --test tests/*.test.mjs` | **112 / 112** |
 | `npm run service:test` | 23 / 23 |
+| `npm run test:elixir` | 29 / 29 |
 | `npm run build` | OK |
 | `node --test tests/bootBudget.test.mjs` | 5 / 5 (budgets respectés) |
 | APK | `versionCode 90`, signé v2 + v3 |
