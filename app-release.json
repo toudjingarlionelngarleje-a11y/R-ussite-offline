@@ -1,7 +1,7 @@
 {
-  "releaseId": "v78.1",
-  "version": "78.1",
-  "code": 89,
+  "releaseId": "v78.2",
+  "version": "78.2",
+  "code": 90,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,20 +15,20 @@
     "languages": 50
   },
   "highlights": [
-    "Plus jamais d’écran blanc (v78.1) — une barrière d’erreur entoure désormais chaque écran : si un écran échoue, l’application affiche un message clair, propose de revenir au tableau de bord, de réessayer ou de recharger, et rappelle que les cours, la progression et les notes restent intacts sur l’appareil. L’erreur est conservée localement (20 dernières), sans réseau : les adresses e-mail, empreintes et jetons y sont automatiquement neutralisés.",
-    "L’export « Mes données » ne contient plus aucun secret (v78.1) — l’ancien export reprenait le profil tel quel, donc l’empreinte PBKDF2 du mot de passe, les empreintes 2FA et l’identifiant Google. Le nouveau contrat user-export-1 fonctionne en liste blanche : seuls les champs publics sortent, avec deux booléens utiles (passwordPresent, twoFactorEnabled). Six tests échouent si un secret réapparaît.",
-    "Les contenus hors ligne sont enfin honnêtes (v78.1) — les cours, fiches et annales sont déjà embarqués dans l’application : « Préparer hors ligne » ne simule plus une fausse barre de progression et n’exige plus de connexion pour un contenu déjà présent. Les écrans de téléchargement, de matière et de bibliothèque disent désormais la vérité : rien n’est téléchargé, aucune donnée mobile n’est consommée.",
-    "Consentement explicite pour l’IA (v78.1) — l’assistance IA n’est plus activée par défaut : elle attend un accord explicite, révocable à tout moment dans Réglages → Confidentialité, comme le prévoit la règle du produit. Le lecteur IA conservait déjà sa propre demande d’autorisation.",
-    "Base de données : sélection déterministe à la connexion (v78.1) — l’audit a montré que la fonction serveur de connexion des comptes hérités choisissait la ligne de profil sans tri explicite. Elle résout désormais l’identité GoTrue de l’adresse, puis retient la ligne la plus ancienne dont le propriétaire est nul ou identique à cette identité : même résultat pour les comptes légitimes, comportement prévisible et vérifiable. Le verrouillage après 8 échecs en 10 minutes est conservé. Le retrait complet de password_hash de la portée du client reste planifié (il touche la synchronisation).",
-    "107 tests au vert (v78.1) — 107 tests applicatifs (dont 12 nouveaux sur l’export sans secret et le journal d’erreurs) et 23 tests du service Elixir, plus typage strict et build de production vérifiés. APK versionCode 89 signé v2 + v3, cache secure-v89-1."
+    "Une CI qui refuse une régression (v78.2) — chaque poussée et chaque pull request passent désormais le typage strict, les 112 tests applicatifs, le build de production et les budgets de démarrage, sur GitHub Actions. Rien ne part en production sans passer par là : c’est le filet qui manquait depuis le début.",
+    "Des budgets de démarrage exécutables (v78.2) — les mesures de l’audit sont devenues des plafonds vérifiés automatiquement : 9,40 Mo de JavaScript, 3,25 Mo gzip, index sous 1 620 Ko, précache sous 9,82 Mo, aucun fichier précaché manquant. Une version qui grossit échoue au test au lieu de ralentir en silence sur les téléphones des élèves.",
+    "Les secrets sont désormais contrôlés par décodage (v78.2) — le test décode chaque jeton trouvé dans le paquet et distingue la clé anon (publique par conception) d’une clé service_role, qui contournerait tout le RLS. La règle AppSec « pas d’eval, pas de dangerouslySetInnerHTML » est vérifiée sur l’arbre syntaxique du code source, pas sur le paquet minifié : les leçons de sécurité peuvent citer ces expressions sans faire échouer la CI.",
+    "Accessibilité : trois corrections concrètes (v78.2) — un lien d’évitement « Aller au contenu principal » en première tabulation, une région principale nommée pour les lecteurs d’écran, et le respect du réglage système « Réduire les animations » même quand l’option interne n’est pas activée.",
+    "Le chantier du démarrage est cadré (v78.2) — docs/PLAN-DEMARRAGE-v79.md décrit P0-1 : mesure de départ, cause exacte, quatre lots livrables et critères chiffrés (index sous 400 Ko, ouverture sous 2 s, tas sous 300 Mo). Le refactor ne se tente qu’avec la CI de cette version en place : c’est la v79.0.",
+    "112 tests et 23 tests Elixir au vert (v78.2) — cinq nouveaux tests de budget et de sécurité rejoignent les 107 existants ; l’APK versionCode 90 est signé v2 + v3, cache secure-v90-1. Aucun contenu pédagogique modifié : 250 matières, 150 000 chapitres, 150 145 QCM, 149 075 flashcards, 9 570 annales, 115 examens, 50 langues."
   ],
   "apk": {
-    "version": "78.1",
-    "versionCode": 89,
+    "version": "78.2",
+    "versionCode": 90,
     "bytes": 3762504,
-    "sha256": "f300bb7365b60a21cb95aaa22b5599dd5be11ef1258a1fb6a7c09c25841237d0",
+    "sha256": "3fc375fa8eacfe355dd4cb7571e6e1f9d291234c33128c46427119d224283070",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-89.apk",
+    "versionedPath": "/downloads/reussite-offline-90.apk",
     "sizeLabel": "3,59 Mo"
   }
 }
