@@ -1,7 +1,7 @@
 {
-  "releaseId": "v78.4",
-  "version": "78.4",
-  "code": 92,
+  "releaseId": "v78.5",
+  "version": "78.5",
+  "code": 93,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,20 +15,20 @@
     "languages": 50
   },
   "highlights": [
-    "Le catalogue se construit deux fois plus vite (v78.4) — la construction des données au démarrage est passée de 13 333 ms à 6 057 ms, soit −54 %, mesuré par l’inventaire et non estimé. Ce sont des secondes de processeur retirées du chemin critique, avant le premier écran utile : sur un téléphone modeste, l’écart se voit tout de suite.",
-    "La cause était un calcul redondant, pas un manque de puissance (v78.4) — les onze vagues d’extension comptaient les chapitres déjà présents par matière et par niveau en refiltrant à chaque fois une liste de 140 000 chapitres : environ 750 parcours complets par vague. Un seul passage suffit (src/data/levelCounts.ts). La vague du programme de 1re S est passée de 3 920 ms à 433 ms.",
-    "Contenu identique, prouvé et non supposé (v78.4) — le manifeste déterministe de la v78.3 ne diffère, après optimisation, que par deux nombres d’octets de code : 759 736 objets, 250 matières, 150 000 chapitres, 150 145 QCM, 149 075 flashcards, 9 570 annales, 115 examens. Les 117 tests passent, dont ceux qui confrontent ces compteurs à app-release.json.",
-    "Un profil par étape publié (v78.4) — docs/DEMARRAGE-v78.4.md donne le temps de chaque étape avant correction (X37 : 2 826 ms, X764 : 3 920 ms, dérivations finales : ~1,5 s) et après. C’est ce découpage qui rend la suite du chantier pilotable.",
-    "Ce qui reste à faire est nommé (v78.4) — la mémoire est inchangée (1 310 Mo pour 759 736 objets) et les 6,36 Mo de données sont toujours tous chargés : le chargement par matière (lot C) reste nécessaire pour cela. Le plan docs/PLAN-DEMARRAGE-v79.md est à jour.",
-    "117 tests applicatifs et 52 tests Elixir au vert (v78.4) — APK versionCode 92 signé v2 + v3, cache secure-v92-1. Aucun contenu pédagogique modifié : 250 matières, 150 000 chapitres, 150 145 QCM, 149 075 flashcards, 9 570 annales, 115 examens, 50 langues."
+    "Le nettoyage des intitulés ne coûte plus rien (v78.5) — la fonction qui prépare chaque intitulé de thème (cleanV44Theme) appliquait quatre expressions régulières sur 150 000 titres, deux fois par construction, alors que ces titres sont déjà propres dans l’immense majorité des cas. Réécrite sans expression régulière sur le chemin courant : 342 ms → 151 ms pour 150 000 titres, et la vague X47 passe de 856 ms à 325 ms.",
+    "Le profil CPU a montré où va le temps (v78.5) — 45 % de la construction est du ramassage de miettes (GC), 8 % la préparation des thèmes, 6 % la vague v44, le reste de la génération de textes. C’est ce découpage qui a permis de cibler la bonne fonction au lieu d’optimiser au hasard.",
+    "Contenu identique, vérifié sur 299 086 titres (v78.5) — l’ancienne implémentation a été conservée comme oracle et comparée à la nouvelle sur tous les titres des chapitres, fiches et cours : zéro divergence, sommes de contrôle identiques, compteurs du manifeste inchangés (759 736 objets, 250 matières, 150 000 chapitres). Quatre tests permanents verrouillent l’équivalence, les cas piégeux (espaces insécables, fines, idéographiques, tirets) et l’idempotence.",
+    "Construction du catalogue : 13,3 s → 6,0 s depuis le début du chantier (v78.5) — soit −55 %. Mesures en trois passes sur la même machine : médiane 7 240 ms avant, 5 981 ms après. Sur un téléphone, ce sont des secondes de processeur retirées avant le premier écran utile.",
+    "Ce qui reste est nommé (v78.5) — la mémoire est toujours de 1 308 Mo pour 759 736 objets et les 6,36 Mo de données restent tous chargés : le chargement par matière (lot C) est la seule façon de réduire les deux. Les deux prochains postes identifiés sont buildV44Pack (219 ms) et buildMissingChapterExercises (113 ms).",
+    "121 tests applicatifs et 52 tests Elixir au vert (v78.5) — APK versionCode 93 signé v2 + v3, cache secure-v93-1. Aucun contenu pédagogique modifié : 250 matières, 150 000 chapitres, 150 145 QCM, 149 075 flashcards, 9 570 annales, 115 examens, 50 langues."
   ],
   "apk": {
-    "version": "78.4",
-    "versionCode": 92,
+    "version": "78.5",
+    "versionCode": 93,
     "bytes": 3762504,
-    "sha256": "de1a9432f76a534baa5a297d9fcfad7998de848a1e7acba33dfcbd68a4392e32",
+    "sha256": "731ac681e0b2ecce30ade932719ae172915b3f8401609a56b20d58f6ba4f8960",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-92.apk",
+    "versionedPath": "/downloads/reussite-offline-93.apk",
     "sizeLabel": "3,59 Mo"
   }
 }

@@ -16,8 +16,8 @@ famille par famille. Ne pas modifier à la main : relancer le script.
 | Matières distinctes couvertes (union des familles) | **161** |
 | Poids compilé de l’**agrégat** `index.ts` | **6,36 Mo** |
 | Objets instanciés par l’**agrégat** | **759 736** |
-| Évaluation de l’agrégat (poste de mesure) | **6 039 ms** |
-| Mémoire vive de l’agrégat | **1 310 Mo** |
+| Évaluation de l’agrégat (poste de mesure) | **5 414 ms** |
+| Mémoire vive de l’agrégat | **1 308 Mo** |
 
 ## Les 25 familles les plus lourdes
 
