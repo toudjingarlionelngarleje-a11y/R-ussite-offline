@@ -3,6 +3,8 @@ import { AlertTriangle, Check, Download, ExternalLink, Fingerprint, Share2, Shie
 import { openPermissionsDialog, APK_PERMISSIONS } from '../lib/permissions';
 import { readSaveData, detectInAppBrowserName } from '../lib/downloadDiagnostics';
 import { EMBEDDED_RELEASE } from '../lib/appReleaseEmbedded';
+import { APP_RELEASE_SITE_ORIGIN } from '../lib/appRelease';
+import { isInstalledApp } from '../lib/offlineAccess';
 // v62.0 — le téléchargement se fait DANS la page : progression, vérification
 // de l’empreinte, puis enregistrement du fichier par le site lui-même.
 import {
@@ -161,6 +163,41 @@ export const ApkDownloadPanel: React.FC = () => {
       setShareState('error');
     }
   }, []);
+
+  /*
+   * v80.2 — dans l’application installée, ce panneau n’avait rien à télécharger :
+   * `/get/reussite-offline.apk` est servi par le serveur local de l’APK, qui ne
+   * contient pas l’APK. La vérification répondait « fichier prêt », puis le
+   * téléchargement échouait sur « Le serveur a renvoyé une page HTML au lieu de
+   * l’APK ». On le dit une fois, clairement, sans bouton qui ne peut pas marcher.
+   */
+  if (isInstalledApp()) {
+    return (
+      <div
+        data-testid="apk-panel-installed"
+        className="rounded-2xl border border-emerald-300 bg-emerald-50 p-3 dark:border-emerald-800 dark:bg-emerald-950/40"
+      >
+        <p className="flex items-center gap-2 text-sm font-extrabold text-emerald-900 dark:text-emerald-100">
+          <Check className="h-4 w-4" /> Tu utilises déjà l’application installée
+        </p>
+        <p className="mt-1 text-[11px] font-semibold text-emerald-800 dark:text-emerald-200">
+          Version {APK_VERSION} · Android 7.0+ · aucune mise à jour à télécharger ici.
+        </p>
+        <p className="mt-2 text-[11px] leading-relaxed text-emerald-800/90 dark:text-emerald-200/90">
+          Une version plus récente se trouve sur le site. Ouvre cette page dans le navigateur du téléphone :
+          le fichier s’installe par-dessus celle-ci, sans rien perdre.
+        </p>
+        <a
+          href={`${APP_RELEASE_SITE_ORIGIN}/telecharger`}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700"
+        >
+          <ExternalLink className="h-3.5 w-3.5" /> Ouvrir la page de téléchargement
+        </a>
+      </div>
+    );
+  }
 
   return (
     <div data-testid="apk-panel">

@@ -29,6 +29,30 @@ export function isLocalBundle(): boolean {
   }
 }
 
+/**
+ * v80.2 — Vrai quand l’application tourne **déjà installée** : APK (copie servie
+ * par le serveur local `127.0.0.1`, ou `appassets.androidplatform.net`) ou PWA
+ * lancée en mode autonome.
+ *
+ * Pourquoi ce test existe : dans l’APK, `display-mode: standalone` n’existe pas
+ * (WebView ordinaire), donc `isStandaloneMode()` répondait « non installée ».
+ * Résultat visible dans l’application installée : une bannière « Installer
+ * l’application » et un bouton « Télécharger l’APK » qui, servis par le serveur
+ * local, renvoyaient `index.html` — « Le serveur a renvoyé une page HTML au lieu
+ * de l’APK ». Une impasse, dans l’application elle-même.
+ */
+export function isInstalledApp(): boolean {
+  if (isLocalBundle()) return true;
+  try {
+    if (typeof window === 'undefined') return false;
+    const nav = window.navigator as Navigator & { standalone?: boolean };
+    if (nav?.standalone === true) return true;
+    return typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches;
+  } catch {
+    return false;
+  }
+}
+
 /** Reconnaît l’adresse interne d’un ancien compte local. */
 export function isOfflineAccountEmail(email?: string | null): boolean {
   return Boolean(email && email.trim().toLowerCase().endsWith(`@${OFFLINE_ACCOUNT_EMAIL_DOMAIN}`));
