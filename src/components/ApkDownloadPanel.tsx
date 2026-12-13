@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Check, Download, ExternalLink, Fingerprint, Share2, ShieldCheck, Smartphone } from 'lucide-react';
 import { openPermissionsDialog, APK_PERMISSIONS } from '../lib/permissions';
 import { readSaveData, detectInAppBrowserName } from '../lib/downloadDiagnostics';
+import { EMBEDDED_RELEASE } from '../lib/appReleaseEmbedded';
 // v62.0 — le téléchargement se fait DANS la page : progression, vérification
 // de l’empreinte, puis enregistrement du fichier par le site lui-même.
 import {
@@ -28,11 +29,16 @@ import {
 // redirigés vers ce fichier par `vercel.json`, ce qui évite qu’un téléphone
 // garde une page en cache pointant vers un APK supprimé (le serveur renvoyait
 // alors la page HTML à la place du fichier).
-export const APK_VERSION = '80.1';
+// v80.1 — l’APK ne peut pas contenir sa propre empreinte : la calculer puis la
+// recopier ici change le fichier, donc l’empreinte. Ces valeurs ne servent plus
+// qu’à l’affichage indicatif ; la vérification réelle utilise l’empreinte
+// **publiée**, lue à l’exécution (`/get/reussite-offline.apk.sha256`).
+export const APK_VERSION = EMBEDDED_RELEASE?.version ?? '—';
 export const APK_FILE = '/get/reussite-offline.apk';
 export const APK_SHA256_FILE = '/get/reussite-offline.apk.sha256';
 export const APK_SIZE_BYTES = 3782989;
-export const APK_SHA256 = 'f94ebf247677e9dc64d2f332f95c2f52fa5fb5d0ea032b82c8b56e2c35fe8e0f';
+/** Empreinte du manifeste compilé — jamais présentée comme celle du fichier servi. */
+export const APK_SHA256 = EMBEDDED_RELEASE?.apk?.sha256 ?? null;
 
 export const formatApkSize = (bytes: number = APK_SIZE_BYTES): string =>
   `${(bytes / 1024).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} Ko`;
@@ -99,7 +105,9 @@ export const ApkDownloadPanel: React.FC = () => {
     const outcome = await transferApk({
       sources: resolveApkSources(),
       expectedBytes: APK_SIZE_BYTES,
-      expectedSha256: publishedSha ?? APK_SHA256,
+      // v80.1 — pas d’empreinte codée en dur : on ne vérifie que l’empreinte
+      // réellement publiée, sinon la taille (tolérance de 1 % / 4 Kio).
+      expectedSha256: publishedSha ?? null,
       onProgress: (next) => setTransferProgress(next),
     });
     if (outcome.ok && outcome.blob) {
@@ -423,7 +431,8 @@ export const ApkDownloadPanel: React.FC = () => {
       </button>
       {showHash && (
         <p className="mt-1 break-all rounded-lg bg-slate-100 px-2 py-1.5 font-mono text-[10px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-          {publishedSha256 ?? APK_SHA256}
+          {publishedSha256 ??
+            'Empreinte indisponible hors connexion — compare-la sur /get/reussite-offline.apk.sha256 avant d’installer.'}
         </p>
       )}
       <p className="mt-2 text-[10px] leading-relaxed text-slate-400 dark:text-slate-500">

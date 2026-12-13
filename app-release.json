@@ -19,13 +19,13 @@
     "Mise à jour d’application de nouveau distinguable (v80.1) — Android compare le `versionCode` pour accepter ou refuser une mise à jour : avec 87 pour tout le monde, la comparaison ne voulait rien dire. L’APK 109 déclare `versionCode 109 / versionName 80.1`, identique à `src/lib/appVersion.ts`, à `scripts/build-android-apk.sh` et au présent manifeste.",
     "Contrôle automatique avant publication (v80.1) — `scripts/verify-apk.mjs` relit l’APK signé : version Android, fichiers web référencés présents, absence voulue du manifeste embarqué (sinon l’application se comparerait à elle-même et ne proposerait jamais de mise à jour), signature v2 + v3. Un APK non conforme fait échouer le contrôle.",
     "Rien n’est perdu au passage (v80.1) — même clé de signature, mêmes autorisations, même API 24 → 34, même copie hors ligne (95 fichiers), catalogue inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales.",
-    "191 tests applicatifs et 52 tests Elixir au vert (v80.1) — dont les contrôles d’APK. Cache secure-v109-1."
+    "196 tests applicatifs et 52 tests Elixir au vert (v80.1) — dont les contrôles d’APK. Cache secure-v109-1."
   ],
   "apk": {
     "version": "80.1",
     "versionCode": 109,
     "bytes": 3782989,
-    "sha256": "f94ebf247677e9dc64d2f332f95c2f52fa5fb5d0ea032b82c8b56e2c35fe8e0f",
+    "sha256": "cf494a0530f2939f0faf71e1c088b8bf14c2a28f46e28e61bdb568958fc8675e",
     "path": "/get/reussite-offline.apk",
     "versionedPath": "/downloads/reussite-offline-109.apk",
     "sizeLabel": "3,60 Mo"

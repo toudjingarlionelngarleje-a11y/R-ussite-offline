@@ -16,7 +16,6 @@ import { useApp } from '../context/AppContext';
 import {
   APK_FILE,
   APK_FILE_NAME,
-  APK_SHA256,
   APK_SIZE_BYTES,
   APK_VERSION,
   formatApkSize,
@@ -126,7 +125,7 @@ export const InstallAppScreen: React.FC = () => {
     const outcome = await transferApk({
       sources: resolveApkSources(),
       expectedBytes: APK_SIZE_BYTES,
-      expectedSha256: publishedSha ?? APK_SHA256,
+      expectedSha256: publishedSha ?? null,
       onProgress: (next) => setProgress(next),
       onAttempt: (attempt) => setAttempts((previous) => [...previous, attempt]),
       signal: controller.signal,
