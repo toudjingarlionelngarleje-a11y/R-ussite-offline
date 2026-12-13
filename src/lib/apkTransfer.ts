@@ -19,10 +19,17 @@
  * peuvent donc simuler un réseau lent, un fichier tronqué ou un faux HTML.
  */
 
+import { APP_VERSION_CODE } from './appVersion';
+
 export const APK_SITE_PATH = '/get/reussite-offline.apk';
-export const APK_VERSIONED_PATH = '/downloads/reussite-offline-98.apk';
+// v80.3 — ce chemin était figé sur la v98 alors que l’application livrait la
+// v110 : la deuxième adresse de secours servait donc un APK **deux versions plus
+// ancien**, et la vérification d’empreinte échouait (« empreinte différente de
+// celle publiée ») — ou installait une version périmée si l’empreinte manquait.
+// Il est maintenant calculé depuis le code de version, la seule source de vérité.
+export const APK_VERSIONED_PATH = `/downloads/reussite-offline-${APP_VERSION_CODE}.apk`;
 export const APK_MIRROR_URL =
-  'https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v80.2/public/get/reussite-offline.apk';
+  'https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v80.3/public/get/reussite-offline.apk';
 
 /** En dessous de cette taille, ce n’est pas un APK : c’est une page d’erreur. */
 export const APK_MIN_BYTES = 1_000_000;

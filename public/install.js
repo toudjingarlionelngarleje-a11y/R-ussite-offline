@@ -209,15 +209,45 @@
     return (link && link.getAttribute('href')) || '';
   }
 
+  /**
+   * v80.3 — le second fichier essayé était figé sur la v70 : cette adresse ne
+   * correspondait plus à rien, et la tentative retombait sur une redirection
+   * (voire sur une page HTML). Les adresses sont désormais lues dans le
+   * manifeste publié (`/app-release.json`) ; sans réseau, le lien stable suffit.
+   */
+  var releaseManifest = null;
+
   function apkSources() {
     var origin = window.location.origin;
-    var sources = [
-      { label: 'lien du site', url: origin + '/get/reussite-offline.apk' },
-      { label: 'fichier de la version', url: origin + '/downloads/reussite-offline-70.apk' },
-    ];
+    var manifest = releaseManifest && releaseManifest.apk ? releaseManifest.apk : null;
+    var stable = origin + (manifest && manifest.path ? manifest.path : '/get/reussite-offline.apk');
+    var sources = [{ label: 'lien du site', url: stable }];
+    if (manifest && manifest.versionedPath) {
+      sources.push({ label: 'fichier de la version ' + (manifest.version || releaseManifest.code), url: origin + manifest.versionedPath });
+    }
     var mirror = mirrorUrl();
     if (mirror) sources.push({ label: 'miroir GitHub', url: mirror });
     return sources;
+  }
+
+  /** v80.3 — la page se corrige elle-même : empreinte, taille et version publiées. */
+  async function loadReleaseManifest() {
+    try {
+      var response = await fetch('/app-release.json', { cache: 'no-store' });
+      if (!response.ok) return null;
+      var type = (response.headers.get('content-type') || '').toLowerCase();
+      if (type.indexOf('json') < 0) return null;
+      var parsed = await response.json();
+      if (!parsed || !parsed.apk) return null;
+      releaseManifest = parsed;
+      var sha = document.getElementById('sha-line');
+      if (sha && parsed.apk.sha256) sha.textContent = parsed.apk.sha256;
+      var version = document.getElementById('apk-version-line');
+      if (version && parsed.version) version.textContent = 'Version ' + parsed.version;
+      return parsed;
+    } catch (_) {
+      return null;
+    }
   }
 
   function expectedSha() {
@@ -425,6 +455,9 @@
   function boot() {
     adaptDevice();
     setupInPageDownload();
+    // Les adresses de téléchargement et l’empreinte viennent du manifeste ; la
+    // page reste utilisable si le réseau est absent (valeurs statiques).
+    loadReleaseManifest();
     renderDiagnostics();
     setupInstallButton();
   }
