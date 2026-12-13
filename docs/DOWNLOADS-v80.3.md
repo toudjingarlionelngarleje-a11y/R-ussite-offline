@@ -78,5 +78,5 @@ conforme, `tsc -b` sans erreur.
 ## APK 111
 
 - `versionCode 111` · `versionName 80.3` · API 24 → 34 · signature v2 + v3
-- 3 782 984 octets · SHA-256 `aa1f1222b6e6325b98a396baa6be5ade38004089ac4de08493c7fbd55fe1b59f`
+- 3 782 984 octets · SHA-256 `7fabe8c8eee80ab7b59b3973349127f8a782dfe93261483f3132e7b8b264e175`
 - même clé : installation par-dessus la version précédente.

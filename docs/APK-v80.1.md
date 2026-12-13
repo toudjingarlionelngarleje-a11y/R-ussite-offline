@@ -58,7 +58,7 @@ Conséquences réelles :
 ```
 $ npm run apk:verify
 APK : public/get/reussite-offline.apk
-  3782989 octets · SHA-256 aa1f1222b6e6325b98a396baa6be5ade38004089ac4de08493c7fbd55fe1b59f
+  3782989 octets · SHA-256 7fabe8c8eee80ab7b59b3973349127f8a782dfe93261483f3132e7b8b264e175
   Android : versionCode 109 · versionName 80.1 · SDK 24→34
   Web embarqué : 95 fichiers · manifeste non embarqué (voulu)
   Signature : v2 + v3

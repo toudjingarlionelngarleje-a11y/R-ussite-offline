@@ -90,6 +90,7 @@ import {
   updateCloudPassword,
   type CloudSessionResult,
 } from '../lib/cloudAuth';
+import { evaluateLockout, nextLockoutUntil } from '../lib/loginLockout';
 import {
   LIMITS,
   displayNameSchema,
@@ -2537,16 +2538,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const sec = state.security ?? createInitialSecurityState();
       const secCfg = sec.config;
 
-      // Anti-Bruteforce Lockout Check
-      if (secCfg.bruteForceProtection && sec.lockoutUntil) {
-        const remainingMs = new Date(sec.lockoutUntil).getTime() - Date.now();
-        if (remainingMs > 0) {
-          const mins = Math.ceil(remainingMs / 60000);
-          return {
-            ok: false,
-            error: `Verrouillage anti-bruteforce actif (${mins} min restante(s)) après trop d’échecs.`,
-          };
-        }
+      // Anti-bruteforce — v80.4 : ce verrou est **local**, il ne doit jamais
+      // refuser un mot de passe que le serveur accepte. Quand le Cloud répond,
+      // la tentative passe et c'est le serveur qui tranche ; hors connexion, le
+      // verrou s'applique (personne d'autre pour arbitrer).
+      const lockout = evaluateLockout({
+        enabled: secCfg.bruteForceProtection,
+        lockoutUntil: sec.lockoutUntil,
+        cloudUsable: cloudAccess.usable,
+      });
+      if (lockout.blocked) {
+        return { ok: false, error: lockout.message ?? 'Verrouillage anti-bruteforce actif.' };
       }
 
       // Identité bannie après tentative de prise de contrôle « Admin__ » : refus immédiat.
@@ -2730,7 +2732,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             security: {
               ...pSec,
               failedLoginAttempts: triggerLock ? 0 : nextFails,
-              lockoutUntil: lockUntil,
+              // v80.4 — un échec pendant un verrou actif ne doit pas le lever.
+              lockoutUntil: nextLockoutUntil({
+                triggerLock,
+                lockUntil,
+                current: pSec.lockoutUntil,
+                remainingMs: lockout.remainingMs,
+              }),
               blockedCount: pSec.blockedCount + (triggerLock ? 1 : 0),
               events: [ev, ...pSec.events].slice(0, 60),
             },
@@ -2748,8 +2756,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ok: false,
           cloudChecked: cloudAccess.usable,
           cloudAccountExists: Boolean(cloudBundle),
+          // v80.4 — message honnête : en ligne, le verrou local n'est **pas**
+          // appliqué (le serveur tranche), donc on ne promet plus un blocage
+          // de 5 minutes qui n'aurait pas lieu.
           error: triggerLock
-            ? '5 échecs détectés : compte temporairement verrouillé pendant 5 minutes (anti-bruteforce).'
+            ? cloudAccess.usable
+              ? '5 échecs. Le serveur reste seul juge : si tu retrouves le bon mot de passe, tu peux réessayer tout de suite.'
+              : '5 échecs hors connexion : la vérification locale est suspendue 5 minutes (anti-bruteforce). Reconnecte-toi à Internet pour que le serveur vérifie ton mot de passe immédiatement.'
             : cloudMessage,
         };
       }
