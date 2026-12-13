@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { GoogleSetupGuide } from '../components/GoogleSetupGuide';
+import { GoogleSignInNotice } from '../components/GoogleProviderCard';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -335,7 +335,7 @@ export const AuthScreen: React.FC = () => {
               )}
 
               {googleProvider && !googleProvider.configured && (
-                <GoogleSetupGuide provider={googleProvider} onRecheck={() => void refreshGoogleProvider()} />
+                <GoogleSignInNotice provider={googleProvider} />
               )}
 
               <div className="mt-3 flex items-center gap-3">

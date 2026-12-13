@@ -1,7 +1,7 @@
 {
-  "releaseId": "v79.3",
-  "version": "79.3",
-  "code": 101,
+  "releaseId": "v79.4",
+  "version": "79.4",
+  "code": 102,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,19 +15,19 @@
     "languages": 50
   },
   "highlights": [
-    "La connexion Google ne marchait pas, et le bug venait de nous (v79.3) — depuis la v76.0, la redirection OAuth passait par le proxy filtrant, qui exige une en-tête `apikey` que la navigation Google n’envoie jamais. L’élève recevait une page JSON « Clé publique absente » au lieu de Google. L’URL d’autorisation repart maintenant sur le domaine direct du projet, et l’échange PKCE continue de passer par le proxy.",
-    "Un diagnostic honnête au lieu d’un bouton muet (v79.3) — sur le projet Supabase, le fournisseur Google est désactivé (`external_google_enabled : false`, aucun identifiant client). L’application vérifie ce point avant d’ouvrir quoi que ce soit, explique les trois étapes avec les adresses exactes à copier, et propose « Vérifier à nouveau ». La commande `npm run google:check` conclut en une seconde.",
-    "Les refus de Google sont enfin traités (v79.3) — un retour `?auth=google&error=access_denied` ne déclenchait rien avant cette version : l’élève restait sur un écran inchangé. Le refus est désormais lu, expliqué et l’URL nettoyée.",
-    "15 nouveaux tests pour verrouiller le parcours (v79.3) — retour web et lien profond Android, jetons dans le fragment, origines étrangères refusées, refus Google, phrases d’erreur connues, identité Google relue côté serveur, et la preuve que le proxy refuse bien la navigation OAuth sans clé.",
-    "166 tests applicatifs et 52 tests Elixir au vert (v79.3) — APK versionCode 101 signé v2 + v3, cache secure-v101-1. Contenu inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 149 075 flashcards, 9 570 annales, 115 examens, 50 langues."
+    "Le parcours Google était cassé par notre propre proxy (corrigé en v79.3) — la redirection OAuth passait par le filtre qui exige une en-tête `apikey` qu’elle n’envoie jamais. L’URL d’autorisation repart sur le domaine direct du projet ; l’échange PKCE continue de passer par le proxy, sous quota.",
+    "Une carte « Connexion Google » dans le hub du Propriétaire (v79.4) — état réel lu sur le serveur, les trois étapes, les deux valeurs à copier, et un bouton « Vérifier maintenant » qui bascule l’état en « Activée » dès que Google répond, sans redéploiement.",
+    "L’élève ne voit plus de jargon (v79.4) — une phrase simple sur l’écran de connexion, et l’e-mail reste la voie normale. Le détail technique est réservé à l’écran du Propriétaire, seul à pouvoir activer le fournisseur.",
+    "Un contrôle en une commande, utilisable en CI (v79.4) — `npm run google:check` interroge `/auth/v1/settings` puis `/auth/v1/authorize` et conclut : code 0 si Google redirige vers accounts.google.com, code 1 sinon, avec la réponse brute du serveur.",
+    "166 tests applicatifs et 52 tests Elixir au vert (v79.4) — dont 15 sur Google : retours web et Android, refus, origines étrangères, verifier PKCE perdu. APK versionCode 102 signé v2 + v3, cache secure-v102-1. Contenu inchangé : 250 matières, 150 000 chapitres, 150 145 QCM."
   ],
   "apk": {
-    "version": "79.3",
-    "versionCode": 101,
+    "version": "79.4",
+    "versionCode": 102,
     "bytes": 3778888,
-    "sha256": "6c6b23cbda9303e9f0de487c8f1bc47b238b1fbdc6aa8037c27b76976d7be216",
+    "sha256": "520cad6e6fb5867419600d20d962c08f5d73580c4da9b5b107ba34590c811bd0",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-101.apk",
+    "versionedPath": "/downloads/reussite-offline-102.apk",
     "sizeLabel": "3,60 Mo"
   }
 }
