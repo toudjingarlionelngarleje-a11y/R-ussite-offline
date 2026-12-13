@@ -2801,10 +2801,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const mergedTwoFactor = cloudBundle?.profile.twoFactor?.enabled
         ? cloudBundle.profile.twoFactor
         : localFound?.twoFactor ?? baseProfile.twoFactor;
-      const mergedPasswordHash =
-        localPasswordOk && localFound?.passwordHash
-          ? localFound.passwordHash
-          : baseProfile.passwordHash;
+      // v80.6 — le mot de passe vient d'être prouvé pour cette adresse : la fiche
+      // locale **et** le Cloud reçoivent une empreinte PBKDF2. Sans cela, une
+      // fiche dont l'empreinte venait de GoTrue (bcrypt) restait « sans mot de
+      // passe » côté application, et un ancien compte ne pouvait pas revenir
+      // hors connexion.
+      const mergedPasswordHash = await hashPasswordPBKDF2(password);
 
       const normalizedFound = applyOwnerEntitlements({
         ...baseProfile,

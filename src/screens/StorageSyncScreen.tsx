@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -21,6 +21,13 @@ import { DataVersionCard } from '../components/AppUpdatePrompt';
 import { useApp } from '../context/AppContext';
 import { isOfflineAccountEmail } from '../lib/offlineAccess';
 import { isOwnerProfile } from '../lib/owner';
+import {
+  describeRoster,
+  fetchCloudRoster,
+  type CloudRosterArchive,
+  type CloudRosterRow,
+  type CloudRosterSummary,
+} from '../lib/cloudRoster';
 // v79.8 — archives Cloud des comptes qui ne peuvent pas se connecter.
 import {
   ARCHIVE_QUEUE_KEY,
@@ -71,6 +78,31 @@ export const StorageSyncScreen: React.FC = () => {
   } | null>(null);
   const [archiveReport, setArchiveReport] = useState<ArchiveReport | null>(null);
   const [archiving, setArchiving] = useState(false);
+  // v80.6 — inventaire réel du Cloud : ce qui est enregistré, pas ce que
+  // l’appareil connaît. Sur un téléphone neuf, c’est la seule façon de vérifier
+  // que tous les anciens comptes (dont celui du propriétaire) sont revenus.
+  const [roster, setRoster] = useState<{
+    rows: CloudRosterRow[];
+    archives: CloudRosterArchive[];
+    summary: CloudRosterSummary;
+    error?: string;
+  } | null>(null);
+  const [loadingRoster, setLoadingRoster] = useState(false);
+
+  const loadRoster = async () => {
+    if (!cloudAccess.usable) return;
+    setLoadingRoster(true);
+    try {
+      setRoster(await fetchCloudRoster());
+    } finally {
+      setLoadingRoster(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadRoster();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cloudAccess.usable]);
 
   const handleLinkAllAccounts = async () => {
     setLinkingCloud(true);
@@ -306,6 +338,100 @@ export const StorageSyncScreen: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {/* v80.6 — Inventaire du Cloud : tous les comptes, y compris celui du propriétaire */}
+        {cloudAccess.usable && (
+          <div
+            className="mt-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+            data-testid="cloud-roster"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-900 dark:text-white">
+                <Cloud className="h-4 w-4 text-slate-500" />
+                Comptes enregistrés dans le Cloud ({roster?.summary.total ?? '—'})
+              </p>
+              <button
+                type="button"
+                onClick={() => void loadRoster()}
+                disabled={loadingRoster}
+                className="rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] font-bold text-slate-700 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200"
+                data-testid="cloud-roster-refresh"
+              >
+                {loadingRoster ? 'Chargement…' : 'Recharger'}
+              </button>
+            </div>
+
+            {roster && roster.summary.total > 0 && (
+              <p className="mt-1 text-[11px] font-semibold leading-relaxed text-slate-600 dark:text-slate-300" data-testid="cloud-roster-summary">
+                {describeRoster(roster.summary)}
+              </p>
+            )}
+
+            {roster?.error && (
+              <p className="mt-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                Inventaire indisponible ({roster.error}).
+              </p>
+            )}
+
+            {roster && roster.rows.length > 0 && (
+              <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
+                {roster.rows.map((row) => (
+                  <li key={row.id} className="flex flex-wrap items-center justify-between gap-1.5 py-1.5">
+                    <span className="min-w-0">
+                      <span className="block truncate text-[11.5px] font-bold text-slate-800 dark:text-slate-100">
+                        {row.name || row.email}
+                        {row.role === 'owner' && (
+                          <span className="ml-1.5 rounded-full bg-blue-100 px-1.5 py-0.5 text-[9px] font-extrabold text-blue-800 dark:bg-blue-950/60 dark:text-blue-200">
+                            propriétaire
+                          </span>
+                        )}
+                      </span>
+                      <span className="block truncate text-[10px] text-slate-500 dark:text-slate-400">{row.email}</span>
+                    </span>
+                    <span className="flex shrink-0 flex-wrap items-center gap-1 text-[9.5px] font-bold">
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 ${
+                          row.hasIdentity
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200'
+                            : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200'
+                        }`}
+                      >
+                        {row.hasIdentity ? 'identifiant ✓' : 'sans identifiant'}
+                      </span>
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 ${
+                          row.hasPassword
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200'
+                            : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200'
+                        }`}
+                      >
+                        {row.hasPassword ? 'mot de passe ✓' : 'sans mot de passe'}
+                      </span>
+                      <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                        {row.stateSize > 4 ? `${Math.max(1, Math.round(row.stateSize / 1024))} Ko de données` : 'aucune donnée'}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {roster && roster.archives.length > 0 && (
+              <div className="mt-2 rounded-lg bg-amber-50 px-2 py-1.5 dark:bg-amber-950/30">
+                <p className="text-[10.5px] font-extrabold text-amber-900 dark:text-amber-200">
+                  Conservés mais non connectables ({roster.archives.length}) — rien n’est perdu
+                </p>
+                <ul className="mt-1 space-y-0.5">
+                  {roster.archives.map((archive) => (
+                    <li key={archive.id} className="truncate text-[10px] text-amber-900/90 dark:text-amber-200/90">
+                      {archive.name || archive.email} · {archive.email} · {archive.reason}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* v41.0 — Sauvegarde réelle et vérifiée de tous les comptes dans le Cloud */}
         {state.profiles.length > 0 && (

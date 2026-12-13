@@ -1,7 +1,7 @@
 {
-  "releaseId": "v80.5",
-  "version": "80.5",
-  "code": 113,
+  "releaseId": "v80.6",
+  "version": "80.6",
+  "code": 114,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,23 +15,23 @@
     "languages": 50
   },
   "highlights": [
-    "Tous les anciens comptes sont désormais dans le Cloud (v80.5) — la base contenait 9 profils et 9 identités, mais 2 profils sans identité (adresse invalide `fortuna...@com`, compte d’appareil `@hors-ligne…`) et 2 identités sans profil : deux comptes ne pouvaient jamais se connecter, deux autres arrivaient sur une application vide. Une réparation idempotente côté serveur crée le profil manquant et archive sans secret les fiches impossibles à connecter ; résultat mesuré : 11 profils, 9 identités, 2 archives, 0 identité sans profil.",
-    "La couverture se maintient toute seule (v80.5) — l’application demande la réparation au plus une fois par jour depuis une session Cloud, sans jamais bloquer l’élève, et le dit quand elle a réparé quelque chose. Une vue `cloud_account_coverage` donne l’état en une requête, sans aucune donnée personnelle.",
-    "Connexion Google : plus aucune page d’erreur blanche (v80.5) — le fournisseur reste désactivé côté serveur (`external_google_enabled: false`, aucun identifiant Google enregistré) : c’est une configuration à faire depuis votre compte Google, pas un défaut de code. Si le serveur refuse le fournisseur, l’application retire le bouton immédiatement et propose la voie qui fonctionne (adresse + mot de passe). La procédure exacte tient en six étapes, dans `docs/GOOGLE-CONNEXION.md`.",
-    "Ce qui ne change pas (v80.5) — catalogue inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales, 115 examens, 50 langues. Même clé de signature, mêmes autorisations, API 24 → 34.",
-    "Contrôles (v80.5) — 219 tests applicatifs et 52 tests Elixir. APK versionCode 113 / versionName 80.5 · cache secure-v113-1."
+    "Le propriétaire revient dans le Cloud, avec tous les anciens comptes (v80.6) — l’écran des comptes lisait l’appareil, pas le serveur : sur un téléphone neuf il annonçait « 0 compte » alors que la base en contenait 11, dont celui du propriétaire. Une vue serveur `cloud_account_roster` donne désormais l’inventaire réel — identité, mot de passe (booléen seulement), volume de données, archives — et l’application affiche « 11 compte(s) enregistré(s) dans le Cloud · 9 avec identifiant et mot de passe », avec le badge « propriétaire ».",
+    "Deux comptes ne pouvaient pas se connecter : ils le peuvent (v80.6) — `elianaminguelom@gmail.com` et `ronelylanayal6@gmail.com` existaient dans l’authentification mais leur fiche n’avait aucune empreinte ; la connexion les refusait donc alors que le serveur acceptait le mot de passe. Le serveur reprend l’empreinte existante, complète la fiche et vérifie les deux formats (PBKDF2 de l’application, bcrypt du serveur). Mesure : 11 profils · 9 identités · 2 archives · 0 fiche sans mot de passe.",
+    "Le propriétaire n’est jamais archivé ni oublié (v80.6) — sa fiche est comptée comme connectable et signalée en premier ; si elle manquait, l’application l’écrirait noir sur blanc (« compte propriétaire absent ») au lieu d’afficher un total trompeur.",
+    "Ce qui ne change pas (v80.6) — catalogue inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales, 115 examens, 50 langues. Même clé de signature, mêmes autorisations, API 24 → 34.",
+    "Contrôles (v80.6) — 225 tests applicatifs, 225 réussis, 0 échec. APK versionCode 114 / versionName 80.6 · cache secure-v114-1. Suite Elixir inchangée (52 tests, aucun fichier Elixir modifié dans cette version)."
   ],
   "apk": {
-    "version": "80.5",
-    "versionCode": 113,
-    "bytes": 3787080,
-    "sha256": "f51732f6d1753f7e3945323f057a0db9339aabd720f32ff61a83a23df871f715",
+    "version": "80.6",
+    "versionCode": 114,
+    "bytes": 3787085,
+    "sha256": "caf41aab926c0498ade4d8b1828ca73b211d28e421b34b0df6c85325b3be8c2d",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-113.apk",
-    "sizeLabel": "3,60 Mo"
+    "versionedPath": "/downloads/reussite-offline-114.apk",
+    "sizeLabel": "3,61 Mo"
   },
   "windows": {
-    "version": "80.5",
+    "version": "80.6",
     "bytes": 3059,
     "sha256": "da970374fe1e8ed9dd138392f4e7a8ada11f2f49cf90d5a09ee83af00450b8de",
     "path": "/downloads/nova-education-windows.zip",
