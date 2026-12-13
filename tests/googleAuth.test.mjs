@@ -40,16 +40,31 @@ writeFileSync(
 const bundle = join(dir, 'bundle.mjs');
 // `import.meta.env` n’existe pas sous node : on injecte les valeurs du `.env`
 // du dépôt, comme le fait Vite au build.
-const env = Object.fromEntries(
-  readFileSync(join(ROOT, '.env'), 'utf8')
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line && !line.startsWith('#'))
-    .map((line) => {
-      const at = line.indexOf('=');
-      return [line.slice(0, at), line.slice(at + 1)];
-    })
-);
+function readEnv() {
+  const fallback = {
+    VITE_SUPABASE_URL: 'https://bfccjtyaoiubvlpflyee.supabase.co',
+    VITE_SUPABASE_ANON_KEY: 'anon-key-placeholder-0000000000',
+  };
+  try {
+    return {
+      ...fallback,
+      ...Object.fromEntries(
+        readFileSync(join(ROOT, '.env'), 'utf8')
+          .split('\n')
+          .map((line) => line.trim())
+          .filter((line) => line && !line.startsWith('#'))
+          .map((line) => {
+            const at = line.indexOf('=');
+            return [line.slice(0, at), line.slice(at + 1)];
+          })
+      ),
+    };
+  } catch {
+    // `.env` n’est pas versionné : la CI construit avec les valeurs publiques.
+    return fallback;
+  }
+}
+const env = readEnv();
 execFileSync(
   join(ROOT, 'node_modules/.bin/esbuild'),
   [
