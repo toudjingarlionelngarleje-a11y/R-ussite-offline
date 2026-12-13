@@ -1,5 +1,6 @@
 import { Annale, ClassLevelId, ExamTrack, Question, Subject } from '../../types';
 import { getClassLevelMeta, getSubjectClassLevels } from '../hyperExpansion72/classLevels';
+import { stableSubjectAnchor } from '../stableAnchor';
 
 /**
  * v46.0 — Deuxième vague de sujets d’examen, matière par matière.
@@ -126,7 +127,9 @@ export function buildExamPapersV46(
   const annales: Annale[] = [];
   const usedIds = new Set<string>();
 
-  subjects.forEach((subject, subjectIndex) => {
+  subjects.forEach((subject) => {
+    // v79.1 — ancre stable : la sélection ne doit pas dépendre du périmètre chargé
+    const subjectIndex = stableSubjectAnchor(subject.id);
     const subjectQuestions = bySubject.get(subject.id) ?? [];
     if (subjectQuestions.length === 0) return;
 
