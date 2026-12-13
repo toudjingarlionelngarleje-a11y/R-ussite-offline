@@ -11,12 +11,12 @@ famille par famille. Ne pas modifier à la main : relancer le script.
 | --- | --- |
 | Familles de contenu | **55** |
 | Modules importés par `index.ts` | **57** |
-| Code de données compilé (minifié) | **7,46 Mo** |
-| Objets instanciés au démarrage | **57 579** |
+| Code de données compilé (minifié) | **7,56 Mo** |
+| Objets instanciés au démarrage | **57 631** |
 | Matières distinctes couvertes (union des familles) | **161** |
-| Poids compilé de l’**agrégat** `index.ts` | **6,36 Mo** |
+| Poids compilé de l’**agrégat** `index.ts` | **6,46 Mo** |
 | Objets instanciés par l’**agrégat** | **759 736** |
-| Évaluation de l’agrégat (poste de mesure) | **5 275 ms** |
+| Évaluation de l’agrégat (poste de mesure) | **4 890 ms** |
 | Mémoire vive de l’agrégat | **1 314 Mo** |
 
 ## Les 25 familles les plus lourdes
@@ -35,6 +35,7 @@ famille par famille. Ne pas modifier à la main : relancer le script.
 | `extensionV32` | 1 | 121 Ko | 0 | 0 |
 | `extensionV29` | 1 | 117 Ko | 0 | 0 |
 | `extensionV30` | 1 | 116 Ko | 0 | 0 |
+| `extensionV39` | 1 | 111 Ko | 65 | 61 |
 | `ultraCatalog` | 1 | 103 Ko | 108 | 18 |
 | `extensionV40` | 1 | 100 Ko | 0 | 0 |
 | `extensionV27` | 1 | 99 Ko | 0 | 0 |
@@ -47,7 +48,6 @@ famille par famille. Ne pas modifier à la main : relancer le script.
 | `extensionV25` | 1 | 93 Ko | 0 | 0 |
 | `lyceeStreams` | 1 | 92 Ko | 2 084 | 12 |
 | `extensionV24` | 1 | 89 Ko | 0 | 0 |
-| `megaCatalog` | 1 | 83 Ko | 108 | 17 |
 
 ## Familles de constructeurs
 

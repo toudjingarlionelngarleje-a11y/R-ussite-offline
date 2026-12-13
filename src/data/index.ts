@@ -229,7 +229,7 @@ import {
 } from './extensionV23';
 import { V22_EXAMS, V22_EXAM_LINKS, buildAnnalesV22 } from './extensionV22';
 import { V38_EXAMS, V38_EXAM_LINKS, buildAnnalesV38 } from './extensionV38';
-import { V39_EXAMS, V39_EXAM_LINKS, buildAnnalesV39 } from './extensionV39';
+import { V39_ANNALES, V39_EXAMS, V39_EXAM_LINKS } from './extensionV39';
 import { V763_EXAMS, V763_EXAM_LINKS, buildAnnalesV763 } from './extensionV763';
 import { buildProgrammeFirstS } from './extensionV764';
 import {
@@ -1267,7 +1267,8 @@ export const ANNALES = [
   ...buildAnnalesV22(QUESTIONS),
   // v38.0 — 40 annales inédites (10 nouveaux parcours × 4 sessions)
   ...buildAnnalesV38(QUESTIONS),
-  ...buildAnnalesV39(QUESTIONS),
+  // v79.0 — instantané figé : la matière d’ancrage ne dépend plus du pool chargé
+  ...V39_ANNALES,
   // v76.3 — 60 annales inédites (15 parcours × 4 sessions 2023-2026)
   ...buildAnnalesV763(QUESTIONS),
   // v45.0 — trois sujets d’examen lycée (Seconde, Première, Terminale) par matière

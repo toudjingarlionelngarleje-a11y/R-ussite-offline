@@ -21,7 +21,9 @@
     "data:chapters": "node scripts/chapter-slices.mjs",
     "data:subject-cost": "node scripts/subject-cost.mjs",
     "data:filter-proof": "node scripts/filter-proof.mjs",
-    "data:scope-proof": "node scripts/scope-proof.mjs"
+    "data:scope-proof": "node scripts/scope-proof.mjs",
+    "data:v39-snapshot": "node scripts/v39-snapshot.mjs",
+    "data:coverage-invariant": "node scripts/coverage-invariant.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

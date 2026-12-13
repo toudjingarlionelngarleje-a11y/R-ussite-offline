@@ -448,14 +448,23 @@ export function buildMissingChapterExercises(
 
   const generated: Question[] = [];
 
-  chapters.forEach((ch, idx) => {
+  chapters.forEach((ch) => {
     if (coveredChapterIds.has(ch.id)) return;
     const f = ficheByChapter.get(ch.id);
     if (!f) return;
     const subj = subjectMeta[ch.subjectId] ?? { name: ch.subjectId, examIds: ['bac-scientifique'] };
     const peers = fichesBySubject.get(ch.subjectId) ?? [f];
-    const p1 = peers[(idx + 3) % peers.length];
-    const p2 = peers[(idx + 7) % peers.length];
+    /**
+     * v79.0 — l’ancrage est l’**ordre du chapitre dans sa matière**, et non plus
+     * sa position dans le tableau global des 150 000 chapitres. L’ancien indice
+     * rendait la rotation des options dépendante du catalogue entier : une même
+     * matière produite seule (lot C″, chargement à la demande) recevait d’autres
+     * options. L’ordre du chapitre, lui, ne dépend ni du voisinage ni de l’ordre
+     * du tableau — il est stable pour toujours.
+     */
+    const anchor = ch.order;
+    const p1 = peers[(anchor + 3) % peers.length];
+    const p2 = peers[(anchor + 7) % peers.length];
 
     const rule = f.formules[0]?.formule ?? f.notionsEssentielles[0] ?? ch.summary;
     const pitfall = f.erreursFrequentes[0] ?? 'Confondre les hypothèses fondamentales du chapitre.';
@@ -465,7 +474,7 @@ export function buildMissingChapterExercises(
     const raw = [rule, pitfall, dist1, dist2].map((opt, oIdx, all) =>
       oIdx > 0 && all.slice(0, oIdx).includes(opt) ? `${opt} (option distincte)` : opt
     );
-    const shift = (idx * 2 + ch.order) % 4;
+    const shift = anchor % 4;
     const rotated = deterministicRotate(raw, shift);
     const correctIndex = (4 - shift) % 4;
 
