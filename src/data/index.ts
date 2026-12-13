@@ -1,5 +1,5 @@
 import { ClassLevelId, ExamTrack, Subject } from '../types';
-import { isSubjectInScope, scopeBySubject, scopeSubjects } from './scope';
+import { isSubjectInScope, scopeBySubject, scopeSubjects, setSubjectScope } from './scope';
 import { getChapterIllustration } from '../lib/subjectDiagrams';
 import {
   CHAPTERS as BASE_CHAPTERS,
@@ -383,6 +383,21 @@ export const EXAMS: ExamTrack[] = [
   classLevels: inferExamClassLevels(exam),
 }));
 
+/**
+ * v79.1 — le catalogue devient une **fabrique**.
+ *
+ * Le lot C″ a prouvé qu’on peut construire un sous-ensemble de matières avec un
+ * contenu strictement identique (`docs/PREUVE-PERIMETRE-v79.0.md`). Il manquait
+ * le moyen de le faire à la demande, sans réévaluer le module : c’est ce que
+ * permet cette fonction.
+ *
+ *   buildCatalogue(['maths'])  → 250 objets de maths ? non : 250 matières filtrées
+ *   buildCatalogue(null)       → catalogue complet
+ *   buildCatalogue()           → périmètre courant (variable d’environnement le cas échéant)
+ */
+export function buildCatalogue(subjectIds?: string[] | null) {
+  if (subjectIds !== undefined) setSubjectScope(subjectIds);
+
 const EXTRA_EXAM_LINKS: Record<string, string[]> = {
   maths: [
     'bepc',
@@ -588,14 +603,14 @@ const ALL_SUBJECTS: Subject[] = [
 }));
 
 /** Les matières visibles : toutes, ou seulement celles du périmètre (lot C″). */
-export const SUBJECTS: Subject[] = scopeSubjects(ALL_SUBJECTS);
+const SUBJECTS: Subject[] = scopeSubjects(ALL_SUBJECTS);
 
 /**
  * v42.0 — Réussite Plus : une matière dont TOUS les niveaux vont de la Terminale au Master
  * est entièrement Premium (matière + chapitres). Les autres matières restent gratuites
  * jusqu’à la Première ; seuls leurs chapitres Terminale → Master deviennent Premium.
  */
-export const FULLY_PREMIUM_SUBJECT_IDS = new Set(
+const FULLY_PREMIUM_SUBJECT_IDS = new Set(
   SUBJECTS.filter(
     (s) => (s.classLevels?.length ?? 0) > 0 && s.classLevels!.every((level) => isPremiumClassLevel(level))
   ).map((s) => s.id)
@@ -701,8 +716,8 @@ const RAW_CHAPTERS_BASE = scopeBySubject([
  * chacune des 107 matières existantes (1 070 chapitres + cours + fiches +
  * QCM + flashcards + annales), numérotés à la suite du programme de la matière.
  */
-export const X19_EXTENSION = buildExtensionV19(RAW_CHAPTERS_BASE, LEGACY_SUBJECTS);
-export const X19_COVERAGE = extensionCoverage(ALL_X19_MODULES);
+const X19_EXTENSION = buildExtensionV19(RAW_CHAPTERS_BASE, LEGACY_SUBJECTS);
+const X19_COVERAGE = extensionCoverage(ALL_X19_MODULES);
 
 const RAW_CHAPTERS_V19 = [...RAW_CHAPTERS_BASE, ...X19_EXTENSION.chapters];
 
@@ -712,8 +727,8 @@ const RAW_CHAPTERS_V19 = [...RAW_CHAPTERS_BASE, ...X19_EXTENSION.chapters];
  * remédiation, mémo express, concours blanc, ouverture), numérotés à la suite
  * de la vague v19.0.
  */
-export const X20_EXTENSION = buildExtensionV20(RAW_CHAPTERS_V19, LEGACY_SUBJECTS);
-export const X20_COVERAGE = extensionCoverageV20(ALL_X20_MODULES);
+const X20_EXTENSION = buildExtensionV20(RAW_CHAPTERS_V19, LEGACY_SUBJECTS);
+const X20_COVERAGE = extensionCoverageV20(ALL_X20_MODULES);
 
 const RAW_CHAPTERS_V20 = [...RAW_CHAPTERS_V19, ...X20_EXTENSION.chapters];
 
@@ -723,19 +738,19 @@ const RAW_CHAPTERS_V20 = [...RAW_CHAPTERS_V19, ...X20_EXTENSION.chapters];
  * contexte professionnel, auto-évaluation, consolidation, épreuve type, bilan),
  * numérotés à la suite des vagues v19.0 et v20.0.
  */
-export const X21_EXTENSION = buildExtensionV21(RAW_CHAPTERS_V20, LEGACY_SUBJECTS);
-export const X21_COVERAGE = extensionCoverageV21(ALL_X21_MODULES);
+const X21_EXTENSION = buildExtensionV21(RAW_CHAPTERS_V20, LEGACY_SUBJECTS);
+const X21_COVERAGE = extensionCoverageV21(ALL_X21_MODULES);
 
 const RAW_CHAPTERS_V21 = [...RAW_CHAPTERS_V20, ...X21_EXTENSION.chapters];
 
 /** v23.0 — quatrième vague : 10 chapitres inédits dans chacune des 107 matières. */
-export const X23_EXTENSION = buildExtensionV23(RAW_CHAPTERS_V21, LEGACY_SUBJECTS);
-export const X23_COVERAGE = extensionCoverageV23(ALL_X23_MODULES);
+const X23_EXTENSION = buildExtensionV23(RAW_CHAPTERS_V21, LEGACY_SUBJECTS);
+const X23_COVERAGE = extensionCoverageV23(ALL_X23_MODULES);
 
 const RAW_CHAPTERS_V23 = [...RAW_CHAPTERS_V21, ...X23_EXTENSION.chapters];
 
 /** v24.0 — dix nouvelles matières, 80 chapitres chacune. */
-export const X24_NEW_SUBJECTS_EXTENSION = buildNewSubjectsV24(RAW_CHAPTERS_V23, NEW_SUBJECTS_V24);
+const X24_NEW_SUBJECTS_EXTENSION = buildNewSubjectsV24(RAW_CHAPTERS_V23, scopeSubjects(NEW_SUBJECTS_V24));
 
 const RAW_CHAPTERS_WITH_NEW_SUBJECTS = [
   ...RAW_CHAPTERS_V23,
@@ -743,42 +758,42 @@ const RAW_CHAPTERS_WITH_NEW_SUBJECTS = [
 ];
 
 /** v24.0 — consolidation : 10 chapitres supplémentaires dans les 117 matières. */
-export const X24_EXTENSION = buildBoostV24(RAW_CHAPTERS_WITH_NEW_SUBJECTS, SUBJECTS_V24);
+const X24_EXTENSION = buildBoostV24(RAW_CHAPTERS_WITH_NEW_SUBJECTS, SUBJECTS_V24);
 
 const RAW_CHAPTERS_V24 = [...RAW_CHAPTERS_WITH_NEW_SUBJECTS, ...X24_EXTENSION.chapters];
 
 /** v25.0 — huit nouvelles matières illustrées, 80 chapitres chacune. */
-export const X25_NEW_SUBJECTS_EXTENSION = buildNewSubjectsV25(RAW_CHAPTERS_V24, NEW_SUBJECTS_V25);
+const X25_NEW_SUBJECTS_EXTENSION = buildNewSubjectsV25(RAW_CHAPTERS_V24, scopeSubjects(NEW_SUBJECTS_V25));
 
 const RAW_CHAPTERS_WITH_V25_SUBJECTS = [...RAW_CHAPTERS_V24, ...X25_NEW_SUBJECTS_EXTENSION.chapters];
 
 /** v25.0 — approfondissement illustré : 10 chapitres de plus dans les 125 matières. */
-export const X25_EXTENSION = buildBoostV25(RAW_CHAPTERS_WITH_V25_SUBJECTS, SUBJECTS_V25);
+const X25_EXTENSION = buildBoostV25(RAW_CHAPTERS_WITH_V25_SUBJECTS, SUBJECTS_V25);
 
 const RAW_CHAPTERS_V25 = [...RAW_CHAPTERS_WITH_V25_SUBJECTS, ...X25_EXTENSION.chapters];
 
 /** v26.0 — huit nouvelles matières professionnelles illustrées, 80 chapitres chacune. */
-export const X26_NEW_SUBJECTS_EXTENSION = buildNewSubjectsV26(RAW_CHAPTERS_V25, NEW_SUBJECTS_V26);
+const X26_NEW_SUBJECTS_EXTENSION = buildNewSubjectsV26(RAW_CHAPTERS_V25, scopeSubjects(NEW_SUBJECTS_V26));
 
 const RAW_CHAPTERS_WITH_V26_SUBJECTS = [...RAW_CHAPTERS_V25, ...X26_NEW_SUBJECTS_EXTENSION.chapters];
 
 /** v26.0 — approfondissement illustré : 10 chapitres de plus dans les 133 matières. */
-export const X26_EXTENSION = buildBoostV26(RAW_CHAPTERS_WITH_V26_SUBJECTS, SUBJECTS_V26);
+const X26_EXTENSION = buildBoostV26(RAW_CHAPTERS_WITH_V26_SUBJECTS, SUBJECTS_V26);
 
 const RAW_CHAPTERS_V26 = [...RAW_CHAPTERS_WITH_V26_SUBJECTS, ...X26_EXTENSION.chapters];
 
 /** v27.0 — huit nouvelles matières de métiers et de protocole, 80 chapitres chacune. */
-export const X27_NEW_SUBJECTS_EXTENSION = buildNewSubjectsV27(RAW_CHAPTERS_V26, NEW_SUBJECTS_V27);
+const X27_NEW_SUBJECTS_EXTENSION = buildNewSubjectsV27(RAW_CHAPTERS_V26, scopeSubjects(NEW_SUBJECTS_V27));
 
 const RAW_CHAPTERS_WITH_V27_SUBJECTS = [...RAW_CHAPTERS_V26, ...X27_NEW_SUBJECTS_EXTENSION.chapters];
 
 /** v27.0 — approfondissement illustré : 10 chapitres de plus dans les 141 matières. */
-export const X27_EXTENSION = buildBoostV27(RAW_CHAPTERS_WITH_V27_SUBJECTS, SUBJECTS_V27);
+const X27_EXTENSION = buildBoostV27(RAW_CHAPTERS_WITH_V27_SUBJECTS, SUBJECTS_V27);
 
 /** v31.0 — neuf nouvelles matières professionnelles, 80 chapitres chacune. */
-export const X31_NEW_SUBJECTS_EXTENSION = buildNewSubjectsV31(
+const X31_NEW_SUBJECTS_EXTENSION = buildNewSubjectsV31(
   [...RAW_CHAPTERS_WITH_V27_SUBJECTS, ...X27_EXTENSION.chapters],
-  NEW_SUBJECTS_V31
+  scopeSubjects(NEW_SUBJECTS_V31)
 );
 
 const RAW_CHAPTERS_WITH_V31_SUBJECTS = [
@@ -788,9 +803,9 @@ const RAW_CHAPTERS_WITH_V31_SUBJECTS = [
 ];
 
 /** v36.0 — cinquante nouvelles matières ancrées dans le métier, 120 chapitres chacune. */
-export const X36_NEW_SUBJECTS_EXTENSION = buildNewSubjectsV36(
+const X36_NEW_SUBJECTS_EXTENSION = buildNewSubjectsV36(
   RAW_CHAPTERS_WITH_V31_SUBJECTS,
-  NEW_SUBJECTS_V36
+  scopeSubjects(NEW_SUBJECTS_V36)
 );
 
 const RAW_CHAPTERS_WITH_V36_SUBJECTS = [
@@ -799,18 +814,18 @@ const RAW_CHAPTERS_WITH_V36_SUBJECTS = [
 ];
 
 /** v51.0 — douze langues vivantes × 12 modules × 10 étapes = 1 440 chapitres dédiés. */
-export const X51_LANGUAGES_EXTENSION = buildLanguagesV51(
+const X51_LANGUAGES_EXTENSION = buildLanguagesV51(
   RAW_CHAPTERS_WITH_V36_SUBJECTS,
-  LANGUAGE_SUBJECTS
+  scopeSubjects(LANGUAGE_SUBJECTS)
 );
 
 /**
  * v65.0 — vingt-huit langues supplémentaires, chacune avec ses 120 chapitres
  * dédiés (12 modules × 10 étapes), ses cours, fiches, QCM, flashcards et annales.
  */
-export const X65_LANGUAGES_EXTENSION = buildLanguagesV65(
+const X65_LANGUAGES_EXTENSION = buildLanguagesV65(
   [...RAW_CHAPTERS_WITH_V36_SUBJECTS, ...X51_LANGUAGES_EXTENSION.chapters],
-  LANGUAGE_SUBJECTS_V65
+  scopeSubjects(LANGUAGE_SUBJECTS_V65)
 );
 
 /**
@@ -818,9 +833,9 @@ export const X65_LANGUAGES_EXTENSION = buildLanguagesV65(
  * 120 chapitres rédigés pour chacune, avant la vague de complétude v44.0 qui
  * calcule le déficit matière par matière (500) puis v47.0 (+20 → 520).
  */
-export const X762_NEW_SUBJECTS_EXTENSION = buildNewSubjectsV762(
+const X762_NEW_SUBJECTS_EXTENSION = buildNewSubjectsV762(
   [...RAW_CHAPTERS_WITH_V36_SUBJECTS, ...X51_LANGUAGES_EXTENSION.chapters, ...X65_LANGUAGES_EXTENSION.chapters],
-  NEW_SUBJECTS_V762
+  scopeSubjects(NEW_SUBJECTS_V762)
 );
 
 const RAW_CHAPTERS_WITH_LANGUAGES = [
@@ -844,13 +859,13 @@ const SUBJECTS_FOR_BOOST = SUBJECTS.filter(
 );
 
 /** v29.0 — deux modules inédits par matière : 20 chapitres de plus dans les 150 matières historiques. */
-export const X29_EXTENSION = buildBoostV29(RAW_CHAPTERS_WITH_LANGUAGES, SUBJECTS_FOR_BOOST);
+const X29_EXTENSION = buildBoostV29(RAW_CHAPTERS_WITH_LANGUAGES, SUBJECTS_FOR_BOOST);
 
 /** v30.0 — deux modules « méthode et pratique » inédits par matière : 20 chapitres de plus. */
-export const X30_EXTENSION = buildBoostV30([...RAW_CHAPTERS_WITH_LANGUAGES, ...X29_EXTENSION.chapters], SUBJECTS_FOR_BOOST);
+const X30_EXTENSION = buildBoostV30([...RAW_CHAPTERS_WITH_LANGUAGES, ...X29_EXTENSION.chapters], SUBJECTS_FOR_BOOST);
 
 /** v32.0 — deux modules « raisonnement et transfert » inédits par matière : 20 chapitres de plus. */
-export const X32_EXTENSION = buildBoostV32([...RAW_CHAPTERS_WITH_LANGUAGES, ...X29_EXTENSION.chapters, ...X30_EXTENSION.chapters], SUBJECTS_FOR_BOOST);
+const X32_EXTENSION = buildBoostV32([...RAW_CHAPTERS_WITH_LANGUAGES, ...X29_EXTENSION.chapters, ...X30_EXTENSION.chapters], SUBJECTS_FOR_BOOST);
 
 /**
  * Les vagues v37.0 et v40.0 travaillent sur leurs propres modules (200 matières) :
@@ -865,7 +880,7 @@ const SUBJECTS_FOR_PROOF_BOOST = SUBJECTS.filter(
 );
 
 /** v37.0 — deux modules de consolidation « par la preuve » : 20 chapitres de plus dans chacune des 200 matières. */
-export const X37_EXTENSION = buildBoostV37(
+const X37_EXTENSION = buildBoostV37(
   [
     ...RAW_CHAPTERS_WITH_LANGUAGES,
     ...X29_EXTENSION.chapters,
@@ -876,7 +891,7 @@ export const X37_EXTENSION = buildBoostV37(
 );
 
 /** v40.0 — dix ateliers d’examen et dix épreuves blanches par matière : 20 chapitres de plus. */
-export const X40_EXTENSION = buildAtelierV40(
+const X40_EXTENSION = buildAtelierV40(
   [
     ...RAW_CHAPTERS_WITH_LANGUAGES,
     ...X29_EXTENSION.chapters,
@@ -892,7 +907,7 @@ export const X40_EXTENSION = buildAtelierV40(
  * Le déficit est calculé matière par matière (jamais un nombre fixe) et comblé
  * par seize traitements pédagogiques inédits appliqués aux thèmes du programme.
  */
-export const X44_EXTENSION = buildExtensionV44(
+const X44_EXTENSION = buildExtensionV44(
   [
     ...RAW_CHAPTERS_WITH_LANGUAGES,
     ...X29_EXTENSION.chapters,
@@ -940,7 +955,7 @@ const PRE_V47_LEVELED = PRE_V47_CHAPTERS.map((ch) => ({
  * (4 000 chapitres), numérotés à la suite des 500 chapitres de la vague v44.0.
  * Les thèmes sont repris de chapitres réels et conservent leur niveau de classe.
  */
-export const X47_EXTENSION = buildExtensionV47(PRE_V47_LEVELED, SUBJECTS);
+const X47_EXTENSION = buildExtensionV47(PRE_V47_LEVELED, SUBJECTS);
 
 /**
  * v76.4 — programme officiel de la classe de **1ère S** (Tchad, référence
@@ -949,7 +964,7 @@ export const X47_EXTENSION = buildExtensionV47(PRE_V47_LEVELED, SUBJECTS);
  * des 520 chapitres existants. Chaque matière atteint exactement **600
  * chapitres**, soit 150 000 chapitres au catalogue.
  */
-export const X764_EXTENSION = buildProgrammeFirstS(
+const X764_EXTENSION = buildProgrammeFirstS(
   [...PRE_V47_CHAPTERS, ...X47_EXTENSION.chapters],
   SUBJECTS
 );
@@ -960,7 +975,7 @@ const RAW_CHAPTERS = [
   ...X764_EXTENSION.chapters,
 ];
 
-export const CHAPTERS = RAW_CHAPTERS.map((ch) => {
+const CHAPTERS = RAW_CHAPTERS.map((ch) => {
   const classLevel =
     ch.classLevel ?? ASSIGNED_CLASS_BY_CHAPTER_ID[ch.id] ?? getSubjectClassLevels(ch.subjectId)[0];
   return {
@@ -995,7 +1010,7 @@ const SUBJECT_BY_ID = new Map(SUBJECTS.map((s) => [s.id, s]));
 const CHAPTER_SUBJECT_ID: Record<string, string> = {};
 for (const ch of CHAPTERS) CHAPTER_SUBJECT_ID[ch.id] = ch.subjectId;
 
-export const COURSES = [
+const COURSES = [
   ...BASE_COURSES,
   ...EXTRA_COURSES,
   ...MEGA_COURSES,
@@ -1064,7 +1079,7 @@ export const COURSES = [
   };
 });
 
-export const FICHES = [
+const FICHES = [
   ...BASE_FICHES,
   ...EXTRA_FICHES,
   ...MEGA_FICHES,
@@ -1193,7 +1208,7 @@ const CHAPTER_COVERAGE_QUESTIONS = buildMissingChapterExercises(
   SUBJECT_META_MAP
 );
 
-export const QUESTIONS = [...CORE_AND_MEGA_QUESTIONS, ...CHAPTER_COVERAGE_QUESTIONS].filter((q) => (q.subjectId ? isSubjectInScope(q.subjectId) : true)).map((q) => {
+const QUESTIONS = [...CORE_AND_MEGA_QUESTIONS, ...CHAPTER_COVERAGE_QUESTIONS].filter((q) => (q.subjectId ? isSubjectInScope(q.subjectId) : true)).map((q) => {
   const classLevel =
     q.classLevel ?? CHAPTER_CLASS_MAP[q.chapterId] ?? getSubjectClassLevels(q.subjectId)[0];
   return {
@@ -1208,7 +1223,7 @@ const EXAM_CLASS_MAP: Record<string, ClassLevelId[]> = Object.fromEntries(
   EXAMS.map((e) => [e.id, e.classLevels ?? ['terminale']])
 );
 
-export const ANNALES = [
+const ANNALES = [
   ...BASE_ANNALES,
   ...EXTRA_ANNALES,
   ...MEGA_ANNALES,
@@ -1291,7 +1306,7 @@ export const ANNALES = [
   };
 });
 
-export const FLASHCARDS = [
+const FLASHCARDS = [
   ...BASE_FLASHCARDS,
   ...EXTRA_FLASHCARDS,
   ...MEGA_FLASHCARDS,
@@ -1360,16 +1375,16 @@ export const FLASHCARDS = [
  * simulation d’examen, consolidation), adossées à de vrais chapitres,
  * fiches, QCM, flashcards et annales du catalogue hors ligne.
  */
-export const REVISION_PATHS = buildRevisionPaths(SUBJECTS, CHAPTERS, ANNALES);
+const REVISION_PATHS = buildRevisionPaths(SUBJECTS, CHAPTERS, ANNALES);
 
 /** v34.0 — parcours express de trois journées (J-3, J-2, J-1), un par matière. */
-export const REVISION_EXPRESS_PATHS = buildExpressRevisionPaths(SUBJECTS, CHAPTERS, ANNALES);
+const REVISION_EXPRESS_PATHS = buildExpressRevisionPaths(SUBJECTS, CHAPTERS, ANNALES);
 
 /**
  * v42.0 — Périmètre Réussite Plus mesuré sur le catalogue réel
  * (matières entièrement Premium + chapitres Premium dans les matières mixtes).
  */
-export const PREMIUM_SCOPE = {
+const PREMIUM_SCOPE = {
   subjectCount: SUBJECTS.filter((s) => s.isPremium).length,
   chapterCount: CHAPTERS.filter((ch) => ch.isPremium).length,
   freeChapterCount: CHAPTERS.filter((ch) => !ch.isPremium).length,
@@ -1379,3 +1394,96 @@ export const PREMIUM_SCOPE = {
   annaleCount: ANNALES.filter((a) => a.isPremium).length,
   flashcardCount: FLASHCARDS.filter((fc) => fc.isPremium).length,
 };
+
+  return {
+    SUBJECTS,
+    FULLY_PREMIUM_SUBJECT_IDS,
+    X19_EXTENSION,
+    X19_COVERAGE,
+    X20_EXTENSION,
+    X20_COVERAGE,
+    X21_EXTENSION,
+    X21_COVERAGE,
+    X23_EXTENSION,
+    X23_COVERAGE,
+    X24_NEW_SUBJECTS_EXTENSION,
+    X24_EXTENSION,
+    X25_NEW_SUBJECTS_EXTENSION,
+    X25_EXTENSION,
+    X26_NEW_SUBJECTS_EXTENSION,
+    X26_EXTENSION,
+    X27_NEW_SUBJECTS_EXTENSION,
+    X27_EXTENSION,
+    X31_NEW_SUBJECTS_EXTENSION,
+    X36_NEW_SUBJECTS_EXTENSION,
+    X51_LANGUAGES_EXTENSION,
+    X65_LANGUAGES_EXTENSION,
+    X762_NEW_SUBJECTS_EXTENSION,
+    X29_EXTENSION,
+    X30_EXTENSION,
+    X32_EXTENSION,
+    X37_EXTENSION,
+    X40_EXTENSION,
+    X44_EXTENSION,
+    X47_EXTENSION,
+    X764_EXTENSION,
+    CHAPTERS,
+    COURSES,
+    FICHES,
+    QUESTIONS,
+    ANNALES,
+    FLASHCARDS,
+    REVISION_PATHS,
+    REVISION_EXPRESS_PATHS,
+    PREMIUM_SCOPE,
+  };
+}
+
+/**
+ * Compatibilité : l’application consomme encore le catalogue au chargement du
+ * module. Ce build par défaut suit le périmètre courant (aucun par défaut), donc
+ * le comportement est strictement inchangé — la fabrique est simplement là pour
+ * la suite (chargement à la demande).
+ */
+export const {
+  SUBJECTS,
+  FULLY_PREMIUM_SUBJECT_IDS,
+  X19_EXTENSION,
+  X19_COVERAGE,
+  X20_EXTENSION,
+  X20_COVERAGE,
+  X21_EXTENSION,
+  X21_COVERAGE,
+  X23_EXTENSION,
+  X23_COVERAGE,
+  X24_NEW_SUBJECTS_EXTENSION,
+  X24_EXTENSION,
+  X25_NEW_SUBJECTS_EXTENSION,
+  X25_EXTENSION,
+  X26_NEW_SUBJECTS_EXTENSION,
+  X26_EXTENSION,
+  X27_NEW_SUBJECTS_EXTENSION,
+  X27_EXTENSION,
+  X31_NEW_SUBJECTS_EXTENSION,
+  X36_NEW_SUBJECTS_EXTENSION,
+  X51_LANGUAGES_EXTENSION,
+  X65_LANGUAGES_EXTENSION,
+  X762_NEW_SUBJECTS_EXTENSION,
+  X29_EXTENSION,
+  X30_EXTENSION,
+  X32_EXTENSION,
+  X37_EXTENSION,
+  X40_EXTENSION,
+  X44_EXTENSION,
+  X47_EXTENSION,
+  X764_EXTENSION,
+  CHAPTERS,
+  COURSES,
+  FICHES,
+  QUESTIONS,
+  ANNALES,
+  FLASHCARDS,
+  REVISION_PATHS,
+  REVISION_EXPRESS_PATHS,
+  PREMIUM_SCOPE,
+} = buildCatalogue();

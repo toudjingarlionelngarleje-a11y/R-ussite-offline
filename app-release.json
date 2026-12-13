@@ -1,7 +1,7 @@
 {
-  "releaseId": "v79.0",
-  "version": "79.0",
-  "code": 98,
+  "releaseId": "v79.1",
+  "version": "79.1",
+  "code": 99,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,20 +15,19 @@
     "languages": 50
   },
   "highlights": [
-    "Le chargement par matière est prouvé, pas espéré (v79.0) — le catalogue complet et un catalogue réduit à maths, physique et SVT produisent désormais des objets strictement identiques sur les six tables : 9 162 objets comparés champ par champ, zéro divergence, zéro objet en trop.",
-    "L’option A est appliquée, et la pédagogie est vérifiée (v79.0) — les 975 QCM d’exercices de couverture n’utilisent plus l’index global du chapitre mais son ordre dans sa matière. Les 975 réponses correctes ont été recomptées une par une : options[correctIndex] donne exactement la règle de la fiche, et 0 écart.",
-    "Les annales de concours ne changent plus de matière (v79.0) — 52 annales v39 sont figées dans un instantané minuscule : la matière d’ancrage et les questions retenues ne dépendent plus du pool chargé. Les quatre sessions ENSTP qui atterrissaient sur maths en mode restreint retrouvent leur place.",
-    "Trois matières coûtent 24 602 objets au lieu de 758 790 (v79.0) — 1 406 ms au lieu de 5 337 ms, pour un contenu identique au champ près. C’est le socle du chargement à la demande : la preuve passe avant le branchement.",
-    "Un test qui interdit la régression (v79.0) — cinq tests vérifient que la bonne réponse reste la bonne réponse, que mélanger les chapitres ne change rien, et que la présence d’une autre matière n’altère pas la question. L’ancrage est désormais une propriété testée, pas une intention.",
-    "146 tests applicatifs et 52 tests Elixir au vert (v79.0) — APK versionCode 98 signé v2 + v3, cache secure-v98-1. Contenu pédagogique préservé : 250 matières, 150 000 chapitres, 150 145 QCM, 149 075 flashcards, 9 570 annales, 115 examens, 50 langues."
+    "Le catalogue se construit par matière, sans changer d’un objet le contenu courant (v79.1) — `buildCatalogue(['maths'])` ne construit plus qu’une matière : 600 chapitres, 600 cours, 606 QCM, 3 060 objets au lieu de 758 790, en 1 022 ms au lieu de 5 301 ms. Le build par défaut est intact : les neuf empreintes SHA-256 du catalogue complet sont identiques à la v79.0, annales comprises.",
+    "Deux bugs de périmètre, dont un que la v79.0 avait laissé passer (v79.1) — les listes de matières importées n’étaient pas filtrées : un build « maths » contenait 16 040 chapitres et 144 matières. Après filtrage : 600 chapitres, 1 matière, zéro objet étranger.",
+    "L’égalité stricte de la v79.0 était trop optimiste, et c’est corrigé (v79.1) — elle ne testait qu’un seul périmètre. Quatre le sont désormais, dont un à une seule matière. Les annales v45 et v46 tiraient leurs questions d’un index de position ; elles s’appuient sur l’ordre canonique figé des 250 matières, donc sur rien qui dépende du périmètre.",
+    "Un défaut restant, nommé au lieu d’être caché (v79.1) — dans un périmètre de deux matières professionnelles, 32 titres perdent leur suffixe de matière, parce que la vague v44 déduplique les titres sur l’ensemble du catalogue. Choisir entre contenu modifié et données ajoutées demande un arbitrage : il n’est pas pris ici, et le rapport le dit.",
+    "150 tests applicatifs et 52 tests Elixir au vert (v79.1) — dont 4 nouveaux tests de fabrique qui interdisent qu’un build restreint change le contenu. APK versionCode 99 signé v2 + v3, cache secure-v99-1. Contenu préservé : 250 matières, 150 000 chapitres, 150 145 QCM, 149 075 flashcards, 9 570 annales, 115 examens, 50 langues."
   ],
   "apk": {
-    "version": "79.0",
-    "versionCode": 98,
+    "version": "79.1",
+    "versionCode": 99,
     "bytes": 3774792,
-    "sha256": "2904a2972a786a162319e02116c8b8e1909e7c5b8737cb2437253698107dda21",
+    "sha256": "b1a9f04de5d144b865936330125ebf93532d86fdd1e95c854399054aca65cb65",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-98.apk",
+    "versionedPath": "/downloads/reussite-offline-99.apk",
     "sizeLabel": "3,60 Mo"
   }
 }
