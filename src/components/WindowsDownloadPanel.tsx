@@ -18,7 +18,7 @@ import { getWindowsInstallSteps, type BeforeInstallPromptEvent } from '../lib/pw
 
 export const WINDOWS_PACK_PATH = '/downloads/nova-education-windows.zip';
 export const WINDOWS_PACK_NAME = 'nova-education-windows.zip';
-export const WINDOWS_PACK_SHA256 = '9dc66ab7cbfbd62b293f36ace4c202c68a78c51a8bfbf1d68d3183828700d19d';
+export const WINDOWS_PACK_SHA256 = 'da970374fe1e8ed9dd138392f4e7a8ada11f2f49cf90d5a09ee83af00450b8de';
 
 export const WindowsDownloadPanel: React.FC<{
   promptEvent?: BeforeInstallPromptEvent | null;

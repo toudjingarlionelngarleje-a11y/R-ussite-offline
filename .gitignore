@@ -260,3 +260,6 @@ tools/account_audit/ebin/
 services/account_service/_build/
 services/account_service/ebin/
 services/account_service/.elixir_ls/
+
+# v79.7 — cache de pré-bundling Vite (artefact local)
+.vite/

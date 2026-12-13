@@ -128,6 +128,32 @@ test('la page /install ne publie pas une empreinte APK périmée', () => {
   assert.ok(!/__WIN_SHA__|__APK_SHA__/.test(installPage), 'aucun gabarit non rempli ne doit rester');
 });
 
+test('les liens publiés mènent à une page qui existe', () => {
+  // v79.7 — `/install` tombait dans la règle SPA et affichait l’écran de connexion.
+  const vercel = JSON.parse(readFileSync(`${ROOT}vercel.json`, 'utf8'));
+  const redirect = (vercel.redirects || []).find((rule) => rule.source === '/install');
+  assert.ok(redirect, 'une redirection /install → /install.html doit exister');
+  assert.equal(redirect.destination, '/install.html');
+
+  // Le mode d’emploi du pack ne doit pas citer une adresse qui n’existe pas.
+  const readme = readZipEntries(zip).find((entry) => entry.name === 'LISEZ-MOI.txt').data;
+  assert.ok(!/vercel\.app\/install(?!\.html)/.test(readme), 'le pack ne doit pas publier /install nu');
+  assert.match(readme, /vercel\.app\/telecharger/);
+
+  // La route /telecharger, elle, existe vraiment dans l’application.
+  const context = readFileSync(`${ROOT}src/context/AppContext.tsx`, 'utf8');
+  assert.match(context, /\^\\\/telecharger/);
+});
+
+test('la page d’installation est bien un fichier du build', () => {
+  assert.ok(existsSync(`${ROOT}public/install.html`));
+  const page = readFileSync(`${ROOT}public/install.html`, 'utf8');
+  // Aucun gabarit non rempli, et les deux téléchargements présents.
+  assert.ok(!page.includes('{{') && !page.includes('__'));
+  assert.ok(page.includes('href="/get/reussite-offline.apk"'));
+  assert.ok(page.includes('href="/downloads/nova-education-windows.zip"'));
+});
+
 /* ————— détection Windows (fonctions pures) ————— */
 
 const source = readFileSync(`${ROOT}src/lib/pwaInstall.ts`, 'utf8');
