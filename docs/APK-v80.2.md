@@ -57,6 +57,6 @@ fichiers référencés présents, signature v2 + v3.
 ## APK 110
 
 - `versionCode 110` · `versionName 80.2` · API 24 → 34 · signature v2 + v3
-- 3 782 989 octets · SHA-256 `7fabe8c8eee80ab7b59b3973349127f8a782dfe93261483f3132e7b8b264e175`
+- 3 782 989 octets · SHA-256 `f51732f6d1753f7e3945323f057a0db9339aabd720f32ff61a83a23df871f715`
 - même clé de signature : l’installation par-dessus la version précédente
   fonctionne, rien n’est perdu.
