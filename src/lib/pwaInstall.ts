@@ -39,6 +39,14 @@ export function isAndroid(userAgent: string = typeof navigator !== 'undefined' ?
   return /android/i.test(userAgent || '');
 }
 
+/** v79.6 — PC Windows : le pack à télécharger et l’installation PWA y sont proposés. */
+export function isWindows(userAgent: string = typeof navigator !== 'undefined' ? navigator.userAgent : ''): boolean {
+  const ua = userAgent || '';
+  if (!ua) return false;
+  if (/android/i.test(ua)) return false; // certains navigateurs Android mentionnent « Windows »
+  return /windows/i.test(ua);
+}
+
 /** Plateforme d’installation, pour afficher les bonnes instructions. */
 export function detectInstallPlatform(
   userAgent: string = typeof navigator !== 'undefined' ? navigator.userAgent : ''
@@ -141,6 +149,32 @@ export function getInstallSteps(platform: InstallPlatform): InstallStep[] {
   }
 }
 
+/** Marche à suivre détaillée sur PC Windows (panneau « Windows »). */
+export function getWindowsInstallSteps(): InstallStep[] {
+  return [
+    {
+      title: 'Installer l’application sur ce PC',
+      detail:
+        'Clique sur « Installer sur cet ordinateur » : Windows ajoute Nova Éducation au menu Démarrer, avec sa propre fenêtre et sans barre d’adresse.',
+    },
+    {
+      title: 'Ou télécharger le pack de raccourcis',
+      detail:
+        'Le fichier ZIP contient un lanceur et un raccourci qui ouvrent l’application en mode fenêtre, même sans installation préalable.',
+    },
+    {
+      title: 'Travailler hors ligne',
+      detail:
+        'Après un premier chargement, les cours déjà ouverts restent disponibles sans réseau ; les progrès repartent vers le Cloud dès que la connexion revient.',
+    },
+    {
+      title: 'Retrouver son compte',
+      detail:
+        'Le même compte qu’on téléphone : e-mail et mot de passe, ou « Continuer avec Google » une fois activé.',
+    },
+  ];
+}
+
 /** Phrase d’accroche adaptée à la plateforme. */
 export function getInstallHint(platform: InstallPlatform): string {
   switch (platform) {
@@ -155,14 +189,18 @@ export function getInstallHint(platform: InstallPlatform): string {
   }
 }
 
-export function installPlatformLabel(platform: InstallPlatform): string {
+export function installPlatformLabel(
+  platform: InstallPlatform,
+  userAgent: string = typeof navigator !== 'undefined' ? navigator.userAgent : ''
+): string {
   switch (platform) {
     case 'ios':
       return 'iPhone / iPad';
     case 'android':
       return 'Android';
     case 'desktop':
-      return 'Ordinateur';
+      // v79.6 — sur PC Windows, la fenêtre parle de Windows, pas d’« ordinateur ».
+      return isWindows(userAgent) ? 'PC Windows' : 'Ordinateur';
     default:
       return 'Téléphone ou tablette';
   }
@@ -180,15 +218,20 @@ export function installPlatformLabel(platform: InstallPlatform): string {
  *   dit « plus tard », puis revient après sept jours.
  * ------------------------------------------------------------------ */
 
-export type InstallTab = 'pwa' | 'apk';
+export type InstallTab = 'pwa' | 'apk' | 'windows';
 
 export const INSTALL_APP_EVENT = 'reussite:install-app';
 export const INSTALL_BANNER_KEY = 'reussite-offline-install-banner-v1';
 export const INSTALL_BANNER_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Volet ouvert par défaut selon la plateforme. */
-export function defaultInstallTab(platform: InstallPlatform): InstallTab {
-  return platform === 'android' ? 'apk' : 'pwa';
+export function defaultInstallTab(
+  platform: InstallPlatform,
+  userAgent: string = typeof navigator !== 'undefined' ? navigator.userAgent : ''
+): InstallTab {
+  if (platform === 'android') return 'apk';
+  if (platform === 'desktop' && isWindows(userAgent)) return 'windows';
+  return 'pwa';
 }
 
 /** Ouvre la fenêtre « Télécharger l’application » depuis n’importe quel écran. */

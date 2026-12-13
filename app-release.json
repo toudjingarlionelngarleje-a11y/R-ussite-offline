@@ -1,7 +1,7 @@
 {
-  "releaseId": "v79.5",
-  "version": "79.5",
-  "code": 103,
+  "releaseId": "v79.6",
+  "version": "79.6",
+  "code": 104,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,19 +15,32 @@
     "languages": 50
   },
   "highlights": [
-    "L’écran de connexion tient maintenant sur une seule carte (v79.5) — la colonne latérale disparaît : plus de carte « Un seul compte, tous tes appareils », plus d’encart sécurité, plus de panneau Cloud à côté du formulaire.",
-    "Plus aucune explication technique sur Google (v79.5) — l’encart « Connexion Google : prête côté application, inactive côté serveur » ne s’affiche plus. Le diagnostic vit là où il sert : dans le hub du Propriétaire, avec les deux valeurs à copier et le bouton « Vérifier maintenant ».",
-    "Rien n’est perdu côté fonction (v79.5) — les comptes déjà enregistrés sur l’appareil restent accessibles en tête de carte, et la récupération d’un ancien compte Cloud est repliée dans la connexion (« Je n’arrive pas à récupérer mon compte »).",
-    "Un clic Google sans configuration répond proprement (v79.5) — le refus s’affiche dans le formulaire, en une phrase, au lieu d’un encart permanent.",
-    "166 tests applicatifs et 52 tests Elixir au vert (v79.5) — APK versionCode 103 signé v2 + v3, cache secure-v103-1. Contenu inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales."
+    "Téléchargement sur PC Windows (v79.6) — un nouveau volet « Windows » dans la fenêtre d’installation : bouton « Installer sur cet ordinateur » quand le navigateur le propose (menu Démarrer, fenêtre dédiée, hors ligne), et pack de raccourcis de 3 Ko sinon.",
+    "Le pack Windows n’est pas un exécutable (v79.6) — il contient un lanceur « Nova Éducation.cmd », un raccourci « .url » et un mode d’emploi : trois fichiers texte, lisibles dans le Bloc-notes, rien n’est installé sur le PC. Le lanceur ouvre l’application en mode fenêtre avec Edge, puis Chrome, puis le navigateur par défaut.",
+    "Empreinte du pack vérifiable (v79.6) — SHA-256 publié dans l’application, dans la page /install et dans /app-release.json ; un test reconstruit l’archive en CI et exige les mêmes octets, donc la même empreinte.",
+    "La page /install accueille Windows et corrige une erreur (v79.6) — carte « Windows 10 / 11 » avec la marche à suivre, et l’empreinte APK affichée était restée celle de la v5x : elle pointe désormais sur l’empreinte réelle du fichier servi.",
+    "175 tests applicatifs et 52 tests Elixir au vert (v79.6) — dont 4 nouveaux tests sur le pack Windows. APK versionCode 104 signé v2 + v3, cache secure-v104-1. Contenu inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales."
   ],
   "apk": {
-    "version": "79.5",
-    "versionCode": 103,
+    "version": "79.6",
+    "versionCode": 104,
     "bytes": 3778888,
-    "sha256": "e2a8f783ae4546863abb8fd6ccbf6e4f363c62fbe3aec44eb63968b00a418ae0",
+    "sha256": "a50b6ea34e1048f8ceeccc15f2fe40c25c5324f62f318cfd752ff31476994195",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-103.apk",
+    "versionedPath": "/downloads/reussite-offline-104.apk",
     "sizeLabel": "3,60 Mo"
+  },
+  "windows": {
+    "version": "79.6",
+    "bytes": 3055,
+    "sha256": "9dc66ab7cbfbd62b293f36ace4c202c68a78c51a8bfbf1d68d3183828700d19d",
+    "path": "/downloads/nova-education-windows.zip",
+    "sizeLabel": "3 Ko",
+    "contains": [
+      "Nova Éducation.cmd",
+      "Nova Éducation.url",
+      "LISEZ-MOI.txt"
+    ],
+    "installer": "PWA Windows (Edge / Chrome) via beforeinstallprompt"
   }
 }
