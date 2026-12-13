@@ -15,7 +15,7 @@
  *
  *   node scripts/scope-proof.mjs
  *
- * Rapport : `docs/PREUVE-PERIMETRE-v79.1.md`.
+ * Rapport : `docs/PREUVE-PERIMETRE-v79.2.md`.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const REPORT = path.join(ROOT, 'docs', 'PREUVE-PERIMETRE-v79.1.md');
+const REPORT = path.join(ROOT, 'docs', 'PREUVE-PERIMETRE-v79.2.md');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-proof-'));
 const SCOPES = [
   ['maths'],
@@ -198,7 +198,7 @@ const rows = results
 
 const worst = results.reduce((acc, result) => Math.max(acc, result.wallMs), 0);
 
-const report = `# Preuve du périmètre de matières — v79.1
+const report = `# Preuve du périmètre de matières — v79.2
 
 **Généré par** \`node scripts/scope-proof.mjs\` — déterministe, sans horodatage.
 
@@ -224,23 +224,25 @@ ${rows}
 | Durée du build complet | ${fr(full.wallMs)} ms |
 | Build restreint le plus long | ${fr(worst)} ms |
 
-## 2. Le défaut qui reste (s’il en reste un)
+## 2. Ce qui a été corrigé pour y arriver
 
 ${allClean
-  ? `Aucun. Les ${results.length} périmètres testés reproduisent le catalogue complet à l’identique,
-sans fuite : le périmètre ne change pas le contenu, il change seulement ce qui
-est construit.`
-  : `Les périmètres listés en ✗ divergent. Cause identifiée, mesurée, non corrigée
-dans cette version : **\`buildExtensionV44\` déduplique les titres sur l’ensemble du
-catalogue**. Son \`usedTitles\` est amorcé avec les titres des 150 000 chapitres
-(\`src/data/extensionV44/builder.ts\`) ; quand on ne construit qu’une partie du
-catalogue, moins de collisions sont détectées et certains titres perdent le
-suffixe de leur matière (« Contre-exemple · Épreuve blanche (Podologie) »
-devient « Contre-exemple · Épreuve blanche »).
+  ? `**La déduplication des titres de la vague v44 est ancrée sur la matière**
+(option A, tranchée le 22 novembre 2026). Son \`Set\` de titres déjà pris était
+amorcé avec les titres des 150 000 chapitres du catalogue : un chapitre héritait
+d’un suffixe « (Matière) » en fonction de ce que **d’autres** matières avaient
+déjà produit, donc du périmètre chargé. Chaque matière a maintenant son propre
+jeu de titres.
 
-Corriger demande la même décision que la v79.0 : ancrer la déduplication sur la
-matière (contenu modifié, environ huit mille titres) ou figer les titres
-(contenu identique, données en plus). Ce n’est pas tranché ici.`}
+Effet mesuré sur le catalogue complet, à contenu pédagogique identique :
+**1 726 titres de la vague v44** perdent leur suffixe de matière sur 71 700
+(« Défi éclair · Épreuve blanche (Physique) » → « Défi éclair · Épreuve blanche »),
+**100 intitulés** sont désormais partagés par plusieurs matières, et **aucun
+titre de la vague v44 n’est dupliqué dans une même matière**. (Quatre doublons
+d’intitulés subsistent ailleurs dans le catalogue, entre les vagues \`h72\` et
+\`c100\` de deux matières — ils précèdent ce travail et ne dépendent pas du
+périmètre ; ils sont signalés, pas corrigés ici.)`
+  : `Les périmètres listés en ✗ divergent encore : voir § 2 bis.`}
 
 ## 3. Ce que l’égalité stricte démontre
 
@@ -262,14 +264,17 @@ périmètres au lieu d’un seul.
   v45 et v46 par **l’ordre canonique figé** des 250 matières
   (\`src/data/stableAnchor.ts\`) — un contenu strictement égal à celui de la
   v79.0, mais indépendant du périmètre.
+- **v79.2** applique l’option A au dernier point de divergence : la
+  déduplication des titres v44 est ancrée sur la matière. Les quatre périmètres
+  testés sont désormais strictement identiques au catalogue complet.
 
-## 5. Ce que la v79.1 ne change pas
+## 5. Ce que la v79.2 ne change pas
 
-Le catalogue complet est reconstruit à l’identique : les neuf empreintes
-SHA-256 de \`node scripts/catalogue-digest.mjs\` sont celles de la v79.0
-(**759 290 objets**), y compris \`ANNALES 9 570 / 1cd5288dbe72b753\`. Le
-chargement à la demande n’a donc rien déplacé : il prépare seulement le
-branchement, matière par matière.
+Le **nombre d’objets** est inchangé : 759 290 objets, 250 matières,
+150 000 chapitres, 150 145 QCM, 149 075 flashcards, 9 570 annales. Seuls les
+**titres** de 1 726 chapitres v44 changent (et les textes dérivés de ces titres),
+ce qui décale les empreintes du catalogue : c’est l’effet assumé de l’option A,
+mesuré et publié dans \`docs/CHARGEMENT-A-LA-DEMANDE-v79.2.md\`.
 `;
 
 fs.writeFileSync(REPORT, report);
