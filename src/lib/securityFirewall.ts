@@ -89,6 +89,7 @@ export function createInitialSecurityState(): SecurityState {
     adminLockdownUntil: null,
     adminLastAttemptAt: null,
     adminBlockedIdentities: [],
+    adminBanUntil: null,
   };
 }
 

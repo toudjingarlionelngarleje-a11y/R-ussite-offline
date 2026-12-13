@@ -92,6 +92,7 @@ import {
 } from '../lib/cloudAuth';
 import { evaluateLockout, nextLockoutUntil } from '../lib/loginLockout';
 import { APP_VERSION } from '../lib/appVersion';
+import { ADMIN_BAN_DURATION_MINUTES, adminBanRemainingMs } from '../lib/adminGuard';
 import { describeCoverage, ensureCloudAccountCoverage } from '../lib/cloudCoverage';
 import {
   LIMITS,
@@ -877,6 +878,13 @@ interface AppContextValue {
     options?: { clearBans?: boolean }
   ) => Promise<{ ok: boolean; error?: string }>;
   previewAdminCommand: (text: string) => { blocked: boolean; ruleId?: string; description?: string };
+  /**
+   * v80.8 — Sortie de secours si une protection **locale** (verrouillage,
+   * bannissement, compteur) refuse un mot de passe que le serveur accepte.
+   * Seul l'objet `security` est remis à zéro : comptes, cours et progrès
+   * restent intacts.
+   */
+  resetLocalSecurityGuard: () => void;
 
   // Owner / Founder Exclusive Controls
   updateOwnerSettings: (patch: Partial<OwnerGlobalSettings>) => Promise<void>;
@@ -1115,6 +1123,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notify(`Pare-feu DOM : ${threatEvent.description}`, 'error');
     });
   }, [domGuardEnabled, notify]);
+
+  // v80.8 — purger un bannissement arrivé à échéance (même si l'écran est resté
+  // ouvert) : la liste et la date repartent à zéro sans intervention.
+  useEffect(() => {
+    const sec = state.security;
+    if (!sec?.adminBanUntil) return;
+    const untilMs = Date.parse(sec.adminBanUntil);
+    if (Number.isNaN(untilMs) || untilMs > Date.now()) return;
+    setState((prev) => {
+      const pSec = prev.security;
+      if (!pSec?.adminBanUntil) return prev;
+      return {
+        ...prev,
+        security: { ...pSec, adminBlockedIdentities: [], adminBanUntil: null },
+      };
+    });
+  }, [state.security?.adminBanUntil]);
 
   // Lever automatiquement le verrouillage anti-escalade arrivé à échéance (state -> re-render)
   useEffect(() => {
@@ -2012,6 +2037,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             adminLockdownUntil: policy.until,
             adminLastAttemptAt: new Date(now).toISOString(),
             adminBlockedIdentities: identities,
+            // v80.8 — un bannissement local est borné : un faux positif ne peut
+            // plus enfermer l'élève (ni le Propriétaire) hors de son compte.
+            adminBanUntil: new Date(now + ADMIN_BAN_DURATION_MINUTES * 60_000).toISOString(),
             blockedCount: pSec.blockedCount + 1,
             quarantinedCount: pSec.quarantinedCount + 1,
             events: [ev, ...pSec.events].slice(0, 60),
@@ -2022,7 +2050,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notify(
         ownerSession
           ? `🚨 Commande « Admin__ » bloquée (${hit.ruleId}). Session Propriétaire coupée et accès verrouillé ${formatAdminDuration(policy.minutes)}.`
-          : `🚨 Commande « Admin__ » bloquée (${hit.ruleId}). Accès verrouillé ${formatAdminDuration(policy.minutes)} et identité bannie.`,
+          : `🚨 Commande « Admin__ » bloquée (${hit.ruleId}). Accès verrouillé ${formatAdminDuration(policy.minutes)} ; l’identité est écartée ${formatAdminDuration(ADMIN_BAN_DURATION_MINUTES)} (levée automatique ensuite).`,
         'error'
       );
 
@@ -2088,16 +2116,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       password: string,
       options?: { clearBans?: boolean }
     ): Promise<{ ok: boolean; error?: string }> => {
+      const emailKey = normalizeIdentityKey(email);
       const target = state.profiles.find(
-        (p) => isOwnerProfile(p) && normalizeIdentityKey(p.email) === normalizeIdentityKey(email)
+        (p) => isOwnerProfile(p) && normalizeIdentityKey(p.email) === emailKey
       );
-      if (!target) {
-        return {
-          ok: false,
-          error: 'Seul le compte Propriétaire vérifié peut lever un verrouillage anti-escalade.',
-        };
+      // v80.8 — le déblocage n'est plus seulement local. Si l'empreinte de cet
+      // appareil manque ou ne correspond pas (fiche ancienne, autre appareil,
+      // profil absent du navigateur), c'est **le serveur** qui tranche : il
+      // accepte le mot de passe enregistré dans la base. Avant, le Propriétaire
+      // restait enfermé derrière « ACCÈS BLOQUÉ » alors que son mot de passe
+      // était correct — la base enregistrait même des connexions réussies.
+      let valid = false;
+      if (target?.passwordHash) {
+        valid = await verifyPasswordHash(password, target.passwordHash);
       }
-      const valid = await verifyPasswordHash(password, target.passwordHash);
+      let verifiedOwnerEmail = Boolean(target);
+      if (!valid && isSupabaseConfigured) {
+        const server = await establishCloudSession(emailKey, password).catch(() => null);
+        const serverRole =
+          typeof server?.serverProfile?.role === 'string' ? String(server.serverProfile.role) : '';
+        const ownerIdentity = isOwnerEmail(email) || serverRole === 'owner' || Boolean(target);
+        const serverAccepted = Boolean(server && (server.ok || server.serverProfile));
+        if (serverAccepted && ownerIdentity) {
+          valid = true;
+          verifiedOwnerEmail = true;
+        }
+      }
       if (!valid) {
         logSecurityEvent({
           id: `sec-adm-unlock-fail-${Date.now()}`,
@@ -2109,7 +2153,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           description: 'Tentative de levée du blocage anti-escalade refusée : mot de passe Propriétaire invalide.',
           blocked: true,
         });
-        return { ok: false, error: 'Mot de passe Propriétaire invalide. Le blocage est maintenu.' };
+        return {
+          ok: false,
+          error:
+            target || isOwnerEmail(email)
+              ? 'Mot de passe Propriétaire refusé (vérifié ici **et** sur le serveur). Le blocage est maintenu.'
+              : 'Seul le compte Propriétaire vérifié peut lever un verrouillage anti-escalade.',
+        };
       }
 
       setState((prev) => {
@@ -2121,9 +2171,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           severity: 'info',
           source: 'Déblocage Propriétaire (Admin__)',
           ruleId: 'ADM-UNLOCK-OK',
-          description: `Verrouillage anti-escalade levé par le Propriétaire (${target.email}) après vérification PBKDF2.${
-            options?.clearBans ? ' Liste des identités bannies purgée.' : ' Les identités bannies restent bloquées.'
-          }`,
+          description: `Verrouillage anti-escalade levé par le Propriétaire (${target?.email ?? emailKey}) après vérification du mot de passe (locale ou serveur). Liste des identités bannies purgée.`,
           blocked: false,
         };
         return {
@@ -2134,7 +2182,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             adminLockdownLevel: 0,
             adminLockdownUntil: null,
             adminLastAttemptAt: null,
-            adminBlockedIdentities: options?.clearBans ? [] : pSec.adminBlockedIdentities ?? [],
+            // v80.8 — le Propriétaire vérifié repart d'une ardoise nette : garder son
+            // identité bannie le ré-enfermerait dès la connexion suivante.
+            adminBlockedIdentities: [],
+            adminBanUntil: null,
             events: [ev, ...pSec.events].slice(0, 60),
           },
         };
@@ -2144,6 +2195,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     },
     [state.profiles, logSecurityEvent, notify]
   );
+
+  /**
+   * v80.8 — Réinitialisation de la **seule** protection locale.
+   * Ne touche jamais aux comptes, aux cours, aux notes ni aux progrès : utile
+   * quand un verrouillage ou un bannissement local hérité refuse une connexion
+   * que le serveur accepte.
+   */
+  const resetLocalSecurityGuard = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      activeProfileId: null,
+      security: createInitialSecurityState(),
+    }));
+    setScreen('auth');
+    notify(
+      'Protection locale réinitialisée : verrouillage, bannissement et compteurs remis à zéro. Tes comptes, cours et progrès sont intacts — reconnecte-toi avec ton adresse.',
+      'success'
+    );
+  }, [notify]);
 
   const syncNow = useCallback(async () => {
     if (!isOnline) {
@@ -2595,10 +2665,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           blocked: true,
           sampleSnippet: email.slice(0, 70),
         });
+        const banMinutesLeft = Math.ceil(adminBanRemainingMs(sec ?? null) / 60_000);
         return {
           ok: false,
-          error:
-            'Identité bannie : la commande « Admin__ » a été utilisée depuis ce compte. Seul le Propriétaire peut lever ce blocage.',
+          error: `Identité écartée par la garde locale (saisie contenant « Admin__ »). Ce n’est pas un refus de ton mot de passe : le blocage se lève automatiquement dans ${formatAdminDuration(
+            banMinutesLeft
+          )}. Pour entrer tout de suite : écran de déblocage Propriétaire (mot de passe vérifié par le serveur) ou « Réinitialiser la protection locale » — tes données restent intactes.`,
         };
       }
 
@@ -5599,6 +5671,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     adminLockdownUntil: state.security?.adminLockdownUntil ?? null,
     adminLockdownRemainingMs: adminLockRemainingMs(state.security),
     releaseAdminLockdown,
+    resetLocalSecurityGuard,
     previewAdminCommand: previewAdminGuard,
     updateOwnerSettings,
     downloadFullOfflineCatalog,

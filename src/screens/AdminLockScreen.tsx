@@ -12,11 +12,13 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
+  ADMIN_BAN_DURATION_MINUTES,
   ADMIN_LOCKDOWN_LADDER,
   detectAdminCommand,
   formatAdminDuration,
   formatAdminRemaining,
 } from '../lib/adminGuard';
+import { APP_VERSION } from '../lib/appVersion';
 
 /**
  * Écran de blocage total : affiché à la place de TOUTE l'application tant que le
@@ -28,8 +30,10 @@ export const AdminLockScreen: React.FC = () => {
   const {
     state,
     releaseAdminLockdown,
+    resetLocalSecurityGuard,
     adminLockdownUntil,
   } = useApp();
+  const [confirmReset, setConfirmReset] = useState(false);
 
   const sec = state.security;
   const [now, setNow] = useState(() => Date.now());
@@ -138,7 +142,7 @@ export const AdminLockScreen: React.FC = () => {
             </li>
             <li className="flex items-start gap-2">
               <Fingerprint className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
-              Session coupée et identité bannie définitivement (e-mail / nom) :
+              Session coupée et identité écartée {formatAdminDuration(ADMIN_BAN_DURATION_MINUTES)} (e-mail / nom) :
               {' '}
               {banned.length > 0 ? (
                 <span className="font-mono text-[11px] text-red-300">{banned.join(' · ')}</span>
@@ -179,8 +183,9 @@ export const AdminLockScreen: React.FC = () => {
           {showOwnerForm && (
             <form onSubmit={handleOwnerUnlock} className="mt-4 space-y-3">
               <p className="text-[11px] leading-relaxed text-slate-400">
-                Réservé au Propriétaire vérifié (e-mail officiel + mot de passe haché PBKDF2). La
-                commande « Admin__ » ne peut jamais servir de justificatif.
+                Réservé au Propriétaire vérifié. Le mot de passe est contrôlé ici <b>et</b> sur le
+                serveur (PBKDF2 ou bcrypt) : un appareil dont l’empreinte locale est ancienne peut
+                donc se débloquer. La commande « Admin__ » ne peut jamais servir de justificatif.
               </p>
               <input
                 type="email"
@@ -224,8 +229,47 @@ export const AdminLockScreen: React.FC = () => {
           )}
         </div>
 
+        <div className="rounded-3xl border border-amber-500/30 bg-slate-900/70 p-5">
+          <p className="flex items-center gap-2 text-sm font-bold text-amber-200">
+            <Terminal className="h-4 w-4" /> Un faux positif ? Sortie de secours
+          </p>
+          <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+            Si cette alerte vient d’une saisie ordinaire (copier-coller, gestionnaire de mots de
+            passe), réinitialise la <b>protection locale</b> : verrouillage, bannissement et
+            compteurs sont remis à zéro. <b>Tes comptes, cours, notes et progrès ne sont pas
+            touchés.</b>
+          </p>
+          {!confirmReset ? (
+            <button
+              type="button"
+              data-testid="admin-lock-reset-guard"
+              onClick={() => setConfirmReset(true)}
+              className="mt-3 rounded-xl bg-amber-500 px-4 py-2 text-xs font-black text-slate-950 hover:bg-amber-400"
+            >
+              Réinitialiser la protection locale
+            </button>
+          ) : (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => resetLocalSecurityGuard()}
+                className="rounded-xl bg-amber-500 px-4 py-2 text-xs font-black text-slate-950 hover:bg-amber-400"
+              >
+                Confirmer (aucune donnée d’élève effacée)
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmReset(false)}
+                className="rounded-xl bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 ring-1 ring-slate-700"
+              >
+                Annuler
+              </button>
+            </div>
+          )}
+        </div>
+
         <p className="text-center text-[11px] leading-relaxed text-slate-500">
-          Échelle de blocage : {ADMIN_LOCKDOWN_LADDER.map((s) => formatAdminDuration(s.minutes)).join(' → ')}.
+          Version {APP_VERSION} · échelle de blocage : {ADMIN_LOCKDOWN_LADDER.map((s) => formatAdminDuration(s.minutes)).join(' → ')}.
           Chaque nouvelle tentative rallonge le verrou. Le rôle Propriétaire ne provient que du compte
           vérifié et de la RLS Supabase, jamais d’un texte saisi.
         </p>

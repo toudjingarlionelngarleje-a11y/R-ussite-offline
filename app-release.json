@@ -1,7 +1,7 @@
 {
-  "releaseId": "v80.7",
-  "version": "80.7",
-  "code": 115,
+  "releaseId": "v80.8",
+  "version": "80.8",
+  "code": 116,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,23 +15,23 @@
     "languages": 50
   },
   "highlights": [
-    "Le mot de passe correct n’est plus jamais refusé (v80.7) — la base avait enregistré deux authentifications réussies du compte propriétaire (13 décembre, 19 h 07 et 19 h 08) et l’écran affichait quand même un verrouillage. Trois causes, toutes supprimées : le compteur local était testé avant la vérification, un serveur muet au bout de 7 secondes était compté comme un mauvais mot de passe, et `navigator.onLine` pouvait déclarer « hors ligne » un ordinateur derrière un VPN ou un Wi-Fi captif. Désormais la vérification passe toujours d’abord, le délai est porté à 20 secondes, et une absence de réponse est annoncée comme telle — sans compter aucun échec.",
-    "Côté serveur, la limite de débit ne précède plus la vérification (v80.7) — `login_or_provision` renvoyait `rate_limited` au-delà de 8 échecs en 10 minutes, avant même de comparer le mot de passe. Mesure après correctif : avec 9 échecs récents, un mot de passe correct ouvre la session (`ok: true`, `owner_uid` rattaché) ; le seuil protecteur reste à 20 échecs, appliqué aux seuls échecs constatés.",
-    "L’application affiche enfin la version qui tourne (v80.7) — « Version 80.7 · Cloud connecté » avec un lien « Forcer la mise à jour » qui désinscrit le service worker, vide les caches de fichiers et recharge la page. Un onglet resté ouvert plusieurs jours se met aussi à jour tout seul : dès qu’un nouveau service worker prend la main, la page se recharge une fois. Aucune donnée d’élève n’est effacée par ce nettoyage.",
-    "Ce qui ne change pas (v80.7) — catalogue inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales, 115 examens, 50 langues. Même clé de signature, mêmes autorisations, API 24 → 34.",
-    "Contrôles (v80.7) — suite applicative complète au vert (dont 6 tests dédiés à la connexion), typage et build verts, APK signé v2+v3 vérifié. APK versionCode 115 / versionName 80.7 · cache secure-v115-1."
+    "Les protections locales ne peuvent plus barrer l’entrée (v80.8) — après la v80.7 (le serveur ne refuse plus un bon mot de passe), il restait deux verrous purement locaux : un bannissement d’identité « définitif » déclenché par une saisie contenant « Admin__ » (copier-coller, gestionnaire de mots de passe) et un écran « ACCÈS BLOQUÉ » dont la levée ne vérifiait le mot de passe qu’en local. Les deux sont corrigés : le bannissement est borné à 24 h, purgé automatiquement, et le déblocage Propriétaire est désormais vérifié **aussi par le serveur** (PBKDF2 ou bcrypt).",
+    "Une sortie de secours visible, sans perte de données (v80.8) — l’écran de connexion affiche quelle protection locale est active et propose « Réinitialiser la protection locale » ; l’écran bloqué propose la même sortie, avec confirmation. Seul l’état de sécurité est remis à zéro : comptes, cours, notes et progrès restent intacts (vérifié par test).",
+    "Un message qui ne ment plus (v80.8) — « Identité écartée par la garde locale… ce n’est pas un refus de ton mot de passe : le blocage se lève automatiquement dans X » remplace « identité bannie définitivement ». Un faux positif ne peut plus enfermer le Propriétaire hors de son propre compte.",
+    "Ce qui ne change pas (v80.8) — catalogue inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales, 115 examens, 50 langues. Même clé de signature, mêmes autorisations, API 24 → 34.",
+    "Contrôles (v80.8) — suite applicative complète au vert, dont 7 tests dédiés aux verrous locaux et 6 aux refus de connexion. APK versionCode 116 / versionName 80.8 · cache secure-v116-1."
   ],
   "apk": {
-    "version": "80.7",
-    "versionCode": 115,
-    "bytes": 3787080,
-    "sha256": "a7ad76106c8e3dd62440c7af6aa66871686191cb70758803d11fdb2993e51cfe",
+    "version": "80.8",
+    "versionCode": 116,
+    "bytes": 3787085,
+    "sha256": "4c74bdc21ccf83f47cd08f5ea5912cdeb3d0f44a2c9484255e79bff4203536ea",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-115.apk",
+    "versionedPath": "/downloads/reussite-offline-116.apk",
     "sizeLabel": "3,79 Mo"
   },
   "windows": {
-    "version": "80.7",
+    "version": "80.8",
     "bytes": 3059,
     "sha256": "da970374fe1e8ed9dd138392f4e7a8ada11f2f49cf90d5a09ee83af00450b8de",
     "path": "/downloads/nova-education-windows.zip",

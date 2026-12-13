@@ -823,6 +823,12 @@ export interface SecurityState {
   adminLastAttemptAt: string | null;
   /** Identités (e-mail / pseudo / id) bannies pour tentative d'escalade. */
   adminBlockedIdentities: string[];
+  /**
+   * v80.8 — fin du bannissement (ISO 8601). Un bannissement local est borné à
+   * 24 h : un faux positif ne peut plus enfermer l'élève (ni le Propriétaire)
+   * hors de son propre compte.
+   */
+  adminBanUntil?: string | null;
 }
 
 /** v48.0 — notifications (séries de travail de l’élève + alertes du propriétaire). */
