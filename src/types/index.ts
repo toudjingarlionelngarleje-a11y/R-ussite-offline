@@ -808,6 +808,11 @@ export interface SecurityState {
   integrityStatus: 'verified' | 'tampered' | 'unchecked';
   failedLoginAttempts: number;
   lockoutUntil: string | null;
+  /**
+   * v80.7 — version de l’application qui a posé le verrou. Un verrou écrit par
+   * une version précédente est ignoré : une mise à jour rend la main.
+   */
+  lockoutVersion?: string | null;
   /** Nombre de tentatives d'escalade « Admin__ » dans la fenêtre de réhabilitation. */
   adminCommandAttempts: number;
   /** Niveau du verrouillage progressif (0 = aucun, 1→4 = 5 min / 30 min / 3 h / 24 h). */

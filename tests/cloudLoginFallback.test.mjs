@@ -110,15 +110,17 @@ test('la migration serveur resynchronise l’empreinte GoTrue', () => {
   const defining = migrations.filter((entry) => entry.sql.includes('function public.login_or_provision'));
   assert.ok(defining.length > 0);
   const latest = defining[defining.length - 1];
-  assert.equal(latest.name, '20261122160000_session_cloud_v80.sql');
+  // v80.7 — la dernière définition fait foi : elle vérifie le mot de passe avant
+  // toute limite de débit (voir tests/loginNeRefuseJamaisV807.test.mjs).
+  assert.equal(latest.name, '20261122200000_login_verified_first.sql');
 
   assert.match(latest.sql, /update auth\.users/);
   assert.match(latest.sql, /encrypted_password = crypt\(p_password, gen_salt\('bf'\)\)/);
   // La fiche et la progression reviennent dans la même réponse que la vérification.
   assert.match(latest.sql, /'profile', to_jsonb\(v_profile\) - 'password_hash'/);
   assert.match(latest.sql, /'cloud_state', v_profile\.cloud_state_json/);
-  // La vérification du mot de passe, elle, ne bouge pas.
-  assert.match(latest.sql, /verify_pbkdf2\(p_password, v_profile\.password_hash\)/);
+  // La vérification du mot de passe reste côté serveur (PBKDF2 ou bcrypt).
+  assert.match(latest.sql, /verify_password_hash\(p_password, v_profile_hash\)/);
 });
 
 test('l’application ne compte plus un échec quand le serveur a vérifié', () => {
