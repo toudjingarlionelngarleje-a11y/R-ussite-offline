@@ -3,7 +3,7 @@
   "source": "src/data/index.ts",
   "aggregate": {
     "module": "index.ts",
-    "exportBytes": 6772835,
+    "exportBytes": 6778020,
     "items": 759736,
     "arrays": {
       "ANNALES": 9570,
@@ -29,7 +29,7 @@
   "totals": {
     "families": 55,
     "modules": 57,
-    "exportBytes": 7926140,
+    "exportBytes": 7936510,
     "sourceBytes": 988138,
     "items": 57631,
     "subjects": 161
@@ -1270,6 +1270,36 @@
       "errors": []
     },
     {
+      "family": "extensionV45",
+      "modules": [
+        "extensionV45/index.ts"
+      ],
+      "sourceBytes": 124,
+      "exportBytes": 26266,
+      "items": 3,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {
+        "V45_PAPER_TEMPLATES": 3
+      },
+      "errors": []
+    },
+    {
+      "family": "extensionV46",
+      "modules": [
+        "extensionV46/index.ts"
+      ],
+      "sourceBytes": 99,
+      "exportBytes": 26264,
+      "items": 4,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {
+        "V46_PAPER_TEMPLATES": 4
+      },
+      "errors": []
+    },
+    {
       "family": "extendedMetadata",
       "modules": [
         "extendedMetadata.ts"
@@ -1328,36 +1358,6 @@
         "STUDY_LEVELS": 12,
         "SUBJECTS": 9,
         "USER_CATEGORIES": 8
-      },
-      "errors": []
-    },
-    {
-      "family": "extensionV45",
-      "modules": [
-        "extensionV45/index.ts"
-      ],
-      "sourceBytes": 124,
-      "exportBytes": 21081,
-      "items": 3,
-      "subjectCount": 0,
-      "subjects": [],
-      "arrays": {
-        "V45_PAPER_TEMPLATES": 3
-      },
-      "errors": []
-    },
-    {
-      "family": "extensionV46",
-      "modules": [
-        "extensionV46/index.ts"
-      ],
-      "sourceBytes": 99,
-      "exportBytes": 21079,
-      "items": 4,
-      "subjectCount": 0,
-      "subjects": [],
-      "arrays": {
-        "V46_PAPER_TEMPLATES": 4
       },
       "errors": []
     },
