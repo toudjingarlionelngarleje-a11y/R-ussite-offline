@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { ANNALES, CHAPTERS, COURSES, EXAMS, FICHES, SUBJECTS } from '../data';
 import { useApp } from '../context/AppContext';
+import { GoogleProviderCard } from '../components/GoogleProviderCard';
 import { FIREWALL_SYSTEMS, SECURITY_SYSTEMS_CATALOG } from '../lib/securityFirewall';
 import { DEFAULT_OWNER_SETTINGS, getRoleLabel } from '../lib/owner';
 import {
@@ -76,6 +77,8 @@ export const OwnerHubScreen: React.FC = () => {
     regenerateTwoFactorRecoveryCodes,
     resetTwoFactorMethod,
     notify,
+    googleProvider,
+    refreshGoogleProvider,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<OwnerTab>('governance');
@@ -409,6 +412,11 @@ export const OwnerHubScreen: React.FC = () => {
       {/* TAB 1: GOVERNANCE & GLOBAL ANNOUNCEMENT */}
       {activeTab === 'governance' && (
         <div className="grid gap-6 lg:grid-cols-2">
+          <GoogleProviderCard
+            provider={googleProvider}
+            onRecheck={() => void refreshGoogleProvider()}
+          />
+
           <section className="hc-card space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
               <Bell className="h-5 w-5 text-amber-600" />

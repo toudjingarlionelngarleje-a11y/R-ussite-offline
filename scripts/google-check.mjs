@@ -20,6 +20,12 @@ import { dirname, join } from 'node:path';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 function env() {
+  // Variables d’environnement d’abord (CI), fichier `.env` ensuite (poste local).
+  const fromShell = {
+    VITE_SUPABASE_URL: process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL,
+    VITE_SUPABASE_ANON_KEY: process.env.VITE_SUPABASE_ANON_KEY ?? process.env.SUPABASE_ANON_KEY,
+  };
+  if (fromShell.VITE_SUPABASE_URL && fromShell.VITE_SUPABASE_ANON_KEY) return fromShell;
   const raw = readFileSync(join(ROOT, '.env'), 'utf8');
   const out = {};
   for (const line of raw.split('\n')) {
@@ -28,12 +34,14 @@ function env() {
     const at = trimmed.indexOf('=');
     if (at > 0) out[trimmed.slice(0, at)] = trimmed.slice(at + 1);
   }
-  return out;
+  return { ...out, ...Object.fromEntries(Object.entries(fromShell).filter(([, v]) => Boolean(v))) };
 }
 
 const { VITE_SUPABASE_URL: base, VITE_SUPABASE_ANON_KEY: anonKey } = env();
 if (!base || !anonKey) {
-  console.error('✖ .env incomplet : VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY sont nécessaires.');
+  console.error(
+    '✖ Configuration absente : renseigne VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY (variables d’environnement ou .env).'
+  );
   process.exit(1);
 }
 
