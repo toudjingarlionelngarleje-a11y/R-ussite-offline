@@ -55,7 +55,7 @@ Remarques
   texte, lisibles dans le Bloc-notes. Rien n'est installé sur le PC.
 • Windows peut afficher un avertissement au premier lancement d'un fichier .cmd ;
   c'est normal pour un script téléchargé. Vous pouvez vérifier son contenu.
-• L'application Android (APK) reste disponible sur ${SITE}/install
+• L'application Android (APK) reste disponible sur ${SITE}/telecharger
 • Votre compte est le même partout : les progrès se synchronisent dès que le
   réseau revient.
 `;

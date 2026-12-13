@@ -9,7 +9,7 @@ propose deux chemins complémentaires.
 | Chemin | Ce que l’utilisateur obtient | Ce qu’il télécharge | Prérequis |
 | --- | --- | --- | --- |
 | **Installation PWA** (recommandé) | Icône dans le **menu Démarrer**, fenêtre dédiée sans barre d’adresse, **démarrage hors ligne**, mises à jour automatiques | rien | Edge ou Chrome, avec Internet |
-| **Pack de raccourcis** | L’application s’ouvre en **mode fenêtre** sans installation préalable | 3 055 octets (ZIP) | Edge ou Chrome ; repli sur le navigateur par défaut |
+| **Pack de raccourcis** | L’application s’ouvre en **mode fenêtre** sans installation préalable | 3059 octets (ZIP) | Edge ou Chrome ; repli sur le navigateur par défaut |
 
 Les deux mènent au même compte : e-mail + mot de passe, ou « Continuer avec
 Google » une fois le fournisseur activé (voir [`GOOGLE.md`](GOOGLE.md)).
@@ -22,7 +22,7 @@ Google » une fois le fournisseur activé (voir [`GOOGLE.md`](GOOGLE.md)).
 | --- | --- |
 | `Nova Éducation.cmd` | Lanceur : cherche **Edge** en `--app=https://reussite-offline.vercel.app`, sinon **Chrome**, sinon ouvre le navigateur par défaut. Chemin `--window-size=1180,820`. |
 | `Nova Éducation.url` | Raccourci Internet standard (onglet classique). |
-| `LISEZ-MOI.txt` | Les deux méthodes, les remarques, l’adresse de `/install`. |
+| `LISEZ-MOI.txt` | Les deux méthodes, les remarques, et l’adresse `/telecharger` pour la version Android. |
 
 **Aucun exécutable**, aucun installateur, aucune écriture dans le système : le
 `.cmd` se lit dans le Bloc-notes. C’est une décision assumée — un `.exe` non
@@ -34,8 +34,8 @@ signé serait bloqué par SmartScreen et donnerait un faux air d’installateur.
 
 ```bash
 node scripts/build-windows-package.mjs
-# ✅ public/downloads/nova-education-windows.zip — 3055 octets
-#    SHA-256 9dc66ab7cbfbd62b293f36ace4c202c68a78c51a8bfbf1d68d3183828700d19d
+# ✅ public/downloads/nova-education-windows.zip — 3059 octets
+#    SHA-256 da970374fe1e8ed9dd138392f4e7a8ada11f2f49cf90d5a09ee83af00450b8de
 ```
 
 Le ZIP est écrit **sans compression** (méthode `stored`), noms en UTF-8, avec un
@@ -45,7 +45,7 @@ empreinte. `tests/windowsPack.test.mjs` relance le script et exige l’égalité
 Empreinte publiée :
 
 ```
-9dc66ab7cbfbd62b293f36ace4c202c68a78c51a8bfbf1d68d3183828700d19d
+da970374fe1e8ed9dd138392f4e7a8ada11f2f49cf90d5a09ee83af00450b8de
 ```
 
 Elle apparaît à trois endroits, et un test vérifie qu’ils ne divergent pas :
@@ -70,6 +70,16 @@ Elle apparaît à trois endroits, et un test vérifie qu’ils ne divergent pas 
 
 `scripts/inject-sw-precache.mjs` exclut déjà `public/downloads/` du précache :
 le pack n’alourdit ni l’installation de la PWA ni le service worker.
+
+## Deux liens d’installation, et une correction
+
+`/install.html` est la **page** d’installation statique ; `/telecharger` est la
+**route** de l’application qui l’ouvre sans compte. Jusqu’à la v79.6, l’adresse
+`/install` (sans extension) tombait dans la règle SPA et affichait **l’écran de
+connexion** au lieu du guide. La v79.7 pose une redirection
+`/install → /install.html` dans `vercel.json`, et le `LISEZ-MOI.txt` du pack
+pointe désormais vers `/telecharger` : aucun lien publié ne mène plus à une page
+qui ne correspond pas.
 
 ## Limites, dites nettement
 

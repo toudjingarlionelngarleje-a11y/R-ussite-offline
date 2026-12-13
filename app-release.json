@@ -1,7 +1,7 @@
 {
-  "releaseId": "v79.6",
-  "version": "79.6",
-  "code": 104,
+  "releaseId": "v79.7",
+  "version": "79.7",
+  "code": 105,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,25 +15,25 @@
     "languages": 50
   },
   "highlights": [
-    "Téléchargement sur PC Windows (v79.6) — un nouveau volet « Windows » dans la fenêtre d’installation : bouton « Installer sur cet ordinateur » quand le navigateur le propose (menu Démarrer, fenêtre dédiée, hors ligne), et pack de raccourcis de 3 Ko sinon.",
-    "Le pack Windows n’est pas un exécutable (v79.6) — il contient un lanceur « Nova Éducation.cmd », un raccourci « .url » et un mode d’emploi : trois fichiers texte, lisibles dans le Bloc-notes, rien n’est installé sur le PC. Le lanceur ouvre l’application en mode fenêtre avec Edge, puis Chrome, puis le navigateur par défaut.",
-    "Empreinte du pack vérifiable (v79.6) — SHA-256 publié dans l’application, dans la page /install et dans /app-release.json ; un test reconstruit l’archive en CI et exige les mêmes octets, donc la même empreinte.",
-    "La page /install accueille Windows et corrige une erreur (v79.6) — carte « Windows 10 / 11 » avec la marche à suivre, et l’empreinte APK affichée était restée celle de la v5x : elle pointe désormais sur l’empreinte réelle du fichier servi.",
-    "175 tests applicatifs et 52 tests Elixir au vert (v79.6) — dont 4 nouveaux tests sur le pack Windows. APK versionCode 104 signé v2 + v3, cache secure-v104-1. Contenu inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales."
+    "Téléchargement sur PC Windows (v79.6) — un volet « Windows » dans la fenêtre d’installation : bouton « Installer sur cet ordinateur » quand le navigateur le propose (menu Démarrer, fenêtre dédiée, hors ligne), et pack de raccourcis de 3 Ko sinon. Ouvert d’office sur un PC Windows.",
+    "Le pack Windows n’est pas un exécutable (v79.6) — lanceur « Nova Éducation.cmd », raccourci « .url » et mode d’emploi : trois fichiers texte, rien n’est installé sur le PC. Le lanceur ouvre l’application en mode fenêtre avec Edge, puis Chrome, puis le navigateur par défaut.",
+    "Empreinte du pack vérifiable (v79.6) — SHA-256 publié dans l’application, dans la page d’installation et dans /app-release.json ; un test reconstruit l’archive en CI et exige les mêmes octets, donc la même empreinte.",
+    "L’adresse /install montre enfin le guide (v79.7) — elle tombait dans la règle SPA et affichait l’écran de connexion au lieu de la page d’installation : une redirection /install → /install.html est posée dans vercel.json, et le mode d’emploi du pack pointe désormais vers /telecharger. L’empreinte APK affichée par la page, restée à la v5x, pointe sur le fichier réellement servi.",
+    "177 tests applicatifs et 52 tests Elixir au vert (v79.7) — dont 5 nouveaux tests sur le pack Windows et les liens d’installation. APK versionCode 105 signé v2 + v3, cache secure-v105-1. Contenu inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales."
   ],
   "apk": {
-    "version": "79.6",
-    "versionCode": 104,
+    "version": "79.7",
+    "versionCode": 105,
     "bytes": 3778888,
-    "sha256": "a50b6ea34e1048f8ceeccc15f2fe40c25c5324f62f318cfd752ff31476994195",
+    "sha256": "6fe6137f48768c2484851cafd358b9fe8129947eb2948f36fcd7b2510b7100f3",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-104.apk",
+    "versionedPath": "/downloads/reussite-offline-105.apk",
     "sizeLabel": "3,60 Mo"
   },
   "windows": {
-    "version": "79.6",
-    "bytes": 3055,
-    "sha256": "9dc66ab7cbfbd62b293f36ace4c202c68a78c51a8bfbf1d68d3183828700d19d",
+    "version": "79.7",
+    "bytes": 3059,
+    "sha256": "da970374fe1e8ed9dd138392f4e7a8ada11f2f49cf90d5a09ee83af00450b8de",
     "path": "/downloads/nova-education-windows.zip",
     "sizeLabel": "3 Ko",
     "contains": [
