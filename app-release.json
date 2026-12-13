@@ -1,7 +1,7 @@
 {
-  "releaseId": "v79.9",
-  "version": "79.9",
-  "code": 107,
+  "releaseId": "v80.0",
+  "version": "80.0",
+  "code": 108,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,23 +15,23 @@
     "languages": 50
   },
   "highlights": [
-    "Tous les anciens comptes au Cloud (v79.8) — jusqu’ici, la réinsertion sauvait les comptes capables de se connecter et **écartait** les autres. Ces fiches (compte créé sur l’appareil, adresse incomplète, fiche sans mot de passe) sont désormais **archivées dans le Cloud** : nom, adresse, profil utile et date, sans aucun secret.",
-    "Le Cloud a été vérifié et complété côté serveur (v79.8) — 9 comptes, 9 couverts : exécution de `backup_all_accounts()` le 22 novembre 2026, **35 → 44 instantanés** dans `account_backups`, un par compte sur les dernières 24 h. Aucune ligne orpheline dans les sessions, notes, flashcards, paiements ou contenus enseignants.",
-    "Une archive ne se connecte pas, et c’est voulu (v79.8) — la copie est conservée, jamais réinjectée dans l’application : aucun compte sans identité ne réapparaît dans la liste de connexion. Le hash du mot de passe et les secrets 2FA ne quittent jamais l’appareil.",
-    "Rien ne se perd pendant une coupure (v79.9) — une archive non envoyée reste en file locale (`reussite-offline-archive-queue-v1`) et repart seule : au démarrage, au retour du réseau, au retour au premier plan, ou par le bouton « Sauvegarder tous les anciens comptes ». Sans session Cloud, l’archive est annoncée **en attente**, jamais « en échec » : le libellé dit ce qui se passe vraiment.",
-    "186 tests applicatifs et 52 tests Elixir au vert (v79.9) — dont 9 sur l’archivage. APK versionCode 107 signé v2 + v3, cache secure-v107-1. Contenu inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales."
+    "La connexion par mot de passe fonctionne enfin sur un nouvel appareil (v80.0) — le serveur vérifiait bien le mot de passe (5 connexions réussies dans `auth_attempts`), mais l’empreinte bcrypt de GoTrue n’était jamais resynchronisée : aucun jeton n’était délivré, la RLS cachait le profil, et l’application comptait un « mauvais mot de passe »… cinq fois, puis verrouillait. `login_or_provision` réécrit désormais cette empreinte après vérification.",
+    "La fiche et la progression reviennent avec la vérification (v80.0) — la réponse serveur porte le profil (sans hash) et `cloud_state` : même si aucun jeton ne sortait, la connexion aboutirait et le compte ne serait pas vide. Côté application, « mot de passe refusé » et « session non ouverte » sont maintenant deux cas distincts, et un échec n’est plus compté quand le serveur a vérifié.",
+    "Plus de page JSON pour Google (v80.0) — le bouton « Continuer avec Google » n’apparaît que si le serveur accepte réellement Google ; sinon il reste caché et la connexion par e-mail est proposée. Fini l’écran `{\"code\":\"validation_failed\",\"msg\":\"Unsupported provider…\"}`.",
+    "Empreinte locale réécrite à la connexion (v80.0) — l’application enregistre l’empreinte PBKDF2 du mot de passe saisi : la connexion suivante fonctionne même sans réseau.",
+    "191 tests applicatifs et 52 tests Elixir au vert (v80.0) — dont 5 nouveaux sur la connexion (fiche serveur, progression, migration bcrypt). APK versionCode 108 signé v2 + v3, cache secure-v108-1. Contenu inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales."
   ],
   "apk": {
-    "version": "79.9",
-    "versionCode": 107,
+    "version": "80.0",
+    "versionCode": 108,
     "bytes": 3782984,
-    "sha256": "469b2620cb76766b2f16aacd66143b872e186d5906b9578951ea25d1c972e4d1",
+    "sha256": "3d2c54f8f25819ef0ebb9454d0952af69b7035ab86c8feab53e39efec60f7276",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-107.apk",
+    "versionedPath": "/downloads/reussite-offline-108.apk",
     "sizeLabel": "3,60 Mo"
   },
   "windows": {
-    "version": "79.9",
+    "version": "80.0",
     "bytes": 3059,
     "sha256": "da970374fe1e8ed9dd138392f4e7a8ada11f2f49cf90d5a09ee83af00450b8de",
     "path": "/downloads/nova-education-windows.zip",

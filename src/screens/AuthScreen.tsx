@@ -304,6 +304,11 @@ export const AuthScreen: React.FC = () => {
 
           {!legacyAccount && (
             <div className="mt-5">
+              {/* v80.0 — le bouton Google n’apparaît que si le serveur accepte
+                  réellement Google. Avant, un clic ouvrait une page JSON
+                  « provider is not enabled » : une impasse, et rien à comprendre
+                  pour l’élève. */}
+              {googleProvider?.configured === true && (
               <button
                 type="button"
                 data-testid="google-signin-button"
@@ -356,8 +361,9 @@ export const AuthScreen: React.FC = () => {
                 )}
                 <span>{googleSignInBusy ? 'Connexion Google…' : 'Continuer avec Google'}</span>
               </button>
+              )}
 
-              {googleSignInPending && (
+              {googleProvider?.configured === true && googleSignInPending && (
                 <div
                   data-testid="google-pending"
                   className="mt-2 rounded-xl border border-blue-200 bg-blue-50/80 p-3 text-[11px] leading-relaxed text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200"
