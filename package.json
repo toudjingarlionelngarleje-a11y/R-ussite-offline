@@ -24,7 +24,8 @@
     "data:scope-proof": "node scripts/scope-proof.mjs",
     "data:v39-snapshot": "node scripts/v39-snapshot.mjs",
     "data:coverage-invariant": "node scripts/coverage-invariant.mjs",
-    "google:check": "node scripts/google-check.mjs"
+    "google:check": "node scripts/google-check.mjs",
+    "apk:verify": "node scripts/verify-apk.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
