@@ -59,11 +59,17 @@ test('le manifeste publié et l’APK annoncé sont cohérents', () => {
   assert.equal(release.apk.versionCode, code);
   assert.equal(release.apk.versionedPath, `/downloads/reussite-offline-${code}.apk`);
 
-  // Le panneau de téléchargement de l’application affiche la même chose.
+  // v80.1 — aucune empreinte codée en dur dans l’interface : un APK ne peut pas
+  // contenir sa propre empreinte (la recopier change le fichier, donc le hash).
+  // L’interface lit l’empreinte publiée à l’exécution ; seules les pages
+  // statiques servies par le site peuvent l’afficher.
+  for (const file of ['src/components/ApkDownloadPanel.tsx', 'src/screens/InstallAppScreen.tsx']) {
+    const source = readFileSync(join(ROOT, file), 'utf8');
+    assert.doesNotMatch(source, /[0-9a-f]{64}/, `${file} ne doit pas coder d’empreinte SHA-256 en dur`);
+  }
   const panel = readFileSync(join(ROOT, 'src/components/ApkDownloadPanel.tsx'), 'utf8');
-  assert.ok(panel.includes(`APK_VERSION = '${version}'`), 'APK_VERSION du panneau');
-  assert.ok(panel.includes(release.apk.sha256), 'empreinte du panneau');
-  assert.ok(panel.includes(String(release.apk.bytes)), 'taille du panneau');
+  assert.ok(panel.includes('EMBEDDED_RELEASE?.version'), 'APK_VERSION dérivée du manifeste compilé');
+  assert.ok(panel.includes('expectedSha256: publishedSha ?? null'), 'empreinte de transfert = empreinte publiée');
 
   // La page d’installation publie la même empreinte, et le fichier existe.
   const install = readFileSync(join(ROOT, 'public/install.html'), 'utf8');

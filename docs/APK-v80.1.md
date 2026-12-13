@@ -58,13 +58,31 @@ Conséquences réelles :
 ```
 $ npm run apk:verify
 APK : public/get/reussite-offline.apk
-  3782989 octets · SHA-256 f94ebf247677e9dc64d2f332f95c2f52fa5fb5d0ea032b82c8b56e2c35fe8e0f
+  3782989 octets · SHA-256 cf494a0530f2939f0faf71e1c088b8bf14c2a28f46e28e61bdb568958fc8675e
   Android : versionCode 109 · versionName 80.1 · SDK 24→34
   Web embarqué : 95 fichiers · manifeste non embarqué (voulu)
   Signature : v2 + v3
 
 ✅ APK conforme.
 ```
+
+## Pourquoi l’empreinte n’est plus écrite en dur dans l’application
+
+Un APK ne peut pas contenir sa propre empreinte : la recopier dans le code
+change le bundle, donc l’APK, donc l’empreinte. Les écrans « Télécharger
+l’APK » codaient donc toujours l’empreinte de la version **précédente**.
+
+Désormais : `APK_SHA256` dérive du manifeste compilé (jamais présenté comme
+l’empreinte du fichier servi), la vérification d’un téléchargement compare
+l’empreinte **publiée** lue à l’exécution (`/get/reussite-offline.apk.sha256`,
+`/app-release.json`), et hors connexion l’écran l’écrit noir sur blanc
+(« Empreinte indisponible hors connexion — compare-la sur
+`/get/reussite-offline.apk.sha256` ») au lieu d’afficher un nombre périmé.
+Un test refuse toute empreinte SHA-256 de 64 caractères dans ces deux écrans.
+
+Le manifeste compilé dans l’APK porte, lui, l’empreinte de l’APK **au moment du
+build** — c’est inévitable et sans effet : cette valeur n’est ni affichée ni
+utilisée pour vérifier un téléchargement.
 
 ## Ce qui ne change pas
 
