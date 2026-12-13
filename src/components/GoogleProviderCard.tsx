@@ -11,30 +11,12 @@ import {
 import { googleProviderCallbackUrl, type GoogleProviderStatus } from '../lib/googleAuth';
 
 /**
- * v79.4 — Deux publics, deux messages.
+ * v79.5 — La carte du Propriétaire, et rien d’autre.
  *
- *  • `GoogleSignInNotice` parle à l’élève : il ne doit rien configurer, et une
- *    explication technique sur son écran de connexion n’a aucun intérêt.
- *  • `GoogleProviderCard` parle au Propriétaire, seul à pouvoir activer le
- *    fournisseur : elle lui donne l’état réel, les deux valeurs à copier et le
- *    bouton de vérification, dans l’écran où il travaille déjà.
+ * L’activation du fournisseur Google ne regarde pas l’élève : son écran de
+ * connexion n’affiche donc plus aucun encart technique. Seul le Propriétaire,
+ * dans son hub, voit l’état réel du serveur et les deux valeurs à copier.
  */
-
-/** Élève : une phrase, pas de jargon, et l’e-mail reste la voie normale. */
-export function GoogleSignInNotice({ provider }: { provider: GoogleProviderStatus | null }) {
-  const known = provider?.checked === true;
-  return (
-    <p
-      data-testid="google-status"
-      className="mt-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-[11px] leading-relaxed text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
-    >
-      <span className="font-bold">Connexion Google bientôt disponible.</span>{' '}
-      {known
-        ? 'Elle sera activée par le Propriétaire. En attendant, crée ton compte avec ton e-mail : toutes les fonctions marchent de la même façon.'
-        : 'Sans connexion Internet, impossible de vérifier son état. Crée ton compte avec ton e-mail : tout fonctionne.'}
-    </p>
-  );
-}
 
 function CopyValue({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
