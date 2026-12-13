@@ -1,0 +1,85 @@
+# L’APK s’annonce enfin avec sa vraie version — v80.1
+
+## Le défaut, mesuré
+
+```
+$ aapt2 dump badging public/get/reussite-offline.apk
+package: name='com.reussiteoffline.app' versionCode='87' versionName='77.1' …
+```
+
+Alors que le fichier livré s’appelle `reussite-offline-108.apk`, que le site
+annonce « code 108 », que `src/lib/appVersion.ts` dit `80.0 / 108` et que
+`scripts/build-android-apk.sh` dit `VERSION_CODE=108 / VERSION_NAME="80.0"`.
+
+Cause : `VERSION_CODE` et `VERSION_NAME` n’étaient utilisés que pour **nommer le
+fichier**. `aapt2 link` lisait le manifeste XML, resté sur les valeurs de la
+v77.1 (`87` / `77.1`) depuis cette version-là. **Tous les APK publiés depuis
+la v77.1 — 88 à 108 — se présentaient donc à Android comme la même version
+77.1.**
+
+Conséquences réelles :
+
+| Ce qui casse | Pourquoi |
+| --- | --- |
+| Mise à jour d’application | Android compare le `versionCode` ; avec 87 partout, la comparaison ne distingue rien (et un APK plus ancien peut être accepté, ou un plus récent refusé selon l’appareil). |
+| Diagnostic de version | un écran système, un fichier de crash ou un outil de support lit `77.1` pour un APK de la v80. |
+| Publication | impossible de prouver quelle version tourne sur un téléphone. |
+
+## Ce qui est corrigé
+
+1. **Injection de la version à la liaison** :
+
+   ```bash
+   aapt2 link … --version-code "$VERSION_CODE" --version-name "$VERSION_NAME"
+   ```
+
+2. **Refus de signer un APK menteur** : juste après la signature, le script
+   relit l’APK (`aapt2 dump badging`) et échoue si `versionCode`/`versionName`
+   ne correspondent pas à `VERSION_CODE`/`VERSION_NAME`.
+
+3. **Contrôle de publication** — `scripts/verify-apk.mjs` (`npm run apk:verify`)
+   relit l’APK signé et refuse :
+
+   - une version Android différente de `src/lib/appVersion.ts` ;
+   - un script de build qui annonce une autre version ;
+   - un `app-release.json` qui annonce autre chose ;
+   - un bundle embarqué qui ne contient pas la version courante ;
+   - des fichiers référencés par `index.html` mais absents de l’archive ;
+   - un `app-release.json` **embarqué** (il serait comparé à lui-même : plus
+     aucune mise à jour ne serait proposée) ;
+   - l’APK lui-même ou le Service Worker dans `assets/www` ;
+   - une signature sans schéma v2.
+
+4. **Manifeste XML remis à jour** (`109` / `80.1`) pour qu’un build manuel reste
+   juste, même si la valeur qui fait foi est celle injectée par le script.
+
+## Résultat mesuré
+
+```
+$ npm run apk:verify
+APK : public/get/reussite-offline.apk
+  3782989 octets · SHA-256 f94ebf247677e9dc64d2f332f95c2f52fa5fb5d0ea032b82c8b56e2c35fe8e0f
+  Android : versionCode 109 · versionName 80.1 · SDK 24→34
+  Web embarqué : 95 fichiers · manifeste non embarqué (voulu)
+  Signature : v2 + v3
+
+✅ APK conforme.
+```
+
+## Ce qui ne change pas
+
+Même clé de signature (les mises à jour s’installent par-dessus), mêmes
+autorisations, même API 24 → 34, même copie hors ligne (95 fichiers, dont les
+85 modules JS), même catalogue : 250 matières, 150 000 chapitres, 150 145 QCM,
+9 570 annales. Taille : 3 782 989 octets.
+
+## Preuves en CI
+
+`tests/apkPackage.test.mjs` — 5 tests :
+
+1. version unique (`APP_VERSION`, `APP_VERSION_CODE`, `APP_RELEASE_ID`) ;
+2. script de build aligné **et** version injectée **et** contrôle après signature ;
+3. manifeste XML aligné ;
+4. manifeste publié, panneau de téléchargement, page `/install`, fichiers présents ;
+5. relecture complète de l’APK signé (ignorée automatiquement quand les outils
+   Android ne sont pas installés, ex. runner de CI nu).

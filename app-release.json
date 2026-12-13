@@ -1,7 +1,7 @@
 {
-  "releaseId": "v80.0",
-  "version": "80.0",
-  "code": 108,
+  "releaseId": "v80.1",
+  "version": "80.1",
+  "code": 109,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,23 +15,23 @@
     "languages": 50
   },
   "highlights": [
-    "La connexion par mot de passe fonctionne enfin sur un nouvel appareil (v80.0) — le serveur vérifiait bien le mot de passe (5 connexions réussies dans `auth_attempts`), mais l’empreinte bcrypt de GoTrue n’était jamais resynchronisée : aucun jeton n’était délivré, la RLS cachait le profil, et l’application comptait un « mauvais mot de passe »… cinq fois, puis verrouillait. `login_or_provision` réécrit désormais cette empreinte après vérification.",
-    "La fiche et la progression reviennent avec la vérification (v80.0) — la réponse serveur porte le profil (sans hash) et `cloud_state` : même si aucun jeton ne sortait, la connexion aboutirait et le compte ne serait pas vide. Côté application, « mot de passe refusé » et « session non ouverte » sont maintenant deux cas distincts, et un échec n’est plus compté quand le serveur a vérifié.",
-    "Plus de page JSON pour Google (v80.0) — le bouton « Continuer avec Google » n’apparaît que si le serveur accepte réellement Google ; sinon il reste caché et la connexion par e-mail est proposée. Fini l’écran `{\"code\":\"validation_failed\",\"msg\":\"Unsupported provider…\"}`.",
-    "Empreinte locale réécrite à la connexion (v80.0) — l’application enregistre l’empreinte PBKDF2 du mot de passe saisi : la connexion suivante fonctionne même sans réseau.",
-    "191 tests applicatifs et 52 tests Elixir au vert (v80.0) — dont 5 nouveaux sur la connexion (fiche serveur, progression, migration bcrypt). APK versionCode 108 signé v2 + v3, cache secure-v108-1. Contenu inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales."
+    "L’APK s’annonce enfin avec sa vraie version (v80.1) — depuis la v77.1, le manifeste Android était figé sur `versionCode 87 / versionName 77.1` : tous les APK livrés (jusqu’au 108) se présentaient comme la même version 77.1, quel que soit leur nom de fichier. Le build injecte désormais la version et refuse de signer un APK qui ne s’annonce pas comme la version publiée.",
+    "Mise à jour d’application de nouveau distinguable (v80.1) — Android compare le `versionCode` pour accepter ou refuser une mise à jour : avec 87 pour tout le monde, la comparaison ne voulait rien dire. L’APK 109 déclare `versionCode 109 / versionName 80.1`, identique à `src/lib/appVersion.ts`, à `scripts/build-android-apk.sh` et au présent manifeste.",
+    "Contrôle automatique avant publication (v80.1) — `scripts/verify-apk.mjs` relit l’APK signé : version Android, fichiers web référencés présents, absence voulue du manifeste embarqué (sinon l’application se comparerait à elle-même et ne proposerait jamais de mise à jour), signature v2 + v3. Un APK non conforme fait échouer le contrôle.",
+    "Rien n’est perdu au passage (v80.1) — même clé de signature, mêmes autorisations, même API 24 → 34, même copie hors ligne (95 fichiers), catalogue inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales.",
+    "191 tests applicatifs et 52 tests Elixir au vert (v80.1) — dont les contrôles d’APK. Cache secure-v109-1."
   ],
   "apk": {
-    "version": "80.0",
-    "versionCode": 108,
-    "bytes": 3782984,
-    "sha256": "3d2c54f8f25819ef0ebb9454d0952af69b7035ab86c8feab53e39efec60f7276",
+    "version": "80.1",
+    "versionCode": 109,
+    "bytes": 3782989,
+    "sha256": "f94ebf247677e9dc64d2f332f95c2f52fa5fb5d0ea032b82c8b56e2c35fe8e0f",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-108.apk",
+    "versionedPath": "/downloads/reussite-offline-109.apk",
     "sizeLabel": "3,60 Mo"
   },
   "windows": {
-    "version": "80.0",
+    "version": "80.1",
     "bytes": 3059,
     "sha256": "da970374fe1e8ed9dd138392f4e7a8ada11f2f49cf90d5a09ee83af00450b8de",
     "path": "/downloads/nova-education-windows.zip",
