@@ -148,6 +148,7 @@ import {
   fetchGoogleProviderStatus,
   googlePasswordMarker,
   isGoogleAccountProfile,
+  parseAuthCallback,
   readKeepSignedInPreference,
   signOutGoogleSession,
   startGoogleOAuth,
@@ -2849,11 +2850,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, []);
 
-  // Retour OAuth sur le web : `?auth=google&code=…` puis nettoyage de l’URL.
+  // Retour OAuth sur le web : `?auth=google&code=…` — ou `…&error=…` quand
+  // Google refuse (compte annulé, mauvais identifiant). v79.3 : les deux cas
+  // sont traités et l’URL est nettoyée dans tous les cas.
   useEffect(() => {
     if (typeof window === 'undefined' || !hydrated) return;
     const href = window.location?.href ?? '';
-    if (!href.includes('auth=google') || !href.includes('code=')) return;
+    const payload = parseAuthCallback(href);
+    if (!payload) return;
     void completeGoogleRef.current(href).finally(() => {
       try {
         window.history.replaceState({}, '', window.location.pathname);

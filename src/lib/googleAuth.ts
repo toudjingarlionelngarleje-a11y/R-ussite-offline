@@ -17,7 +17,12 @@
  * profil local. Aucun jeton n’est accepté sans cette relecture.
  */
 import type { User } from '@supabase/supabase-js';
-import { getSupabaseClient, getSupabaseRequestBase, getSupabaseUrl, isSupabaseConfigured } from './supabaseSync';
+import {
+  getSupabaseClient,
+  getSupabaseRequestBase,
+  getSupabaseUrl,
+  isSupabaseConfigured,
+} from './supabaseSync';
 
 /** Schéma du lien profond de retour (déclaré dans le manifeste Android). */
 export const GOOGLE_CALLBACK_SCHEME = 'reussiteoffline';
@@ -152,6 +157,12 @@ export function describeAuthError(error: string | null, description: string | nu
   if (reason.includes('provider is not enabled') || reason.includes('unsupported provider')) {
     return 'La connexion Google n’est pas encore activée sur ce serveur. Utilise ton e-mail en attendant.';
   }
+  if (reason.includes('code verifier') || reason.includes('code_verifier') || reason.includes('flow state')) {
+    return 'La connexion a été terminée sur un autre appareil ou après une réouverture de l’application. Relance « Continuer avec Google » depuis cet écran.';
+  }
+  if (reason.includes('rate limit') || reason.includes('too many')) {
+    return 'Trop de tentatives en peu de temps. Attends une minute puis réessaie.';
+  }
   return 'La connexion Google a échoué. Vérifie ta connexion Internet puis réessaie.';
 }
 
@@ -243,6 +254,43 @@ export async function fetchGoogleProviderStatus(options?: {
   }
 }
 
+
+/**
+ * v79.3 — L’URL d’autorisation doit rester sur le domaine du projet Supabase.
+ *
+ * La navigation OAuth n’envoie **aucune en-tête `apikey`** (c’est une simple
+ * redirection du navigateur, construite par `signInWithOAuth`). Le proxy
+ * filtrant exige cette clé : il répondait donc `401 WAF-APIKEY` — une page JSON
+ * — avant même d’atteindre Google. On ramène l’URL sur le domaine direct du
+ * projet ; l’échange du code PKCE, lui, continue de passer par le proxy.
+ */
+export function directAuthorizeUrl(authorizeUrl: string): string {
+  const direct = getSupabaseUrl();
+  if (!direct) return authorizeUrl;
+  // On repart du chemin d’authentification : que l’URL vienne du proxy, d’un
+  // aperçu Vercel ou du domaine direct, elle devient toujours
+  // `https://<projet>.supabase.co/auth/v1/authorize?…`.
+  const at = authorizeUrl.indexOf('/auth/v1/');
+  if (at === -1) return authorizeUrl;
+  return `${direct.replace(/\/+$/, '')}${authorizeUrl.slice(at)}`;
+}
+
+/** Vrai sur un téléphone ou une tablette : `window.open` y est souvent bloqué. */
+export function prefersFullPageNavigation(): boolean {
+  if (typeof window === 'undefined') return false;
+  const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  const narrow = typeof window.innerWidth === 'number' && window.innerWidth <= 820;
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  const mobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+  return mobileUa || coarse || narrow;
+}
+
+/** Adresse de retour attendue côté Google (celle de Supabase, jamais la nôtre). */
+export function googleProviderCallbackUrl(): string | null {
+  const direct = getSupabaseUrl();
+  return direct ? `${direct.replace(/\/+$/, '')}/auth/v1/callback` : null;
+}
+
 async function openExternal(url: string): Promise<boolean> {
   const bridge = authBridge();
   if (bridge?.openAuthUrl) {
@@ -254,6 +302,10 @@ async function openExternal(url: string): Promise<boolean> {
     }
   }
   if (typeof window === 'undefined') return false;
+  if (prefersFullPageNavigation()) {
+    window.location.assign(url);
+    return true;
+  }
   const opened = window.open(url, '_blank', 'noopener,noreferrer');
   if (!opened) {
     window.location.assign(url);
@@ -285,6 +337,18 @@ export async function startGoogleOAuth(options?: { origin?: string }): Promise<S
   const native = isNativeAuthBridgeAvailable();
   const origin = options?.origin ?? (typeof window !== 'undefined' ? window.location?.origin ?? '' : '');
   const redirectTo = native ? GOOGLE_CALLBACK_URL : buildWebCallbackUrl(origin);
+
+  // v79.3 — On vérifie le fournisseur **avant** d’ouvrir quoi que ce soit :
+  // sans cela, l’élève atterrissait sur une page JSON « provider is not enabled ».
+  const status = await fetchGoogleProviderStatus({ timeoutMs: 4000 });
+  if (status.checked && !status.configured) {
+    return {
+      ok: false,
+      error:
+        'La connexion Google n’est pas encore activée sur le serveur : le Propriétaire doit créer un identifiant Google Cloud et l’enregistrer dans Supabase. Tu peux créer ton compte avec ton e-mail dès maintenant.',
+    };
+  }
+
   try {
     const { data, error } = await sb.auth.signInWithOAuth({
       provider: 'google',
@@ -298,10 +362,11 @@ export async function startGoogleOAuth(options?: { origin?: string }): Promise<S
     if (error) {
       return { ok: false, error: describeAuthError(error.message, null) };
     }
-    const url = typeof data?.url === 'string' ? data.url : '';
-    if (!url.startsWith('https://')) {
+    const raw = typeof data?.url === 'string' ? data.url : '';
+    if (!raw.startsWith('https://')) {
       return { ok: false, error: 'Adresse Google introuvable. Réessaie dans un instant.' };
     }
+    const url = directAuthorizeUrl(raw);
     const opened = await openExternal(url);
     if (!opened) {
       return { ok: false, error: 'Aucun navigateur n’a pu être ouvert. Réessaie ou utilise ton e-mail.' };

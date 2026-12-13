@@ -1,7 +1,7 @@
 {
-  "releaseId": "v79.2",
-  "version": "79.2",
-  "code": 100,
+  "releaseId": "v79.3",
+  "version": "79.3",
+  "code": 101,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,19 +15,19 @@
     "languages": 50
   },
   "highlights": [
-    "Le chargement par matière ne change plus rien au contenu (v79.2) — la vague v44 dédupliquait les titres de chapitres sur tout le catalogue : un chapitre héritait d’un suffixe « (Matière) » selon ce que d’autres matières avaient produit, donc selon le périmètre chargé. Chaque matière a désormais son propre jeu de titres (option A).",
-    "Quatre périmètres, quatre égalités strictes (v79.2) — `maths` (3 060 objets en 999 ms), `svt + maths`, `maths + physique + svt`, `droit + podologie` : chacun reproduit le catalogue complet au champ près sur les six tables, avec zéro fuite et zéro objet en trop. C’est la condition du chargement à la demande, et elle est remplie, y compris à une seule matière.",
-    "Le prix est mesuré, pas caché (v79.2) — 1 726 titres de chapitres sur 71 700 perdent leur suffixe de matière, 100 intitulés sont désormais partagés par plusieurs matières, aucun titre n’est dupliqué dans une même matière. Identifiants, niveaux, cours, corrigés et réponses correctes sont inchangés ; le catalogue garde ses 759 290 objets.",
-    "Le catalogue se construit par matière (v79.1 → v79.2) — `buildCatalogue(['maths'])` construit 1 matière, 600 chapitres, 606 QCM, 3 060 objets au lieu de 758 790. Les 40 exports historiques restent produits par un appel par défaut : aucun écran n’a été cassé, la bascule se fera écran par écran.",
-    "151 tests applicatifs et 52 tests Elixir au vert (v79.2) — dont 5 tests de fabrique qui interdisent qu’un build restreint change le contenu. APK versionCode 100 signé v2 + v3, cache secure-v100-1. Contenu : 250 matières, 150 000 chapitres, 150 145 QCM, 149 075 flashcards, 9 570 annales, 115 examens, 50 langues."
+    "La connexion Google ne marchait pas, et le bug venait de nous (v79.3) — depuis la v76.0, la redirection OAuth passait par le proxy filtrant, qui exige une en-tête `apikey` que la navigation Google n’envoie jamais. L’élève recevait une page JSON « Clé publique absente » au lieu de Google. L’URL d’autorisation repart maintenant sur le domaine direct du projet, et l’échange PKCE continue de passer par le proxy.",
+    "Un diagnostic honnête au lieu d’un bouton muet (v79.3) — sur le projet Supabase, le fournisseur Google est désactivé (`external_google_enabled : false`, aucun identifiant client). L’application vérifie ce point avant d’ouvrir quoi que ce soit, explique les trois étapes avec les adresses exactes à copier, et propose « Vérifier à nouveau ». La commande `npm run google:check` conclut en une seconde.",
+    "Les refus de Google sont enfin traités (v79.3) — un retour `?auth=google&error=access_denied` ne déclenchait rien avant cette version : l’élève restait sur un écran inchangé. Le refus est désormais lu, expliqué et l’URL nettoyée.",
+    "15 nouveaux tests pour verrouiller le parcours (v79.3) — retour web et lien profond Android, jetons dans le fragment, origines étrangères refusées, refus Google, phrases d’erreur connues, identité Google relue côté serveur, et la preuve que le proxy refuse bien la navigation OAuth sans clé.",
+    "166 tests applicatifs et 52 tests Elixir au vert (v79.3) — APK versionCode 101 signé v2 + v3, cache secure-v101-1. Contenu inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 149 075 flashcards, 9 570 annales, 115 examens, 50 langues."
   ],
   "apk": {
-    "version": "79.2",
-    "versionCode": 100,
-    "bytes": 3774792,
-    "sha256": "c13dae5f04485b7a57fc24ff104e3a26e8f8da5c72894e3226e23d4d6dc69ab9",
+    "version": "79.3",
+    "versionCode": 101,
+    "bytes": 3778888,
+    "sha256": "6c6b23cbda9303e9f0de487c8f1bc47b238b1fbdc6aa8037c27b76976d7be216",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-100.apk",
+    "versionedPath": "/downloads/reussite-offline-101.apk",
     "sizeLabel": "3,60 Mo"
   }
 }

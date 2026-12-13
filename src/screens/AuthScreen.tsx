@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { GoogleSetupGuide } from '../components/GoogleSetupGuide';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -334,24 +335,7 @@ export const AuthScreen: React.FC = () => {
               )}
 
               {googleProvider && !googleProvider.configured && (
-                <div
-                  data-testid="google-status"
-                  className="mt-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-[11px] leading-relaxed text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
-                >
-                  <span className="font-bold">Connexion Google en préparation.</span>{' '}
-                  {googleProvider.message ??
-                    'Le Propriétaire doit activer Google sur le serveur (identifiant Google Cloud).'}{' '}
-                  En attendant, crée ton compte avec ton e-mail : tout fonctionne.
-                  {isOnline && (
-                    <button
-                      type="button"
-                      onClick={() => void refreshGoogleProvider()}
-                      className="ml-1 font-bold underline decoration-dotted"
-                    >
-                      Revérifier
-                    </button>
-                  )}
-                </div>
+                <GoogleSetupGuide provider={googleProvider} onRecheck={() => void refreshGoogleProvider()} />
               )}
 
               <div className="mt-3 flex items-center gap-3">

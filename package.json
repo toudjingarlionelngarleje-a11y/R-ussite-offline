@@ -23,7 +23,8 @@
     "data:filter-proof": "node scripts/filter-proof.mjs",
     "data:scope-proof": "node scripts/scope-proof.mjs",
     "data:v39-snapshot": "node scripts/v39-snapshot.mjs",
-    "data:coverage-invariant": "node scripts/coverage-invariant.mjs"
+    "data:coverage-invariant": "node scripts/coverage-invariant.mjs",
+    "google:check": "node scripts/google-check.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
