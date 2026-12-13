@@ -75,7 +75,9 @@ import {
   saveOwnerGlobalSettingsToCloud,
   syncStateWithSupabase,
   syncTwoFactorConfigToCloud,
+  archiveAccountToCloud,
   upsertProfileToCloud,
+  verifyArchiveInCloud,
   verifyProfileInCloud,
 } from '../lib/supabaseSync';
 // v75.0 — l’identité Cloud est vérifiée par le serveur (GoTrue + PBKDF2 en base).
@@ -109,6 +111,15 @@ import {
   type AccountRestoreResult,
   type RestorableAccount,
 } from '../lib/accountRestore';
+// v79.8 — archivage Cloud des comptes que la réinsertion écartait (appareil,
+// adresse incomplète, fiche sans identifiant) : conservés, jamais reconnectés.
+import {
+  ARCHIVE_QUEUE_KEY,
+  buildAccountArchives,
+  describeArchiveReport,
+  type ArchiveCandidate,
+  type ArchiveReport,
+} from '../lib/accountArchive';
 // v63.0 — Cloud joignable depuis l’application installée (APK / PWA), sans le
 // blocage historique « isLocalBundle » qui rendait la récupération impossible.
 import { cloudAccessBlockedMessage, readCloudAccess, type CloudAccess } from '../lib/cloudAccess';
@@ -732,6 +743,14 @@ interface AppContextValue {
     result: AccountRestoreResult;
     plan: AccountRestorePlan;
   }>;
+  /**
+   * v79.8 — sauvegarde **tous** les anciens comptes dans le Cloud : ceux qui
+   * peuvent se connecter (réinsertion + `account_backups`) et ceux qui ne le
+   * peuvent pas (compte d’appareil, adresse incomplète, fiche sans identifiant),
+   * conservés dans `account_archives` sans aucun secret. Renvoie un rapport
+   * chiffré ; une archive non envoyée reste en file locale et repart seule.
+   */
+  archiveOldAccounts: (options?: { silent?: boolean }) => Promise<ArchiveReport>;
 
   // Auth & Profile (real accounts only — no demo account)
   registerAccount: (input: {
@@ -1593,6 +1612,145 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [state, isOnline, notify, persistCloudLedger]
   );
 
+  // ——— v79.8 — ARCHIVAGE CLOUD DES COMPTES HORS CONNEXION ————————————
+  // La réinsertion écarte, à raison, les comptes qui ne peuvent pas ouvrir de
+  // session. Ceux-là sont les plus fragiles (ils n’existent que sur un
+  // téléphone) : ils sont donc **archivés** dans le Cloud, sans aucun secret et
+  // sans jamais réapparaître dans la liste de connexion. Une archive non
+  // envoyée reste en file locale et repart seule dès qu’une session existe.
+  const archiveOldAccounts = useCallback(
+    async (options?: { silent?: boolean }): Promise<ArchiveReport> => {
+      const silent = options?.silent ?? false;
+
+      const readQueue = (): ArchiveCandidate[] => {
+        try {
+          const raw = window.localStorage.getItem(ARCHIVE_QUEUE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? (parsed as ArchiveCandidate[]) : [];
+        } catch {
+          return [];
+        }
+      };
+      const writeQueue = (items: ArchiveCandidate[]) => {
+        try {
+          window.localStorage.setItem(ARCHIVE_QUEUE_KEY, JSON.stringify(items.slice(0, 500)));
+        } catch {
+          /* stockage plein : la file sera reconstruite au prochain démarrage */
+        }
+      };
+
+      const sources = await collectLocalAccountSources({ currentState: state });
+      const plan = planAccountRestore({ existingProfiles: state.profiles, sources });
+      const candidates = buildAccountArchives({ plan, sources, existingProfiles: state.profiles });
+
+      // Les archives déjà en attente repartent avant les nouvelles.
+      const byId = new Map<string, ArchiveCandidate>();
+      for (const item of [...readQueue(), ...candidates]) {
+        if (item?.id) byId.set(item.id, item);
+      }
+      const all = Array.from(byId.values());
+
+      const report: ArchiveReport = {
+        found: candidates.length,
+        saved: 0,
+        alreadyThere: 0,
+        failed: 0,
+        pending: 0,
+        entries: [],
+        finishedAt: new Date().toISOString(),
+      };
+
+      if (all.length === 0) {
+        if (!silent) {
+          notify(
+            'Aucun compte hors connexion à archiver : tout ce que cet appareil contient peut se connecter.',
+            'success'
+          );
+        }
+        return report;
+      }
+
+      const remaining: ArchiveCandidate[] = [];
+
+      for (const candidate of all) {
+        const capturedAt =
+          typeof candidate.payload?.capturedAt === 'string'
+            ? candidate.payload.capturedAt
+            : report.finishedAt;
+        const record = {
+          id: candidate.id,
+          email: candidate.email,
+          name: candidate.name,
+          reason: candidate.reason,
+          source_label: candidate.label,
+          payload: candidate.payload,
+          fingerprint: candidate.fingerprint,
+          captured_at: capturedAt,
+        };
+
+        if (!isSupabaseConfigured || !isOnline) {
+          remaining.push(candidate);
+          report.entries.push({
+            email: candidate.email,
+            name: candidate.name,
+            reason: candidate.reason,
+            status: 'attente',
+          });
+          continue;
+        }
+
+        // Déjà préservée : aucun envoi inutile, l’archive n’est pas dupliquée.
+        if (await verifyArchiveInCloud(candidate.id)) {
+          report.alreadyThere += 1;
+          report.entries.push({
+            email: candidate.email,
+            name: candidate.name,
+            reason: candidate.reason,
+            status: 'deja',
+          });
+          continue;
+        }
+
+        const sent = await archiveAccountToCloud(record);
+        const verified = sent.ok ? await verifyArchiveInCloud(candidate.id) : false;
+        if (verified) {
+          report.saved += 1;
+          report.entries.push({
+            email: candidate.email,
+            name: candidate.name,
+            reason: candidate.reason,
+            status: 'cloud',
+          });
+          continue;
+        }
+
+        remaining.push(candidate);
+        report.failed += 1;
+        report.entries.push({
+          email: candidate.email,
+          name: candidate.name,
+          reason: candidate.reason,
+          status: 'echec',
+        });
+      }
+
+      report.pending = remaining.length;
+      writeQueue(remaining);
+
+      if (!silent) {
+        notify(
+          report.failed === 0
+            ? describeArchiveReport(report)
+            : `${report.saved} archive(s) envoyée(s) ; ${report.failed} en attente, reprise automatique.`,
+          report.failed === 0 ? 'success' : 'warning'
+        );
+      }
+
+      return report;
+    },
+    [state, isOnline, notify]
+  );
+
   // Reprise automatique : tout compte non confirmé est renvoyé dès que possible.
   const unsavedAccountsSignature = useMemo(
     () =>
@@ -1616,16 +1774,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // sauvegardés dans le Cloud, une seule fois par session, sans interrompre l’élève.
   const restoreOnceRef = useRef(false);
   const restoreOldAccountsRef = useRef(restoreOldAccounts);
+  const archiveOldAccountsRef = useRef(archiveOldAccounts);
   useEffect(() => {
     restoreOldAccountsRef.current = restoreOldAccounts;
   }, [restoreOldAccounts]);
+  useEffect(() => {
+    archiveOldAccountsRef.current = archiveOldAccounts;
+  }, [archiveOldAccounts]);
 
   useEffect(() => {
     if (!hydrated || !isOnline || !isSupabaseConfigured) return undefined;
     if (restoreOnceRef.current) return undefined;
     restoreOnceRef.current = true;
     const timer = window.setTimeout(() => {
-      void restoreOldAccountsRef.current({ silent: true });
+      void restoreOldAccountsRef.current({ silent: true }).then(() => {
+        // v79.8 — puis les comptes qui ne peuvent pas se connecter sont
+        // archivés : le Cloud garde une copie de tout, pas seulement du
+        // connectable.
+        void archiveOldAccountsRef.current({ silent: true });
+      });
     }, 2500);
     return () => window.clearTimeout(timer);
   }, [hydrated, isOnline]);
@@ -1634,9 +1801,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (typeof window === 'undefined') return undefined;
     const handleOnline = () => {
       void saveAllAccountsToCloud({ force: true });
+      // v79.8 — les archives laissées en attente repartent au retour du réseau.
+      void archiveOldAccountsRef.current({ silent: true });
     };
     const handleVisibility = () => {
-      if (document.visibilityState === 'visible') void saveAllAccountsToCloud({ silent: true });
+      if (document.visibilityState === 'visible') {
+        void saveAllAccountsToCloud({ silent: true });
+        void archiveOldAccountsRef.current({ silent: true });
+      }
     };
     window.addEventListener('online', handleOnline);
     document.addEventListener('visibilitychange', handleVisibility);
@@ -5218,6 +5390,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     cloudAccounts,
     saveAllAccountsToCloud,
     restoreOldAccounts,
+    archiveOldAccounts,
     registerAccount,
     loginAccount,
     keepSignedIn,
