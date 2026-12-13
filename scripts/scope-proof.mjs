@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * v78.9 — preuve du périmètre de matières (lot C″).
+ * v79.0 — preuve du périmètre de matières (lot C″, après corrections).
  *
  * Protocole, sans échappatoire : le catalogue est construit **deux fois**, dans
  * deux processus séparés —
@@ -15,7 +15,7 @@
  *
  *   node scripts/scope-proof.mjs
  *
- * Rapport : `docs/PREUVE-PERIMETRE-v78.9.md`.
+ * Rapport : `docs/PREUVE-PERIMETRE-v79.0.md`.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const REPORT = path.join(ROOT, 'docs', 'PREUVE-PERIMETRE-v78.9.md');
+const REPORT = path.join(ROOT, 'docs', 'PREUVE-PERIMETRE-v79.0.md');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-proof-'));
 const SUBJECTS = ['maths', 'physique', 'svt'];
 const TABLES = ['CHAPTERS', 'COURSES', 'FICHES', 'QUESTIONS', 'FLASHCARDS', 'ANNALES'];
@@ -162,7 +162,7 @@ const extras = TABLES.flatMap((name) =>
   (scoped.report[name].exemplesEnTrop ?? []).map((id) => `${name} · \`${id}\``)
 ).slice(0, 8);
 
-const report = `# Preuve du périmètre de matières — v78.9
+const report = `# Preuve du périmètre de matières — v79.0
 
 **Généré par** \`node scripts/scope-proof.mjs\` — déterministe, sans horodatage.
 Deux processus : catalogue **complet**, puis catalogue **restreint à ${SUBJECTS.join(', ')}**.
