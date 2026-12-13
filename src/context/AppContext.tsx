@@ -91,6 +91,7 @@ import {
   type CloudSessionResult,
 } from '../lib/cloudAuth';
 import { evaluateLockout, nextLockoutUntil } from '../lib/loginLockout';
+import { describeCoverage, ensureCloudAccountCoverage } from '../lib/cloudCoverage';
 import {
   LIMITS,
   displayNameSchema,
@@ -1791,6 +1792,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => window.clearTimeout(timer);
   }, [hydrated, isOnline, unsavedAccountsSignature, saveAllAccountsToCloud]);
 
+  // v80.5 — Couverture des comptes : une fois par jour, la session Cloud demande
+  // au serveur de réparer les manques (identité sans fiche → profil, fiche
+  // impossible à connecter → archive). Un ancien compte ne peut plus rester
+  // prisonnier d'un appareil sans que personne ne le sache.
+  useEffect(() => {
+    if (!hydrated || !isOnline || !isSupabaseConfigured) return;
+    const timer = window.setTimeout(() => {
+      void ensureCloudAccountCoverage().then((result) => {
+        const message = describeCoverage(result);
+        if (message) notify(message, 'success');
+      });
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [hydrated, isOnline, notify]);
+
   // v77.0 — au démarrage, les anciens comptes de l’appareil sont réinsérés puis
   // sauvegardés dans le Cloud, une seule fois par session, sans interrompre l’élève.
   const restoreOnceRef = useRef(false);
@@ -2930,6 +2946,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const res = await startGoogleOAuth();
     setGoogleSignInBusy(false);
     if (!res.ok) {
+      // v80.5 — si le serveur refuse le fournisseur (« provider is not enabled »),
+      // le bouton disparaît immédiatement au lieu de rouvrir une page d'erreur :
+      // l'élève garde une voie qui marche (adresse + mot de passe).
+      if (/provider is not enabled|unsupported provider/i.test(res.error ?? '')) {
+        setGoogleProvider({
+          configured: false,
+          checked: true,
+          source: 'settings',
+          message: 'Le Propriétaire doit activer Google sur le serveur (voir le guide).',
+        });
+        const message =
+          'La connexion Google n’est pas activée sur le serveur. Entre avec ton adresse et ton mot de passe : c’est la voie qui fonctionne.';
+        notify(message, 'warning');
+        return { ok: false, error: message };
+      }
       notify(res.error ?? 'Connexion Google impossible.', 'error');
       return { ok: false, error: res.error };
     }

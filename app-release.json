@@ -1,7 +1,7 @@
 {
-  "releaseId": "v80.4",
-  "version": "80.4",
-  "code": 112,
+  "releaseId": "v80.5",
+  "version": "80.5",
+  "code": 113,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,23 +15,23 @@
     "languages": 50
   },
   "highlights": [
-    "Un mot de passe correct n’est plus jamais refusé par le verrou local (v80.4) — l’application testait son compteur d’échecs **avant** de vérifier le mot de passe : cinq fautes de frappe bloquaient cinq minutes un élève qui saisissait ensuite le bon mot de passe, même quand le serveur l’aurait accepté. Désormais, quand le Cloud répond, la tentative passe et c’est le serveur qui tranche ; le verrou local ne s’applique plus qu’hors connexion, là où personne d’autre ne peut arbitrer.",
-    "Le message dit ce qui se passe vraiment (v80.4) — en ligne, plus de « compte verrouillé 5 minutes » alors que rien n’est verrouillé côté serveur ; hors connexion, le message donne le temps restant et indique qu’une reconnexion permet une vérification immédiate.",
-    "Le verrou ne s’efface plus par accident (v80.4) — un échec pendant un verrou actif réécrivait la date de fin à vide, ce qui levait la protection au lieu de la maintenir. La date est conservée.",
-    "Ce qui ne change pas (v80.4) — mêmes données, même catalogue (250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales), même clé de signature, mêmes autorisations, API 24 → 34.",
-    "Contrôles (v80.4) — 214 tests applicatifs et 52 tests Elixir, dont la décision de verrouillage testée dans tous ses cas (Cloud joignable, hors connexion, verrou expiré, date illisible). APK versionCode 112 / versionName 80.4 · cache secure-v112-1."
+    "Tous les anciens comptes sont désormais dans le Cloud (v80.5) — la base contenait 9 profils et 9 identités, mais 2 profils sans identité (adresse invalide `fortuna...@com`, compte d’appareil `@hors-ligne…`) et 2 identités sans profil : deux comptes ne pouvaient jamais se connecter, deux autres arrivaient sur une application vide. Une réparation idempotente côté serveur crée le profil manquant et archive sans secret les fiches impossibles à connecter ; résultat mesuré : 11 profils, 9 identités, 2 archives, 0 identité sans profil.",
+    "La couverture se maintient toute seule (v80.5) — l’application demande la réparation au plus une fois par jour depuis une session Cloud, sans jamais bloquer l’élève, et le dit quand elle a réparé quelque chose. Une vue `cloud_account_coverage` donne l’état en une requête, sans aucune donnée personnelle.",
+    "Connexion Google : plus aucune page d’erreur blanche (v80.5) — le fournisseur reste désactivé côté serveur (`external_google_enabled: false`, aucun identifiant Google enregistré) : c’est une configuration à faire depuis votre compte Google, pas un défaut de code. Si le serveur refuse le fournisseur, l’application retire le bouton immédiatement et propose la voie qui fonctionne (adresse + mot de passe). La procédure exacte tient en six étapes, dans `docs/GOOGLE-CONNEXION.md`.",
+    "Ce qui ne change pas (v80.5) — catalogue inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales, 115 examens, 50 langues. Même clé de signature, mêmes autorisations, API 24 → 34.",
+    "Contrôles (v80.5) — 219 tests applicatifs et 52 tests Elixir. APK versionCode 113 / versionName 80.5 · cache secure-v113-1."
   ],
   "apk": {
-    "version": "80.4",
-    "versionCode": 112,
-    "bytes": 3782989,
-    "sha256": "7fabe8c8eee80ab7b59b3973349127f8a782dfe93261483f3132e7b8b264e175",
+    "version": "80.5",
+    "versionCode": 113,
+    "bytes": 3787080,
+    "sha256": "f51732f6d1753f7e3945323f057a0db9339aabd720f32ff61a83a23df871f715",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-112.apk",
+    "versionedPath": "/downloads/reussite-offline-113.apk",
     "sizeLabel": "3,60 Mo"
   },
   "windows": {
-    "version": "80.4",
+    "version": "80.5",
     "bytes": 3059,
     "sha256": "da970374fe1e8ed9dd138392f4e7a8ada11f2f49cf90d5a09ee83af00450b8de",
     "path": "/downloads/nova-education-windows.zip",
