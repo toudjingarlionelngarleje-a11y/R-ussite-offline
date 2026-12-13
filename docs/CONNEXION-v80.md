@@ -99,6 +99,25 @@ Le verrouillage est **local au navigateur** et expire seul au bout de 5 minutes.
 Après la mise à jour : recharge la page, attends la fin du compte à rebours (ou
 ouvre une fenêtre privée), puis saisis ton adresse et ton mot de passe habituels.
 
+## Preuve de bout en bout (compte de test jetable, supprimé après)
+
+Un compte de test a été créé côté base — fiche avec un mot de passe connu, identité
+GoTrue dont l’empreinte bcrypt pointait sur un **autre** mot de passe (exactement
+la situation du Propriétaire), puis supprimé.
+
+| Étape | Résultat mesuré |
+| --- | --- |
+| Avant l’appel : bcrypt valide l’ancien mot de passe | `true` |
+| `login_or_provision('qa-session-v80@example.com', 'Test-V80-MotDePasse!')` | `{"ok": true, "uid": "11111111-…", "cloud_state": {…streakDays: 3…}}` — 39 champs dans `profile` |
+| Après l’appel : bcrypt valide le mot de passe saisi | **`true`** (`$2a$06$…`) |
+| Après l’appel : bcrypt valide encore l’ancien mot de passe | **`false`** |
+
+Autrement dit : `signInWithPassword` réussit maintenant juste après la
+vérification PBKDF2 — c’est ce qui manquait pour obtenir un jeton.
+
+Nettoyage vérifié : `user_profiles` **9**, `auth.users` **9**, `account_backups`
+**44**, aucune ligne du compte de test (ni fiche, ni identité, ni tentative).
+
 ## Preuves
 
 - `tests/cloudLoginFallback.test.mjs` — 5 tests : conversion de la fiche serveur,
