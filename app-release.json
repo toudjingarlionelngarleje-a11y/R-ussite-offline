@@ -1,7 +1,7 @@
 {
-  "releaseId": "v79.4",
-  "version": "79.4",
-  "code": 102,
+  "releaseId": "v79.5",
+  "version": "79.5",
+  "code": 103,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,19 +15,19 @@
     "languages": 50
   },
   "highlights": [
-    "Le parcours Google était cassé par notre propre proxy (corrigé en v79.3) — la redirection OAuth passait par le filtre qui exige une en-tête `apikey` qu’elle n’envoie jamais. L’URL d’autorisation repart sur le domaine direct du projet ; l’échange PKCE continue de passer par le proxy, sous quota.",
-    "Une carte « Connexion Google » dans le hub du Propriétaire (v79.4) — état réel lu sur le serveur, les trois étapes, les deux valeurs à copier, et un bouton « Vérifier maintenant » qui bascule l’état en « Activée » dès que Google répond, sans redéploiement.",
-    "L’élève ne voit plus de jargon (v79.4) — une phrase simple sur l’écran de connexion, et l’e-mail reste la voie normale. Le détail technique est réservé à l’écran du Propriétaire, seul à pouvoir activer le fournisseur.",
-    "Un contrôle en une commande, utilisable en CI (v79.4) — `npm run google:check` interroge `/auth/v1/settings` puis `/auth/v1/authorize` et conclut : code 0 si Google redirige vers accounts.google.com, code 1 sinon, avec la réponse brute du serveur.",
-    "166 tests applicatifs et 52 tests Elixir au vert (v79.4) — dont 15 sur Google : retours web et Android, refus, origines étrangères, verifier PKCE perdu. APK versionCode 102 signé v2 + v3, cache secure-v102-1. Contenu inchangé : 250 matières, 150 000 chapitres, 150 145 QCM."
+    "L’écran de connexion tient maintenant sur une seule carte (v79.5) — la colonne latérale disparaît : plus de carte « Un seul compte, tous tes appareils », plus d’encart sécurité, plus de panneau Cloud à côté du formulaire.",
+    "Plus aucune explication technique sur Google (v79.5) — l’encart « Connexion Google : prête côté application, inactive côté serveur » ne s’affiche plus. Le diagnostic vit là où il sert : dans le hub du Propriétaire, avec les deux valeurs à copier et le bouton « Vérifier maintenant ».",
+    "Rien n’est perdu côté fonction (v79.5) — les comptes déjà enregistrés sur l’appareil restent accessibles en tête de carte, et la récupération d’un ancien compte Cloud est repliée dans la connexion (« Je n’arrive pas à récupérer mon compte »).",
+    "Un clic Google sans configuration répond proprement (v79.5) — le refus s’affiche dans le formulaire, en une phrase, au lieu d’un encart permanent.",
+    "166 tests applicatifs et 52 tests Elixir au vert (v79.5) — APK versionCode 103 signé v2 + v3, cache secure-v103-1. Contenu inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales."
   ],
   "apk": {
-    "version": "79.4",
-    "versionCode": 102,
+    "version": "79.5",
+    "versionCode": 103,
     "bytes": 3778888,
-    "sha256": "520cad6e6fb5867419600d20d962c08f5d73580c4da9b5b107ba34590c811bd0",
+    "sha256": "e2a8f783ae4546863abb8fd6ccbf6e4f363c62fbe3aec44eb63968b00a418ae0",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-102.apk",
+    "versionedPath": "/downloads/reussite-offline-103.apk",
     "sizeLabel": "3,60 Mo"
   }
 }

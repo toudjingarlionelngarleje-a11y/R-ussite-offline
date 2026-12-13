@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { GoogleSignInNotice } from '../components/GoogleProviderCard';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -164,8 +163,8 @@ export const AuthScreen: React.FC = () => {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="hc-card rounded-2xl border border-slate-200 bg-white p-6 shadow-lg lg:col-span-7 dark:border-slate-800 dark:bg-slate-900">
+      <div className="mx-auto w-full max-w-xl">
+        <div className="hc-card rounded-2xl border border-slate-200 bg-white p-6 shadow-lg dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-700 text-white">
               {tab === 'register' ? <UserPlus className="h-5 w-5" /> : <LogIn className="h-5 w-5" />}
@@ -183,6 +182,39 @@ export const AuthScreen: React.FC = () => {
               </p>
             </div>
           </div>
+
+          {state.profiles.length > 0 && (
+            <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50/50 p-3 dark:border-blue-900/60 dark:bg-blue-950/20">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-blue-900/80 dark:text-blue-200/80">
+                Comptes déjà enregistrés sur cet appareil
+              </p>
+              <div className="mt-2 space-y-1.5">
+                {state.profiles.map((p) => {
+                  const protected2fa = isTwoFactorMandatoryForProfile(p);
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => switchProfile(p.id)}
+                      className="flex w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs transition hover:border-blue-400 dark:border-slate-700 dark:bg-slate-900"
+                    >
+                      <span className="font-bold text-slate-900 dark:text-white">
+                        {p.name}
+                        {protected2fa && (
+                          <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                            2FA
+                          </span>
+                        )}
+                      </span>
+                      <span className="font-bold text-blue-700 dark:text-blue-400">
+                        {protected2fa ? 'Vérifier →' : 'Ouvrir →'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="mt-5 grid grid-cols-2 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
             <button
@@ -293,7 +325,9 @@ export const AuthScreen: React.FC = () => {
                       source: 'registration',
                     });
                   }
-                  void startGoogleSignIn();
+                  void startGoogleSignIn().then((res) => {
+                    if (!res.ok) setError(res.error ?? 'La connexion Google n’a pas pu démarrer.');
+                  });
                 }}
                 disabled={googleSignInBusy}
                 className="inline-flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-xl border-2 border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-800 shadow-sm transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
@@ -332,10 +366,6 @@ export const AuthScreen: React.FC = () => {
                   Google puis reviens ici : l’application se rouvre toute seule et ta session reste
                   ouverte sur cet appareil.
                 </div>
-              )}
-
-              {googleProvider && !googleProvider.configured && (
-                <GoogleSignInNotice provider={googleProvider} />
               )}
 
               <div className="mt-3 flex items-center gap-3">
@@ -599,18 +629,24 @@ export const AuthScreen: React.FC = () => {
             </button>
 
             {tab === 'login' && (
-              <button
-                type="button"
-                onClick={() => {
-                  const field = document.getElementById('cloud-recovery-email');
-                  field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                  (field as HTMLInputElement | null)?.focus();
-                }}
-                className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-indigo-300 bg-indigo-50 px-3 text-xs font-extrabold text-indigo-900 hover:bg-indigo-100 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200"
-                data-testid="auth-open-recovery"
-              >
-                <Cloud className="h-3.5 w-3.5" /> Je n’arrive pas à récupérer mon compte → chercher dans le Cloud
-              </button>
+              <details className="rounded-xl border border-indigo-200 bg-indigo-50/60 px-3 py-2 text-xs dark:border-indigo-900 dark:bg-indigo-950/30">
+                <summary className="cursor-pointer font-extrabold text-indigo-900 dark:text-indigo-200">
+                  Je n’arrive pas à récupérer mon compte → chercher dans le Cloud
+                </summary>
+                <div className="mt-2">
+                  <CloudRecoveryPanel
+                    defaultEmail={email}
+                    onNeedsActivation={(preview) => {
+                      setLegacyAccount(preview);
+                      setCloudNewPassword('');
+                      setCloudConfirmPassword('');
+                      setCloudMfaInput('');
+                      setError(null);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                  />
+                </div>
+              </details>
             )}
 
             {tab === 'login' && <PasswordResetPanel />}
@@ -650,102 +686,6 @@ export const AuthScreen: React.FC = () => {
           )}
         </div>
 
-        <div className="space-y-4 lg:col-span-5">
-          {state.profiles.length > 0 && (
-            <div className="hc-card rounded-2xl border border-blue-200 bg-white p-5 shadow-sm dark:border-blue-900/60 dark:bg-slate-900">
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                Comptes déjà enregistrés sur cet appareil
-              </h2>
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                Clique directement sur ton compte existant pour reprendre tes révisions sans rien recréer.
-                Tous tes comptes restent utilisables — même ceux créés sans connexion : ils sont
-                sauvegardés dans le Cloud et se rouvrent en saisissant leur nom.
-              </p>
-              <div className="mt-3 space-y-2">
-                {state.profiles.map((p) => {
-                  const protected2fa = isTwoFactorMandatoryForProfile(p);
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => switchProfile(p.id)}
-                      className="flex w-full items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 text-left text-xs transition hover:border-blue-400 hover:bg-blue-50/50 dark:border-slate-700 dark:hover:bg-blue-950/30"
-                    >
-                      <div>
-                        <p className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
-                          <span>{p.name}</span>
-                          {protected2fa && (
-                            <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
-                              🔐 2FA
-                            </span>
-                          )}
-                        </p>
-                        <p className="text-slate-500">
-                          {isOfflineAccountEmail(p.email) ? (
-                            <span
-                              className="rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-800 dark:bg-blue-900/50 dark:text-blue-200"
-                              data-testid="legacy-offline-account"
-                            >
-                              Créé sans connexion · entre avec ton nom
-                            </span>
-                          ) : (
-                            p.email
-                          )}
-                        </p>
-                      </div>
-                      <span className="font-bold text-blue-700 dark:text-blue-400">
-                        {protected2fa ? 'Vérifier 2FA →' : 'Ouvrir →'}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          <CloudRecoveryPanel
-            defaultEmail={email}
-            onNeedsActivation={(preview) => {
-              setLegacyAccount(preview);
-              setCloudNewPassword('');
-              setCloudConfirmPassword('');
-              setCloudMfaInput('');
-              setError(null);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          />
-
-          <div className="hc-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-              <WifiOff className="h-4 w-4 text-blue-600" />
-              Un seul compte, tous tes appareils
-            </h2>
-            <ul className="mt-2.5 space-y-2 text-xs text-slate-600 dark:text-slate-400">
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                <span>
-                  Tes progrès, notes, flashcards et examens blancs sont sauvegardés sur l’appareil et synchronisés sur le cloud Supabase.
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                <span>
-                  Si tu as déjà un compte, connecte-toi directement avec ton e-mail et ton mot de passe : inutile de recréer un compte.
-                </span>
-              </li>
-            </ul>
-          </div>
-
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
-            <p className="flex items-center gap-1.5 font-bold">
-              <ShieldCheck className="h-4 w-4 text-emerald-600" />
-              Sécurité & Confidentialité garanties
-            </p>
-            <p className="mt-1 leading-relaxed">
-              Mots de passe hachés en PBKDF2-SHA256 (120 000 itérations), bouclier anti-bruteforce, coffre IndexedDB et zéro publicité.
-            </p>
-          </div>
-        </div>
       </div>
     </div>
   );
