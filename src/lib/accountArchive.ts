@@ -22,7 +22,7 @@ import { EMAIL_PATTERN, extractProfileCandidates, normalizeRestoreEmail } from '
  * Tout est pur et testable : la construction des archives ne fait aucune I/O.
  */
 
-export const ACCOUNT_ARCHIVE_VERSION = 'v79.8';
+export const ACCOUNT_ARCHIVE_VERSION = 'v79.9';
 
 /** Clé locale de la file d’archives en attente d’envoi. */
 export const ARCHIVE_QUEUE_KEY = 'reussite-offline-archive-queue-v1';
