@@ -114,10 +114,12 @@ test('un échec pendant un verrou actif ne lève pas le verrou', () => {
 test('loginAccount utilise la décision et n’efface pas un verrou actif', () => {
   const source = readFileSync(join(ROOT, 'src/context/AppContext.tsx'), 'utf8');
   assert.match(source, /evaluateLockout\(\{/, 'la décision est centralisée');
-  assert.match(source, /cloudUsable: cloudAccess\.usable/, 'le Cloud joignable est pris en compte');
+  // v80.7 — la joignabilité ne dépend plus de `navigator.onLine` (qui peut mentir
+  // derrière un VPN) : elle est décidée par `canReachCloud`.
+  assert.match(source, /cloudUsable: canReachCloud/, 'le Cloud joignable est pris en compte');
   assert.match(source, /nextLockoutUntil\(\{/, 'le verrou n’est pas écrasé par un échec');
-  assert.match(source, /Le serveur reste seul juge/, 'le message en ligne ne promet pas un verrou');
-  assert.match(source, /vérification locale est suspendue 5 minutes/, 'le message hors ligne explique le verrou');
+  assert.match(source, /Rien n’est bloqué/, 'le message ne promet plus un verrou');
+  assert.match(source, /Impossible de joindre le serveur/, 'le message hors ligne explique quoi faire');
   assert.doesNotMatch(
     source,
     /if \(secCfg\.bruteForceProtection && sec\.lockoutUntil\) \{[\s\S]{0,200}return \{\s*ok: false/,

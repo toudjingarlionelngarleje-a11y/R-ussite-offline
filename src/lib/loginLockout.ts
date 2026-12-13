@@ -24,6 +24,14 @@ export interface LockoutInput {
   cloudUsable: boolean;
   /** Instant de référence (injectable pour les tests). */
   now?: number;
+  /**
+   * v80.7 — version de l’application qui a écrit ce verrou. Un verrou écrit par
+   * une version précédente est **périmé** : les règles de connexion ont changé
+   * (v80.4, v80.7) et un compteur hérité ne doit plus peser sur l’élève.
+   */
+  lockVersion?: string | null;
+  /** Version courante de l’application. */
+  currentVersion?: string;
 }
 
 export interface LockoutDecision {
@@ -37,9 +45,20 @@ export interface LockoutDecision {
   message: string | null;
 }
 
+export function lockVersionStale(
+  lockVersion: string | null | undefined,
+  currentVersion: string | undefined
+): boolean {
+  if (!lockVersion || !currentVersion) return false;
+  return lockVersion !== currentVersion;
+}
+
 export function evaluateLockout(input: LockoutInput): LockoutDecision {
   const none: LockoutDecision = { blocked: false, remainingMs: 0, remainingMinutes: 0, message: null };
   if (!input.enabled || !input.lockoutUntil) return none;
+
+  // v80.7 — un verrou hérité d’une ancienne version ne s’applique plus.
+  if (lockVersionStale(input.lockVersion, input.currentVersion)) return none;
 
   const until = new Date(input.lockoutUntil).getTime();
   if (!Number.isFinite(until)) return none;

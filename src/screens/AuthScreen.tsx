@@ -21,6 +21,8 @@ import { isTwoFactorMandatoryForProfile } from '../lib/twoFactor';
 import { UserCategory } from '../types';
 import { DEFAULT_CHOICES, readConsent, writeConsent } from '../lib/consent';
 import { BRAND_LOGO } from '../lib/branding';
+import { APP_VERSION } from '../lib/appVersion';
+import { forceAppRefresh } from '../lib/forceRefresh';
 
 export const AuthScreen: React.FC = () => {
   const {
@@ -31,6 +33,7 @@ export const AuthScreen: React.FC = () => {
     activateLegacyCloudAccount,
     switchProfile,
     isOnline,
+    cloudAccess,
     googleProvider,
     googleSignInPending,
     googleSignInBusy,
@@ -48,6 +51,8 @@ export const AuthScreen: React.FC = () => {
   const [password, setPassword] = useState('');
   const [category, setCategory] = useState<UserCategory>('lyceen');
   const [error, setError] = useState<string | null>(null);
+  // v80.7 — un serveur muet n'est pas un refus : l'écran le dit et propose de réessayer.
+  const [networkIssue, setNetworkIssue] = useState(false);
   const [busy, setBusy] = useState(false);
   // v74.0 — le contrat de confidentialité doit être accepté avant la création du compte.
   const [policyAccepted, setPolicyAccepted] = useState(false);
@@ -80,6 +85,7 @@ export const AuthScreen: React.FC = () => {
 
     const res = await loginAccount(email, password);
     setBusy(false);
+    setNetworkIssue(Boolean(!res.ok && res.networkIssue));
     if (!res.ok) {
       if (res.requiresCloudActivation && res.legacyAccount) {
         setLegacyAccount(res.legacyAccount);
@@ -583,6 +589,29 @@ export const AuthScreen: React.FC = () => {
                 {error}
               </div>
             )}
+
+            {networkIssue && (
+              <div
+                data-testid="auth-network-issue"
+                className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+              >
+                <span className="font-bold">Aucun échec n’a été compté.</span> Ton mot de passe
+                n’a pas été jugé : c’est le serveur qui ne répond pas encore. Vérifie le Wi-Fi ou
+                les données mobiles, puis touche de nouveau « Se connecter ».
+              </div>
+            )}
+
+            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400" data-testid="auth-build">
+              Version {APP_VERSION} · {cloudAccess.label}
+              {cloudAccess.host ? ` (${cloudAccess.host})` : ''} ·{' '}
+              <button
+                type="button"
+                onClick={() => void forceAppRefresh()}
+                className="underline decoration-dotted underline-offset-2 hover:text-slate-800 dark:hover:text-slate-200"
+              >
+                Forcer la mise à jour
+              </button>
+            </p>
 
             {tab === 'register' && (
               <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 text-[11px] leading-relaxed text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200">

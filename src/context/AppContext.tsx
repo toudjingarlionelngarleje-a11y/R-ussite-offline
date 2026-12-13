@@ -91,6 +91,7 @@ import {
   type CloudSessionResult,
 } from '../lib/cloudAuth';
 import { evaluateLockout, nextLockoutUntil } from '../lib/loginLockout';
+import { APP_VERSION } from '../lib/appVersion';
 import { describeCoverage, ensureCloudAccountCoverage } from '../lib/cloudCoverage';
 import {
   LIMITS,
@@ -597,6 +598,11 @@ export interface LoginAccountResult {
   cloudChecked?: boolean;
   /** v63.0 — un compte existe-t-il dans le Cloud avec cet e-mail ? */
   cloudAccountExists?: boolean;
+  /**
+   * v80.7 — le serveur n’a pas répondu : ce n’est **pas** un refus du mot de
+   * passe, et aucun échec n’a été compté.
+   */
+  networkIssue?: boolean;
 }
 
 function mergeRevisionProgress(
@@ -2554,18 +2560,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const sec = state.security ?? createInitialSecurityState();
       const secCfg = sec.config;
 
-      // Anti-bruteforce — v80.4 : ce verrou est **local**, il ne doit jamais
-      // refuser un mot de passe que le serveur accepte. Quand le Cloud répond,
-      // la tentative passe et c'est le serveur qui tranche ; hors connexion, le
-      // verrou s'applique (personne d'autre pour arbitrer).
+      // Anti-bruteforce — v80.7 : la vérification passe **toujours** d'abord.
+      // Mesure du 13 décembre 2026 : la base a enregistré deux authentifications
+      // réussies pour le compte propriétaire, et l'écran affichait pourtant un
+      // verrouillage — parce qu'un compteur local hérité (et parfois un
+      // `navigator.onLine` menteur) refusait la tentative avant toute
+      // vérification. Un mot de passe correct ne doit jamais être refusé par une
+      // protection locale : le compteur ne sert plus qu'à décrire un échec réel.
+      // v80.7 — `navigator.onLine` n'est pas une preuve : un ordinateur derrière
+      // un VPN, un proxy ou un Wi-Fi captif peut être « hors ligne » alors que
+      // Supabase répond. On interroge donc le serveur dès que l'application est
+      // configurée et que la coupure simulée n'est pas activée ; seul un échec
+      // constaté du serveur sera traité comme un échec.
+      const canReachCloud = isSupabaseConfigured && !Boolean(state.simulatedOffline);
       const lockout = evaluateLockout({
         enabled: secCfg.bruteForceProtection,
         lockoutUntil: sec.lockoutUntil,
-        cloudUsable: cloudAccess.usable,
+        cloudUsable: canReachCloud,
+        lockVersion: sec.lockoutVersion,
+        currentVersion: APP_VERSION,
       });
-      if (lockout.blocked) {
-        return { ok: false, error: lockout.message ?? 'Verrouillage anti-bruteforce actif.' };
-      }
 
       // Identité bannie après tentative de prise de contrôle « Admin__ » : refus immédiat.
       if (isIdentityBanned(sec, email)) {
@@ -2660,17 +2674,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // aussi la fiche vérifiée par le serveur, ce qui permet d’entrer même si
       // GoTrue n’a pas rendu de jeton.
       let cloudLogin: CloudSessionResult | null = null;
-      if (cloudAccess.usable && password) {
+      if (canReachCloud && password) {
+        // v80.7 — 20 s au lieu de 7 s : sur un réseau lent, le serveur répondait
+        // « oui » après l’abandon du client, et l’application comptait cela
+        // comme un mauvais mot de passe (cinq fois, puis verrouillage).
         cloudLogin = await Promise.race([
           establishCloudSession(trimmedEmail, password).catch(() => null),
-          new Promise<null>((resolve) => setTimeout(() => resolve(null), 7000)),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 20000)),
         ]);
       }
 
-      const cloudBundle = cloudAccess.usable
+      const cloudBundle = canReachCloud
         ? await Promise.race([
             fetchCloudAccountBundleByEmail(trimmedEmail).catch(() => null),
-            new Promise<null>((resolve) => setTimeout(() => resolve(null), 6000)),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 15000)),
           ])
         : null;
       if (!localFound && cloudBundle && isGoogleAccountProfile(cloudBundle.profile)) {
@@ -2725,6 +2742,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       const authenticated = localPasswordOk || cloudPasswordOk || serverVerified;
 
+      // v80.7 — aucune réponse du serveur (délai dépassé, réseau coupé) : ce
+      // n'est pas un mot de passe faux. On ne compte rien et on le dit.
+      if (!authenticated && canReachCloud && !cloudLogin && !cloudBundle) {
+        return {
+          ok: false,
+          networkIssue: true,
+          cloudChecked: false,
+          cloudAccountExists: false,
+          error:
+            'Le serveur n’a pas répondu (réseau lent ou coupé) : ce n’est PAS un refus de ton mot de passe, et rien n’a été compté. Vérifie ta connexion, puis touche à nouveau « Se connecter ».',
+        };
+      }
+
       if (!authenticated) {
         const nextFails = sec.failedLoginAttempts + 1;
         const triggerLock = secCfg.bruteForceProtection && nextFails >= 5;
@@ -2755,6 +2785,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 current: pSec.lockoutUntil,
                 remainingMs: lockout.remainingMs,
               }),
+              // v80.7 — le verrou est étiqueté : une mise à jour l’annule.
+              lockoutVersion: triggerLock ? APP_VERSION : pSec.lockoutVersion,
               blockedCount: pSec.blockedCount + (triggerLock ? 1 : 0),
               events: [ev, ...pSec.events].slice(0, 60),
             },
@@ -2765,20 +2797,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // alors que le compte est bien dans le Cloud.
         const cloudMessage = cloudBundle
           ? `Le compte ${trimmedEmail} existe bien dans le Cloud, mais le mot de passe saisi ne correspond pas. Saisis le mot de passe créé sur ton autre appareil.`
-          : cloudAccess.usable
-            ? `Aucun compte avec l’adresse ${trimmedEmail} : ni sur cet appareil, ni dans le Cloud. Vérifie l’orthographe de l’adresse, ou crée le compte.`
-            : `Impossible de vérifier ton compte dans le Cloud (${cloudAccess.label}). ${cloudAccess.hint}`;
+          : canReachCloud
+            ? `Le serveur a répondu : aucun compte avec l’adresse ${trimmedEmail}. Vérifie l’orthographe, ou crée le compte.`
+            : `Impossible de joindre le serveur (${cloudAccess.label}). ${cloudAccess.hint}`;
         return {
           ok: false,
-          cloudChecked: cloudAccess.usable,
+          cloudChecked: canReachCloud,
           cloudAccountExists: Boolean(cloudBundle),
-          // v80.4 — message honnête : en ligne, le verrou local n'est **pas**
-          // appliqué (le serveur tranche), donc on ne promet plus un blocage
-          // de 5 minutes qui n'aurait pas lieu.
+          // v80.7 — le verrou ne s'applique **qu'après** un échec constaté, et le
+          // message dit toujours comment en sortir (bon mot de passe = entrée).
           error: triggerLock
-            ? cloudAccess.usable
-              ? '5 échecs. Le serveur reste seul juge : si tu retrouves le bon mot de passe, tu peux réessayer tout de suite.'
-              : '5 échecs hors connexion : la vérification locale est suspendue 5 minutes (anti-bruteforce). Reconnecte-toi à Internet pour que le serveur vérifie ton mot de passe immédiatement.'
+            ? '5 échecs enregistrés. Rien n’est bloqué : si tu retrouves le bon mot de passe, tu peux réessayer tout de suite — c’est le serveur qui tranche.'
             : cloudMessage,
         };
       }
@@ -2848,7 +2877,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           profiles: [...filteredProfiles, normalizedFound],
           activeProfileId: normalizedFound.id,
           lastSyncAt: cloudBundle ? new Date().toISOString() : prev.lastSyncAt,
-          security: { ...pSec, failedLoginAttempts: 0, lockoutUntil: null },
+          // v80.7 — une connexion prouvée efface le verrou et son étiquette.
+          security: { ...pSec, failedLoginAttempts: 0, lockoutUntil: null, lockoutVersion: null },
         };
       });
 

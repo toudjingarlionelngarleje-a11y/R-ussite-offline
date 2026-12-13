@@ -83,6 +83,7 @@ export function createInitialSecurityState(): SecurityState {
     integrityStatus: 'verified',
     failedLoginAttempts: 0,
     lockoutUntil: null,
+    lockoutVersion: null,
     adminCommandAttempts: 0,
     adminLockdownLevel: 0,
     adminLockdownUntil: null,
