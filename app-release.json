@@ -1,7 +1,7 @@
 {
-  "releaseId": "v79.7",
-  "version": "79.7",
-  "code": 105,
+  "releaseId": "v79.8",
+  "version": "79.8",
+  "code": 106,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,23 +15,23 @@
     "languages": 50
   },
   "highlights": [
-    "Téléchargement sur PC Windows (v79.6) — un volet « Windows » dans la fenêtre d’installation : bouton « Installer sur cet ordinateur » quand le navigateur le propose (menu Démarrer, fenêtre dédiée, hors ligne), et pack de raccourcis de 3 Ko sinon. Ouvert d’office sur un PC Windows.",
-    "Le pack Windows n’est pas un exécutable (v79.6) — lanceur « Nova Éducation.cmd », raccourci « .url » et mode d’emploi : trois fichiers texte, rien n’est installé sur le PC. Le lanceur ouvre l’application en mode fenêtre avec Edge, puis Chrome, puis le navigateur par défaut.",
-    "Empreinte du pack vérifiable (v79.6) — SHA-256 publié dans l’application, dans la page d’installation et dans /app-release.json ; un test reconstruit l’archive en CI et exige les mêmes octets, donc la même empreinte.",
-    "L’adresse /install montre enfin le guide (v79.7) — elle tombait dans la règle SPA et affichait l’écran de connexion au lieu de la page d’installation : une redirection /install → /install.html est posée dans vercel.json, et le mode d’emploi du pack pointe désormais vers /telecharger. L’empreinte APK affichée par la page, restée à la v5x, pointe sur le fichier réellement servi.",
-    "177 tests applicatifs et 52 tests Elixir au vert (v79.7) — dont 5 nouveaux tests sur le pack Windows et les liens d’installation. APK versionCode 105 signé v2 + v3, cache secure-v105-1. Contenu inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales."
+    "Tous les anciens comptes au Cloud (v79.8) — jusqu’ici, la réinsertion sauvait les comptes capables de se connecter et **écartait** les autres. Ces fiches (compte créé sur l’appareil, adresse incomplète, fiche sans mot de passe) sont désormais **archivées dans le Cloud** : nom, adresse, profil utile et date, sans aucun secret.",
+    "Le Cloud a été vérifié et complété côté serveur (v79.8) — 9 comptes, 9 couverts : exécution de `backup_all_accounts()` le 22 novembre 2026, **35 → 44 instantanés** dans `account_backups`, un par compte sur les dernières 24 h. Aucune ligne orpheline dans les sessions, notes, flashcards, paiements ou contenus enseignants.",
+    "Une archive ne se connecte pas, et c’est voulu (v79.8) — la copie est conservée, jamais réinjectée dans l’application : aucun compte sans identité ne réapparaît dans la liste de connexion. Le hash du mot de passe et les secrets 2FA ne quittent jamais l’appareil.",
+    "Rien ne se perd pendant une coupure (v79.8) — une archive non envoyée reste en file locale (`reussite-offline-archive-queue-v1`) et repart seule : au démarrage, au retour du réseau, au retour au premier plan, ou par le bouton « Sauvegarder tous les anciens comptes » de l’écran Stockage et synchronisation. Chaque envoi est relu avant d’être annoncé.",
+    "186 tests applicatifs et 52 tests Elixir au vert (v79.8) — dont 9 nouveaux sur l’archivage. APK versionCode 106 signé v2 + v3, cache secure-v106-1. Contenu inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales."
   ],
   "apk": {
-    "version": "79.7",
-    "versionCode": 105,
-    "bytes": 3778888,
-    "sha256": "6fe6137f48768c2484851cafd358b9fe8129947eb2948f36fcd7b2510b7100f3",
+    "version": "79.8",
+    "versionCode": 106,
+    "bytes": 3782984,
+    "sha256": "f02cf6344a943471b39fc52a805367f2b2a4866433ed54818cf8c338ad09a80a",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-105.apk",
+    "versionedPath": "/downloads/reussite-offline-106.apk",
     "sizeLabel": "3,60 Mo"
   },
   "windows": {
-    "version": "79.7",
+    "version": "79.8",
     "bytes": 3059,
     "sha256": "da970374fe1e8ed9dd138392f4e7a8ada11f2f49cf90d5a09ee83af00450b8de",
     "path": "/downloads/nova-education-windows.zip",

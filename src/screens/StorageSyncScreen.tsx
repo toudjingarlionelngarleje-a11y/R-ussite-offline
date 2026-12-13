@@ -21,6 +21,13 @@ import { DataVersionCard } from '../components/AppUpdatePrompt';
 import { useApp } from '../context/AppContext';
 import { isOfflineAccountEmail } from '../lib/offlineAccess';
 import { isOwnerProfile } from '../lib/owner';
+// v79.8 — archives Cloud des comptes qui ne peuvent pas se connecter.
+import {
+  ARCHIVE_QUEUE_KEY,
+  archiveReasonLabel,
+  describeArchiveReport,
+  type ArchiveReport,
+} from '../lib/accountArchive';
 import { formatBytesFromKb } from '../lib/storage';
 import { isSupabaseConfigured } from '../lib/supabaseSync';
 // v77.0 — réinsertion des anciens comptes et export de sauvegarde lisible.
@@ -50,6 +57,7 @@ export const StorageSyncScreen: React.FC = () => {
     cloudAccess,
     saveAllAccountsToCloud,
     restoreOldAccounts,
+    archiveOldAccounts,
     removeDownloadedItem,
     clearAllDownloads,
     updateAccessibility,
@@ -61,6 +69,8 @@ export const StorageSyncScreen: React.FC = () => {
     plan: AccountRestorePlan;
     result: AccountRestoreResult;
   } | null>(null);
+  const [archiveReport, setArchiveReport] = useState<ArchiveReport | null>(null);
+  const [archiving, setArchiving] = useState(false);
 
   const handleLinkAllAccounts = async () => {
     setLinkingCloud(true);
@@ -77,6 +87,19 @@ export const StorageSyncScreen: React.FC = () => {
       setRestoreReport(report);
     } finally {
       setRestoringAccounts(false);
+    }
+  };
+
+  // v79.8 — archive dans le Cloud les comptes que la réinsertion écarte :
+  // compte d’appareil, adresse incomplète, fiche sans identifiant. Conservés
+  // sans secret, jamais réouverts à la connexion.
+  const handleArchiveOldAccounts = async () => {
+    setArchiving(true);
+    try {
+      const report = await archiveOldAccounts({ silent: false });
+      setArchiveReport(report);
+    } finally {
+      setArchiving(false);
     }
   };
 
@@ -494,12 +517,84 @@ export const StorageSyncScreen: React.FC = () => {
               )}
               {restoreReport.plan.skipped.length > 0 && (
                 <p className="mt-0.5 text-amber-700 dark:text-amber-300">
-                  {restoreReport.plan.skipped.length} fiche(s) écartée(s) : comptes locaux
-                  historiques (prénom seul) ou fiches sans identifiant utilisable.
+                  {restoreReport.plan.skipped.length} fiche(s) écartée(s) de la connexion (compte
+                  d’appareil, adresse incomplète, fiche sans identifiant) — elles sont conservées
+                  par l’archivage Cloud ci-dessous, jamais rouvertes à la connexion.
                 </p>
               )}
             </div>
           )}
+
+          {/* v79.8 — archivage Cloud de ce que la réinsertion écarte */}
+          <div
+            className="mt-3 rounded-lg border border-blue-200 bg-white/70 p-2.5 dark:border-blue-900/60 dark:bg-slate-900/60"
+            data-testid="archive-old-accounts-block"
+          >
+            <p className="text-[11px] font-extrabold text-blue-950 dark:text-blue-100">
+              Comptes hors connexion (archives Cloud)
+            </p>
+            <p className="mt-1 text-[11px] font-semibold leading-relaxed text-blue-950/90 dark:text-blue-100/90">
+              Un compte créé sur cet appareil, une adresse incomplète ou une fiche sans mot de passe
+              ne peuvent pas ouvrir de session — donc ne passent pas par la réinsertion. Ils sont
+              malgré tout <strong>archivés dans le Cloud</strong> (nom, adresse, profil, date), sans
+              mot de passe ni secret. Une archive non envoyée reste en file sur l’appareil et repart
+              seule.
+            </p>
+            <button
+              type="button"
+              onClick={handleArchiveOldAccounts}
+              disabled={archiving || restoringAccounts}
+              className="mt-2 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-blue-300 bg-white px-4 py-2.5 text-xs font-bold text-blue-800 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-200"
+              data-testid="archive-old-accounts-button"
+            >
+              <Cloud className={archiving ? 'h-4 w-4 animate-pulse' : 'h-4 w-4'} />
+              {archiving ? 'Archivage en cours…' : 'Sauvegarder tous les anciens comptes'}
+            </button>
+            {archiveReport && (
+              <div
+                className="mt-2 rounded-lg bg-white/90 p-2.5 text-[11px] font-semibold text-blue-950 dark:bg-slate-900/70 dark:text-blue-100"
+                data-testid="archive-report"
+              >
+                <p>{describeArchiveReport(archiveReport)}</p>
+                {archiveReport.entries.length > 0 && (
+                  <ul className="mt-1 space-y-0.5">
+                    {archiveReport.entries.slice(0, 8).map((entry) => (
+                      <li key={`${entry.email}-${entry.reason}`} className="flex flex-wrap gap-1">
+                        <span className="font-bold break-all">{entry.email || '(sans adresse)'}</span>
+                        <span className="text-blue-900/70 dark:text-blue-200/70">
+                          — {archiveReasonLabel(entry.reason)} ·
+                        </span>
+                        <span
+                          className={
+                            entry.status === 'cloud' || entry.status === 'deja'
+                              ? 'text-emerald-700 dark:text-emerald-300'
+                              : entry.status === 'attente'
+                                ? 'text-amber-700 dark:text-amber-300'
+                                : 'text-rose-700 dark:text-rose-300'
+                          }
+                        >
+                          {entry.status === 'cloud'
+                            ? 'archivé, relu dans le Cloud'
+                            : entry.status === 'deja'
+                              ? 'déjà préservé'
+                              : entry.status === 'attente'
+                                ? 'en attente d’envoi'
+                                : 'échec, nouvelle tentative automatique'}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {archiveReport.pending > 0 && (
+                  <p className="mt-1 text-amber-700 dark:text-amber-300">
+                    {archiveReport.pending} archive(s) conservée(s) sur l’appareil sous{' '}
+                    <span className="font-mono">{ARCHIVE_QUEUE_KEY}</span> : envoi dès qu’une session
+                    Cloud existe et que le réseau revient.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* All 5 States Reference & Interactive Simulation Controls */}

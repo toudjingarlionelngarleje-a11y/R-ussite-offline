@@ -928,6 +928,102 @@ export async function checkCloudEmailExists(email: string): Promise<boolean> {
 }
 
 /**
+ * v79.8 — **Archivage Cloud des comptes hors connexion**.
+ *
+ * Un compte d’appareil (`@hors-ligne.reussite.local`), une adresse incomplète
+ * ou une fiche sans mot de passe ne peut pas devenir une identité de connexion.
+ * Il est donc écarté de la réinsertion — mais sa fiche est **archivée** dans
+ * `account_archives`, sans aucun secret, attribuée au propriétaire par la
+ * session Cloud. Rien n’est réinjecté dans l’application.
+ */
+export interface CloudArchiveRecord {
+  id: string;
+  email: string;
+  name: string;
+  reason: string;
+  source_label: string;
+  payload: Record<string, unknown>;
+  fingerprint: string;
+  captured_at: string;
+}
+
+export async function archiveAccountToCloud(
+  record: CloudArchiveRecord
+): Promise<{ ok: boolean; error?: string }> {
+  const sb = getSupabaseClient();
+  if (!sb) return { ok: false, error: 'Cloud non configuré.' };
+  try {
+    const { data } = await sb.auth.getSession();
+    const ownerUid = data?.session?.user?.id ?? null;
+    if (!ownerUid) {
+      // Sans session Cloud (compte hors ligne, appareil partagé) l’archive est
+      // mise en file et repart dès qu’une session existe.
+      return { ok: false, error: 'Aucune session Cloud : archive mise en attente.' };
+    }
+    const { error } = await sb.from('account_archives').upsert(
+      {
+        id: record.id,
+        email: record.email,
+        name: record.name,
+        reason: record.reason,
+        source_label: record.source_label,
+        owner_uid: ownerUid,
+        payload: record.payload,
+        fingerprint: record.fingerprint,
+        captured_at: record.captured_at,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' }
+    );
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Erreur réseau Cloud.' };
+  }
+}
+
+/** Relit l’archive pour confirmer qu’elle est bien rangée dans le Cloud. */
+export async function verifyArchiveInCloud(id: string): Promise<boolean> {
+  const sb = getSupabaseClient();
+  if (!sb || !id) return false;
+  try {
+    const { data, error } = await sb
+      .from('account_archives')
+      .select('id')
+      .eq('id', id)
+      .maybeSingle();
+    return !error && Boolean(data?.id);
+  } catch {
+    return false;
+  }
+}
+
+/** Archives déjà présentes dans le Cloud (bornées : les 200 plus récentes). */
+export async function listCloudArchives(): Promise<
+  { id: string; email: string; name: string; reason: string; captured_at: string }[]
+> {
+  const sb = getSupabaseClient();
+  if (!sb) return [];
+  try {
+    const { data, error } = await sb
+      .from('account_archives')
+      .select('id,email,name,reason,captured_at')
+      .order('captured_at', { ascending: false })
+      .limit(200);
+    if (error || !Array.isArray(data)) return [];
+    return data.map((row) => ({
+      id: String((row as { id: unknown }).id),
+      email: String((row as { email: unknown }).email ?? ''),
+      name: String((row as { name: unknown }).name ?? ''),
+      reason: String((row as { reason: unknown }).reason ?? ''),
+      captured_at: String((row as { captured_at: unknown }).captured_at ?? ''),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Persists a real user profile (including PBKDF2 password hash) to Supabase Cloud
  * without creating duplicate rows for the same email and without overwriting Cloud MFA.
  */

@@ -158,7 +158,7 @@ export function extractProfileCandidates(payload: unknown, depth = 0): unknown[]
 const DEFAULT_EXAM_DATE = () =>
   new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10);
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function normalizeRestoreEmail(raw: unknown): string {
   if (typeof raw !== 'string') return '';
