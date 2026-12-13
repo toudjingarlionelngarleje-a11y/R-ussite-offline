@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Share2, Smartphone, X } from 'lucide-react';
 import { APK_FILE, APK_FILE_NAME, formatApkSize } from './ApkDownloadPanel';
 import { APK_MIRROR_URL, detectInAppBrowser, inAppBrowserLabel, chromeIntentUrl } from '../lib/apkDownload';
+import { isInstalledApp } from '../lib/offlineAccess';
 import {
   defaultInstallTab,
   detectInstallPlatform,
@@ -30,7 +31,9 @@ export const MobileDownloadBanner: React.FC = () => {
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
-    setInstalled(isStandaloneMode());
+    // v80.2 — dans l’APK, `isStandaloneMode()` est faux : sans ce test,
+    // l’application installée proposait de télécharger… elle-même.
+    setInstalled(isStandaloneMode() || isInstalledApp());
     const onInstalled = () => {
       setInstalled(true);
       setHidden(true);

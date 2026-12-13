@@ -158,6 +158,21 @@ final class LocalAssetServer {
 
             byte[] body = readAsset(path);
             if (body == null) {
+                // v80.2 — une **route d’application** (sans extension) retombe sur
+                // index.html, mais jamais un **fichier** : demander
+                // `/get/reussite-offline.apk` ou `/app-release.json` renvoyait la
+                // page HTML, d’où « Le serveur a renvoyé une page HTML au lieu de
+                // l’APK » et un manifeste de version illisible. On répond 404.
+                if (hasFileExtension(path)) {
+                    String mime = path.endsWith(".json")
+                        ? "application/json; charset=utf-8"
+                        : "text/plain; charset=utf-8";
+                    String message = path.endsWith(".json")
+                        ? "{\"error\":\"not_found\",\"path\":\"" + path + "\"}"
+                        : "Fichier absent de l’application installée : " + path;
+                    send(socket, 404, mime, message.getBytes("UTF-8"));
+                    return;
+                }
                 // Application monopage : toute route inconnue retombe sur index.html.
                 body = readAsset("/index.html");
                 if (body == null) {
@@ -171,6 +186,17 @@ final class LocalAssetServer {
         } catch (IOException ignored) {
             // Requête interrompue : aucune conséquence pour l’application.
         }
+    }
+
+    /**
+     * v80.2 — Vrai si le chemin désigne un fichier (`.apk`, `.json`, `.js`…).
+     * Ces chemins ne doivent **jamais** recevoir `index.html` : une page HTML à la
+     * place d’un APK fait échouer l’installation d’une mise à jour.
+     */
+    private static boolean hasFileExtension(String path) {
+        int slash = path.lastIndexOf('/');
+        int dot = path.lastIndexOf('.');
+        return dot > slash && dot >= 0 && path.length() - dot <= 6;
     }
 
     private byte[] readAsset(String path) {

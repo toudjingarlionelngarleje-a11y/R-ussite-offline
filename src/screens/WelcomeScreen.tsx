@@ -15,6 +15,7 @@ import {
 import { CHAPTERS, COURSES, EXAMS, SUBJECTS, useApp } from '../context/AppContext';
 import { InstallAppButton } from '../components/InstallAppButton';
 import { APK_FILE, APK_FILE_NAME, formatApkSize } from '../components/ApkDownloadPanel';
+import { isInstalledApp } from '../lib/offlineAccess';
 import { isAndroid } from '../lib/pwaInstall';
 import { BRAND_LOGO } from '../lib/branding';
 import { APK_MIRROR_URL, chromeIntentUrl, detectInAppBrowser, inAppBrowserLabel } from '../lib/apkDownload';
@@ -92,7 +93,10 @@ export const WelcomeScreen: React.FC = () => {
             </div>
 
             {/* v49.0 — Téléchargement de l’application sur mobile */}
-            <div className="mt-5 rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 via-white to-emerald-50 p-4 shadow-sm dark:border-blue-900 dark:from-blue-950/40 dark:via-slate-900 dark:to-emerald-950/30">
+            {/* v80.2 — dans l’APK, cette carte invitait à télécharger l’APK déjà installé. */}
+            <div
+              className={`${isInstalledApp() ? 'hidden' : ''} mt-5 rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 via-white to-emerald-50 p-4 shadow-sm dark:border-blue-900 dark:from-blue-950/40 dark:via-slate-900 dark:to-emerald-950/30`}
+            >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-sm font-extrabold text-slate-900 dark:text-white">
