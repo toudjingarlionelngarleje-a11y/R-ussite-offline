@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Download, Share2, ShieldCheck, Smartphone, X } from 'lucide-react';
 import { ApkDownloadPanel } from './ApkDownloadPanel';
+import { WindowsDownloadPanel } from './WindowsDownloadPanel';
 import { openPermissionsDialog } from '../lib/permissions';
 import {
   BeforeInstallPromptEvent,
@@ -87,6 +88,27 @@ export const InstallAppButton: React.FC<Props> = ({ variant = 'header', classNam
     return () => document.removeEventListener('keydown', onKey);
   }, [open, close]);
 
+  // v79.6 — l’installation PWA est aussi déclenchable depuis le volet Windows.
+  const runPrompt = useCallback(async () => {
+    if (!promptEvent) return;
+    setBusy(true);
+    try {
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      if (choice?.outcome === 'accepted') {
+        setInstalled(true);
+        notify('Installation lancée : Nova Éducation apparaît dans ton menu Démarrer.', 'success');
+      } else {
+        notify('Installation annulée. Tu peux réessayer quand tu veux.', 'info');
+      }
+    } catch {
+      notify('L’installation n’a pas pu démarrer : utilise le pack de raccourcis ci-dessous.', 'info');
+    } finally {
+      setBusy(false);
+      setPromptEvent(null);
+    }
+  }, [promptEvent, notify]);
+
   const handleClick = useCallback(async () => {
     if (installed) {
       notify('L’application est déjà installée : lance-la depuis ton écran d’accueil.', 'info');
@@ -100,23 +122,8 @@ export const InstallAppButton: React.FC<Props> = ({ variant = 'header', classNam
       setOpen(true);
       return;
     }
-    setBusy(true);
-    try {
-      await promptEvent.prompt();
-      const choice = await promptEvent.userChoice;
-      if (choice?.outcome === 'accepted') {
-        setInstalled(true);
-        notify('Installation lancée : l’icône Nova Éducation apparaît sur ton écran d’accueil.', 'success');
-      } else {
-        notify('Installation annulée. Tu peux réessayer quand tu veux avec le bouton Télécharger.', 'info');
-      }
-    } catch {
-      setOpen(true);
-    } finally {
-      setBusy(false);
-      setPromptEvent(null);
-    }
-  }, [installed, promptEvent, notify]);
+    await runPrompt();
+  }, [installed, promptEvent, runPrompt]);
 
   const label = installed ? 'Application installée' : 'Télécharger l’app';
 
@@ -187,11 +194,12 @@ export const InstallAppButton: React.FC<Props> = ({ variant = 'header', classNam
               </button>
             </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800" role="tablist">
+            <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800" role="tablist">
               {(
                 [
-                  { id: 'pwa', label: '📱 Mobile (PWA)' },
-                  { id: 'apk', label: '🤖 APK Android' },
+                  { id: 'pwa', label: '📱 Mobile' },
+                  { id: 'apk', label: '🤖 Android' },
+                  { id: 'windows', label: '🖥️ Windows' },
                 ] as const
               ).map((item) => (
                 <button
@@ -225,6 +233,17 @@ export const InstallAppButton: React.FC<Props> = ({ variant = 'header', classNam
             {tab === 'apk' ? (
               <div className="mt-3">
                 <ApkDownloadPanel />
+              </div>
+            ) : tab === 'windows' ? (
+              <div className="mt-3">
+                <WindowsDownloadPanel
+                  promptEvent={promptEvent}
+                  installed={installed}
+                  busy={busy}
+                  onInstall={() => {
+                    void runPrompt();
+                  }}
+                />
               </div>
             ) : (
               <>
