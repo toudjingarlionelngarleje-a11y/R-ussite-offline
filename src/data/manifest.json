@@ -3,7 +3,7 @@
   "source": "src/data/index.ts",
   "aggregate": {
     "module": "index.ts",
-    "exportBytes": 6778020,
+    "exportBytes": 6778060,
     "items": 759736,
     "arrays": {
       "ANNALES": 9570,
@@ -29,7 +29,7 @@
   "totals": {
     "families": 55,
     "modules": 57,
-    "exportBytes": 7936510,
+    "exportBytes": 7936551,
     "sourceBytes": 988138,
     "items": 57631,
     "subjects": 161
@@ -1193,7 +1193,7 @@
         "extensionV44/index.ts"
       ],
       "sourceBytes": 367,
-      "exportBytes": 44341,
+      "exportBytes": 44382,
       "items": 16,
       "subjectCount": 0,
       "subjects": [],

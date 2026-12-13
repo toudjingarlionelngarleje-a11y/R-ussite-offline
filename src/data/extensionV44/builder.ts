@@ -43,12 +43,23 @@ export function buildExtensionV44(existing: Chapter[], subjects: Subject[]): V44
   const counts: Record<string, number> = {};
   const maxOrder: Record<string, number> = {};
   const titlesBySubject: Record<string, { title: string; classLevel?: Chapter['classLevel'] }[]> = {};
-  const usedTitles = new Set<string>();
+  /**
+   * v79.2 — Déduplication **ancrée sur la matière** (option A).
+   *
+   * Le `Set` des titres déjà pris était amorcé avec les titres des 150 000
+   * chapitres du catalogue : un chapitre héritait donc d’un suffixe
+   * « (Matière) » selon ce que **d’autres** matières avaient déjà produit, et le
+   * résultat dépendait du périmètre chargé. Chaque matière a désormais son
+   * propre jeu de titres : deux matières peuvent porter le même intitulé de
+   * chapitre sans que l’une soit renommée, et un build restreint produit
+   * exactement les mêmes titres qu’un build complet.
+   */
+  const usedTitlesBySubject: Record<string, Set<string>> = {};
   for (const ch of existing) {
     counts[ch.subjectId] = (counts[ch.subjectId] ?? 0) + 1;
     maxOrder[ch.subjectId] = Math.max(maxOrder[ch.subjectId] ?? 0, ch.order);
     (titlesBySubject[ch.subjectId] ??= []).push({ title: ch.title, classLevel: ch.classLevel });
-    usedTitles.add(ch.title);
+    (usedTitlesBySubject[ch.subjectId] ??= new Set<string>()).add(ch.title);
   }
 
   const deficitsBySubject: Record<string, number> = {};
@@ -68,6 +79,8 @@ export function buildExtensionV44(existing: Chapter[], subjects: Subject[]): V44
     // Numérotation : on repart après le plus grand numéro déjà utilisé, tout en
     // calant la vague pour que le dernier chapitre de la matière porte le n° 500.
     const startOrder = Math.max((maxOrder[subject.id] ?? 0) + 1, current + 1);
+
+    const usedTitles = (usedTitlesBySubject[subject.id] ??= new Set<string>());
 
     const pack = buildV44Pack({
       subject,

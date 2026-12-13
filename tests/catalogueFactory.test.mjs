@@ -93,3 +93,19 @@ test('un périmètre intermédiaire est exactement la part du catalogue complet'
     }
   }
 });
+/**
+ * v79.2 — option A : la déduplication des titres de la vague v44 est ancrée sur
+ * la matière. Deux chapitres v44 d’une même matière ne peuvent pas porter le
+ * même intitulé (un suffixe « (Matière) » ajouté pour éviter une collision avec
+ * une *autre* matière rendrait le contenu dépendant du périmètre chargé).
+ */
+test('les titres de la vague v44 sont uniques à l’intérieur de chaque matière', () => {
+  const seen = new Set();
+  for (const chapter of catalogue.CHAPTERS) {
+    if (!chapter.id.startsWith('ch-x44-')) continue;
+    const key = `${chapter.subjectId}::${chapter.title}`;
+    assert.equal(seen.has(key), false, `titre dupliqué : ${key}`);
+    seen.add(key);
+  }
+  assert.ok(seen.size > 60_000, `vague v44 trop petite : ${seen.size}`);
+});
