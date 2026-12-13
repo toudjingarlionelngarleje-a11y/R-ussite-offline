@@ -1712,6 +1712,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
 
         const sent = await archiveAccountToCloud(record);
+        // v79.9 — sans session Cloud, l’archive n’est pas « en échec » : elle est
+        // **en attente**, conservée en file, et repartira seule. Le dire autrement
+        // serait faux.
+        const waitingForSession = !sent.ok && /session cloud/i.test(sent.error ?? '');
+        if (waitingForSession) {
+          remaining.push(candidate);
+          report.entries.push({
+            email: candidate.email,
+            name: candidate.name,
+            reason: candidate.reason,
+            status: 'attente',
+          });
+          continue;
+        }
+
         const verified = sent.ok ? await verifyArchiveInCloud(candidate.id) : false;
         if (verified) {
           report.saved += 1;

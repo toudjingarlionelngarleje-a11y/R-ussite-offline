@@ -1,7 +1,7 @@
 {
-  "releaseId": "v79.8",
-  "version": "79.8",
-  "code": 106,
+  "releaseId": "v79.9",
+  "version": "79.9",
+  "code": 107,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -18,20 +18,20 @@
     "Tous les anciens comptes au Cloud (v79.8) — jusqu’ici, la réinsertion sauvait les comptes capables de se connecter et **écartait** les autres. Ces fiches (compte créé sur l’appareil, adresse incomplète, fiche sans mot de passe) sont désormais **archivées dans le Cloud** : nom, adresse, profil utile et date, sans aucun secret.",
     "Le Cloud a été vérifié et complété côté serveur (v79.8) — 9 comptes, 9 couverts : exécution de `backup_all_accounts()` le 22 novembre 2026, **35 → 44 instantanés** dans `account_backups`, un par compte sur les dernières 24 h. Aucune ligne orpheline dans les sessions, notes, flashcards, paiements ou contenus enseignants.",
     "Une archive ne se connecte pas, et c’est voulu (v79.8) — la copie est conservée, jamais réinjectée dans l’application : aucun compte sans identité ne réapparaît dans la liste de connexion. Le hash du mot de passe et les secrets 2FA ne quittent jamais l’appareil.",
-    "Rien ne se perd pendant une coupure (v79.8) — une archive non envoyée reste en file locale (`reussite-offline-archive-queue-v1`) et repart seule : au démarrage, au retour du réseau, au retour au premier plan, ou par le bouton « Sauvegarder tous les anciens comptes » de l’écran Stockage et synchronisation. Chaque envoi est relu avant d’être annoncé.",
-    "186 tests applicatifs et 52 tests Elixir au vert (v79.8) — dont 9 nouveaux sur l’archivage. APK versionCode 106 signé v2 + v3, cache secure-v106-1. Contenu inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales."
+    "Rien ne se perd pendant une coupure (v79.9) — une archive non envoyée reste en file locale (`reussite-offline-archive-queue-v1`) et repart seule : au démarrage, au retour du réseau, au retour au premier plan, ou par le bouton « Sauvegarder tous les anciens comptes ». Sans session Cloud, l’archive est annoncée **en attente**, jamais « en échec » : le libellé dit ce qui se passe vraiment.",
+    "186 tests applicatifs et 52 tests Elixir au vert (v79.9) — dont 9 sur l’archivage. APK versionCode 107 signé v2 + v3, cache secure-v107-1. Contenu inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales."
   ],
   "apk": {
-    "version": "79.8",
-    "versionCode": 106,
+    "version": "79.9",
+    "versionCode": 107,
     "bytes": 3782984,
-    "sha256": "f02cf6344a943471b39fc52a805367f2b2a4866433ed54818cf8c338ad09a80a",
+    "sha256": "469b2620cb76766b2f16aacd66143b872e186d5906b9578951ea25d1c972e4d1",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-106.apk",
+    "versionedPath": "/downloads/reussite-offline-107.apk",
     "sizeLabel": "3,60 Mo"
   },
   "windows": {
-    "version": "79.8",
+    "version": "79.9",
     "bytes": 3059,
     "sha256": "da970374fe1e8ed9dd138392f4e7a8ada11f2f49cf90d5a09ee83af00450b8de",
     "path": "/downloads/nova-education-windows.zip",

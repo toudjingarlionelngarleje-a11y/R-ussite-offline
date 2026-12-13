@@ -1,4 +1,4 @@
-# Tous les anciens comptes sauvegardés dans le Cloud — v79.8
+# Tous les anciens comptes sauvegardés dans le Cloud — v79.8 → v79.9
 
 ## La règle, énoncée d’abord
 
