@@ -34,6 +34,7 @@ export const AuthScreen: React.FC = () => {
     switchProfile,
     isOnline,
     cloudAccess,
+    resetLocalSecurityGuard,
     googleProvider,
     googleSignInPending,
     googleSignInBusy,
@@ -600,6 +601,38 @@ export const AuthScreen: React.FC = () => {
                 les données mobiles, puis touche de nouveau « Se connecter ».
               </div>
             )}
+
+            {(() => {
+              // v80.8 — dire, noir sur blanc, quelle protection **locale** est active.
+              // Sans cela, un bannissement hérité ressemble à un refus du serveur.
+              const banners: string[] = [];
+              if (state.security?.adminLockdownUntil) {
+                banners.push('verrouillage anti-escalade actif');
+              }
+              if ((state.security?.adminBlockedIdentities ?? []).length > 0) {
+                banners.push('une identité est écartée par la garde locale');
+              }
+              if ((state.security?.failedLoginAttempts ?? 0) >= 5) {
+                banners.push('5 échecs ou plus sont enregistrés sur cet appareil');
+              }
+              if (banners.length === 0) return null;
+              return (
+                <div
+                  data-testid="auth-local-guard"
+                  className="rounded-xl border border-slate-300 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300"
+                >
+                  <span className="font-bold">Protection locale de cet appareil :</span> {banners.join(' · ')}.{' '}
+                  <button
+                    type="button"
+                    onClick={() => resetLocalSecurityGuard()}
+                    className="font-bold underline decoration-dotted underline-offset-2"
+                  >
+                    Réinitialiser la protection locale
+                  </button>{' '}
+                  (tes comptes, cours et progrès restent intacts).
+                </div>
+              );
+            })()}
 
             <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400" data-testid="auth-build">
               Version {APP_VERSION} · {cloudAccess.label}

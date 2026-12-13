@@ -29,7 +29,7 @@ export const APK_SITE_PATH = '/get/reussite-offline.apk';
 // Il est maintenant calculé depuis le code de version, la seule source de vérité.
 export const APK_VERSIONED_PATH = `/downloads/reussite-offline-${APP_VERSION_CODE}.apk`;
 export const APK_MIRROR_URL =
-  'https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v80.7/public/get/reussite-offline.apk';
+  'https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v80.8/public/get/reussite-offline.apk';
 
 /** En dessous de cette taille, ce n’est pas un APK : c’est une page d’erreur. */
 export const APK_MIN_BYTES = 1_000_000;

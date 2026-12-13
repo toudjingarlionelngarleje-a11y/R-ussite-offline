@@ -1,4 +1,4 @@
-import { SecurityState } from '../types';
+import type { SecurityState } from '../types';
 
 /**
  * ============================================================================
@@ -9,7 +9,9 @@ import { SecurityState } from '../types';
  * combinants, forme inversée « __Admin ») déclenche :
  *   1. le blocage immédiat de l'entrée (aucune écriture, aucun rôle accordé) ;
  *   2. la coupure de la session en cours ;
- *   3. le bannissement définitif de l'identité (e-mail / nom) qui a tenté ;
+ *   3. l'écartement de l'identité (e-mail / nom) qui a tenté — **borné à 24 h**
+     depuis la v80.8, et levable par une connexion vérifiée côté serveur : un
+     faux positif ne peut plus enfermer un élève hors de son propre compte ;
  *   4. un verrouillage progressif de l'application : 5 min → 30 min → 3 h → 24 h.
  *
  * Principe non négociable : aucun rôle, privilège ou accès Propriétaire ne peut
@@ -154,7 +156,7 @@ export interface AdminLockdownPolicy {
   minutes: number;
   until: string;
   untilMs: number;
-  /** L'identité qui a tenté est bannie définitivement (sauf session Propriétaire). */
+  /** L'identité qui a tenté est écartée 24 h (v80.8) — jamais définitivement. */
   identityBan: boolean;
 }
 
@@ -221,14 +223,43 @@ export function normalizeIdentityKey(value?: string | null): string {
   return value.trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
+/**
+ * v80.8 — durée d'un bannissement d'identité.
+ *
+ * Avant, un faux positif (une saisie contenant la séquence « Admin__ ») bannissait
+ * une adresse **définitivement** : le Propriétaire lui-même ne pouvait plus se
+ * connecter, et l'écran répétait « identité bannie » à chaque essai alors que le
+ * serveur acceptait le mot de passe. Un bannissement local est désormais borné à
+ * 24 h, avec un compte à rebours affiché, et levable par une connexion vérifiée
+ * côté serveur.
+ */
+export const ADMIN_BAN_DURATION_MINUTES = 24 * 60;
+
+/** Millisecondes restantes de bannissement (0 si aucun bannissement actif). */
+export function adminBanRemainingMs(
+  sec?: Pick<SecurityState, 'adminBlockedIdentities'> & { adminBanUntil?: string | null } | null,
+  now: number = Date.now()
+): number {
+  const until = sec?.adminBanUntil;
+  if (!until) return 0;
+  const untilMs = Date.parse(until);
+  if (Number.isNaN(untilMs)) return 0;
+  return Math.max(0, untilMs - now);
+}
+
 /** L'identité (e-mail, pseudo ou id) a-t-elle été bannie pour tentative d'escalade ? */
 export function isIdentityBanned(
-  sec?: Pick<SecurityState, 'adminBlockedIdentities'> | null,
-  identity?: string | null
+  sec?: (Pick<SecurityState, 'adminBlockedIdentities'> & { adminBanUntil?: string | null }) | null,
+  identity?: string | null,
+  now: number = Date.now()
 ): boolean {
   const key = normalizeIdentityKey(identity);
   if (!key) return false;
   const banned = sec?.adminBlockedIdentities ?? [];
+  if (banned.length === 0) return false;
+  // v80.8 — un bannissement expiré ne bloque plus rien, même si la liste n'a pas
+  // encore été purgée (navigateur resté ouvert, appareil hors ligne…).
+  if (adminBanRemainingMs(sec, now) <= 0) return false;
   return banned.some((entry) => normalizeIdentityKey(entry) === key);
 }
 
