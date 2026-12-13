@@ -15,7 +15,7 @@ Application web et mobile **utilisable hors connexion (PWA)** conçue pour les l
 | Manifeste de version publié | https://reussite-offline.vercel.app/app-release.json |
 | **Toutes les versions** (notes + APK par version) | https://github.com/toudjingarlionelngarleje-a11y/R-ussite-offline/releases |
 
-> **Version courante : v80.5** — 250 matières, **115 examens**, **150 000 chapitres (600 par matière)**, **9 570 annales**, **catalogue constructible par matière** (`buildCatalogue(['maths'])` → 1 matière, 600 chapitres, 3 060 objets), **périmètre prouvé : 4 périmètres sur 4, zéro fuite**, **975 QCM d’ancrage vérifiés**, **construction du catalogue −55 %**, **CI obligatoire** · APK `versionCode 111` / `versionName 80.3`  **3 782 984 octets**, SHA-256 `f51732f6d1753f7e3945323f057a0db9339aabd720f32ff61a83a23df871f715`, cache `secure-v113-1` · **pack Windows** 3059 octets, SHA-256 `da970374fe1e8ed9dd138392f4e7a8ada11f2f49cf90d5a09ee83af00450b8de`.
+> **Version courante : v80.6** — 250 matières, **115 examens**, **150 000 chapitres (600 par matière)**, **9 570 annales**, **catalogue constructible par matière** (`buildCatalogue(['maths'])` → 1 matière, 600 chapitres, 3 060 objets), **périmètre prouvé : 4 périmètres sur 4, zéro fuite**, **975 QCM d’ancrage vérifiés**, **construction du catalogue −55 %**, **CI obligatoire** · APK `versionCode 114` / `versionName 80.6`  **3 787 085 octets**, SHA-256 `caf41aab926c0498ade4d8b1828ca73b211d28e421b34b0df6c85325b3be8c2d`, cache `secure-v114-1` · **pack Windows** 3059 octets, SHA-256 `da970374fe1e8ed9dd138392f4e7a8ada11f2f49cf90d5a09ee83af00450b8de`.
 
 ## Points forts techniques & pédagogiques
 
