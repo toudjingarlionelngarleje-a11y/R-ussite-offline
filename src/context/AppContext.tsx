@@ -36,6 +36,7 @@ import {
   createInitialSecurityState,
   DEFAULT_SECURITY_CONFIG,
   evaluatePasswordStrength,
+  hashPasswordPBKDF2,
   inspectCurrentUrl,
   inspectTextInput,
   runFullSecurityScan,
@@ -84,7 +85,10 @@ import {
 import {
   createCloudAccount,
   establishCloudSession,
+  looksLikeCloudAccountData,
+  profileFromServerRow,
   updateCloudPassword,
+  type CloudSessionResult,
 } from '../lib/cloudAuth';
 import {
   LIMITS,
@@ -104,6 +108,7 @@ import { AUTO_BACKUP_DELAY_MS, computeAccountSignatures, computeBackupTrigger } 
 import {
   collectLocalAccountSources,
   describeAccountRestoreResult,
+  normalizeRestoredProfile,
   executeAccountRestore,
   mergeRestorableProfiles,
   planAccountRestore,
@@ -2633,8 +2638,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // v75.0 — La table `user_profiles` n’est plus lisible avec la clé publique :
       // il faut une session signée. On l’ouvre AVANT de lire le Cloud, avec le
       // mot de passe que l’élève vient de saisir (vérifié par le serveur).
+      // v80.0 — le résultat de la session n’est plus jeté : la fonction renvoie
+      // aussi la fiche vérifiée par le serveur, ce qui permet d’entrer même si
+      // GoTrue n’a pas rendu de jeton.
+      let cloudLogin: CloudSessionResult | null = null;
       if (cloudAccess.usable && password) {
-        await Promise.race([
+        cloudLogin = await Promise.race([
           establishCloudSession(trimmedEmail, password).catch(() => null),
           new Promise<null>((resolve) => setTimeout(() => resolve(null), 7000)),
         ]);
@@ -2688,7 +2697,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ? await verifyPasswordHash(password, cloudBundle.profile.passwordHash)
           : false;
 
-      const authenticated = localPasswordOk || cloudPasswordOk;
+      // v80.0 — le serveur a vérifié le mot de passe (PBKDF2 en base) et renvoie
+      // la fiche : même sans jeton GoTrue, la connexion est légitime. Auparavant
+      // ce cas était compté comme « mauvais mot de passe », cinq fois de suite,
+      // puis verrouillé — alors que le mot de passe était bon.
+      const serverRow = cloudLogin?.serverProfile ?? null;
+      const serverProfile = serverRow ? profileFromServerRow(serverRow) : null;
+      const serverVerified = Boolean(serverProfile && cloudLogin?.userId);
+
+      const authenticated = localPasswordOk || cloudPasswordOk || serverVerified;
 
       if (!authenticated) {
         const nextFails = sec.failedLoginAttempts + 1;
@@ -2738,7 +2755,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       // Build unified profile preserving canonical Cloud ID, Owner entitlements, Cloud 2FA, and verified passwordHash
-      const baseProfile = cloudBundle ? cloudBundle.profile : (localFound as UserProfile);
+      const serverNormalized = serverProfile
+        ? normalizeRestoredProfile(serverProfile, { allowMissingPassword: true })
+        : null;
+      const baseProfile: UserProfile = cloudBundle
+        ? cloudBundle.profile
+        : serverNormalized
+          ? {
+              ...(serverNormalized.profile as UserProfile),
+              // L’empreinte locale est réécrite avec le mot de passe saisi : la
+              // connexion suivante fonctionnera même hors ligne.
+              passwordHash: await hashPasswordPBKDF2(password),
+              id: String((serverRow?.id as string | undefined) ?? serverNormalized.profile.id),
+            }
+          : (localFound as UserProfile);
       const mergedTwoFactor = cloudBundle?.profile.twoFactor?.enabled
         ? cloudBundle.profile.twoFactor
         : localFound?.twoFactor ?? baseProfile.twoFactor;
@@ -2761,9 +2791,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setTwoFactorVerifiedProfileId(null);
       }
 
+      // v80.0 — sans jeton GoTrue, la progression arrive tout de même : le
+      // serveur l’a renvoyée dans le même appel que la vérification du mot de
+      // passe. Sans elle, l’élève entrerait dans un compte vide.
       const mergedCloudPatch = cloudBundle
         ? mergeCloudDataIntoState(state, cloudBundle.cloudData)
-        : {};
+        : looksLikeCloudAccountData(cloudLogin?.cloudState)
+          ? mergeCloudDataIntoState(
+              state,
+              cloudLogin?.cloudState as unknown as PortableCloudAccountData
+            )
+          : {};
 
       setState((prev) => {
         const pSec = prev.security ?? createInitialSecurityState();
@@ -2798,7 +2836,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       setScreen(normalizedFound.onboardingCompleted ? 'dashboard' : 'onboarding-exam');
       notify(
-        needs2fa
+        cloudLogin?.failure === 'session-not-opened'
+          ? `Bienvenue ${normalizedFound.name} ! Ton mot de passe est vérifié par le serveur ; la synchronisation Cloud reprendra d’elle-même dès qu’une session s’ouvrira.`
+          : needs2fa
           ? `Mot de passe vérifié pour ${normalizedFound.name}. Valide maintenant ta double authentification (2FA).`
           : restoredFromCloud
           ? `Bon retour ${normalizedFound.name} ! Compte et progression restaurés depuis le Cloud.`
@@ -2863,6 +2903,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   /** Ouvre la connexion Google (navigateur sur mobile, redirection sur le web). */
   const startGoogleSignIn = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
     if (googleSignInBusy) return { ok: false, error: 'Connexion Google déjà en cours.' };
+    // v80.0 — ne jamais envoyer l’élève vers une page d’erreur JSON du serveur :
+    // si Google n’est pas accepté par Supabase, la connexion par mot de passe
+    // reste la seule voie, et on le dit ici, dans l’application.
+    if (googleProvider?.configured === false) {
+      return {
+        ok: false,
+        error:
+          'La connexion Google n’est pas encore ouverte sur ce serveur. Utilise ton adresse e-mail et ton mot de passe : ils fonctionnent.',
+      };
+    }
     setGoogleSignInBusy(true);
     const res = await startGoogleOAuth();
     setGoogleSignInBusy(false);
@@ -2876,7 +2926,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       'info'
     );
     return { ok: true };
-  }, [googleSignInBusy, notify]);
+  }, [googleSignInBusy, googleProvider, notify]);
 
   /**
    * Crée ou retrouve le compte local correspondant à l’identité Google vérifiée,

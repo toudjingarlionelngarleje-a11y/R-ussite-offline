@@ -26,6 +26,9 @@ export type CloudSessionFailure =
   | 'invalid'
   | 'rate-limited'
   | 'requires-recovery'
+  /** v80.0 — le serveur a accepté le mot de passe, mais aucun jeton n’a pu être
+   * obtenu : la connexion reste possible, la synchronisation attendra. */
+  | 'session-not-opened'
   | 'error';
 
 import {
@@ -43,6 +46,58 @@ export interface CloudSessionResult {
   userId?: string;
   failure?: CloudSessionFailure;
   message?: string;
+  /**
+   * v80.0 — fiche renvoyée par `login_or_provision` **après vérification du mot
+   * de passe côté serveur**, sans hash. Elle permet d’entrer même si la session
+   * GoTrue n’a pas pu s’ouvrir.
+   */
+  serverProfile?: Record<string, unknown>;
+  cloudState?: Record<string, unknown> | null;
+}
+
+const CAMEL_FIELDS: Record<string, string> = {
+  study_level: 'studyLevel',
+  exam_id: 'examId',
+  exam_date: 'examDate',
+  selected_subject_ids: 'selectedSubjectIds',
+  current_level: 'currentLevel',
+  daily_minutes: 'dailyMinutes',
+  rest_days: 'restDays',
+  target_score: 'targetScore',
+  premium_until: 'premiumUntil',
+  premium_plan: 'premiumPlan',
+  premium_since: 'premiumSince',
+  onboarding_completed: 'onboardingCompleted',
+  auth_provider: 'authProvider',
+  created_at: 'createdAt',
+  owner_uid: 'ownerUid',
+};
+
+/** Garde de forme : la progression renvoyée par le serveur est-elle exploitable ? */
+export function looksLikeCloudAccountData(value: unknown): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  return Array.isArray(record.sessions) && Array.isArray(record.notes);
+}
+
+/**
+ * v80.0 — Convertit la ligne `user_profiles` renvoyée par le serveur (colonnes
+ * en `snake_case`, sans aucun hash) en profil utilisable par l’application.
+ * Pure, donc testable : aucune I/O, aucune valeur inventée.
+ */
+export function profileFromServerRow(row: unknown): Record<string, unknown> | null {
+  if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
+  const source = row as Record<string, unknown>;
+  if (typeof source.email !== 'string' || !source.email.includes('@')) return null;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(source)) {
+    if (value === null || value === undefined) continue;
+    out[CAMEL_FIELDS[key] ?? key] = value;
+  }
+  // Une fiche sans mot de passe local reste utilisable : l’application réécrit
+  // l’empreinte avec le mot de passe que l’élève vient de saisir.
+  out.passwordHash = '';
+  return out;
 }
 
 /** v76.1 — validation stricte centralisée (zod) : voir `src/lib/validation.ts`. */
@@ -123,14 +178,36 @@ export async function establishCloudSession(
       p_password: password,
     });
     if (error) return { ok: false, failure: 'error', message: error.message };
-    const result = (data ?? {}) as { ok?: boolean; error?: string };
+    const result = (data ?? {}) as {
+      ok?: boolean;
+      error?: string;
+      uid?: string;
+      profile?: Record<string, unknown>;
+      cloud_state?: Record<string, unknown> | null;
+    };
     if (!result.ok) return { ok: false, failure: mapRpcFailure(result.error) };
 
     const retry = await client.auth.signInWithPassword({ email: mail, password });
     if (!retry.error && retry.data.session?.user?.id) {
-      return { ok: true, userId: retry.data.session.user.id };
+      return {
+        ok: true,
+        userId: retry.data.session.user.id,
+        serverProfile: result.profile,
+        cloudState: result.cloud_state ?? null,
+      };
     }
-    return { ok: false, failure: 'error', message: retry.error?.message };
+    // v80.0 — le mot de passe est vérifié (PBKDF2 en base) mais GoTrue n’a pas
+    // rendu de jeton : on ne traite plus cela comme un échec de connexion. La
+    // fiche renvoyée par le serveur permet d’entrer ; la synchronisation
+    // reprendra dès qu’une session s’ouvrira.
+    return {
+      ok: false,
+      failure: 'session-not-opened',
+      userId: result.uid,
+      serverProfile: result.profile,
+      cloudState: result.cloud_state ?? null,
+      message: retry.error?.message,
+    };
   } catch (error) {
     return { ok: false, failure: 'error', message: (error as Error).message };
   }
