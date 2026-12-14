@@ -93,6 +93,7 @@ import {
 import { evaluateLockout, nextLockoutUntil } from '../lib/loginLockout';
 import { APP_VERSION } from '../lib/appVersion';
 import { ADMIN_BAN_DURATION_MINUTES, adminBanRemainingMs } from '../lib/adminGuard';
+import { reportCloudIncident } from '../lib/cloudReports';
 import { describeCoverage, ensureCloudAccountCoverage } from '../lib/cloudCoverage';
 import {
   LIMITS,
@@ -2817,6 +2818,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // v80.7 — aucune réponse du serveur (délai dépassé, réseau coupé) : ce
       // n'est pas un mot de passe faux. On ne compte rien et on le dit.
       if (!authenticated && canReachCloud && !cloudLogin && !cloudBundle) {
+        // v80.9 — ne plus déboguer à l'aveugle : l'incident part au serveur avec
+        // l'étape et le code observés (aucun secret, aucune donnée d'élève).
+        void reportCloudIncident({
+          stage: 'login',
+          code: 'serveur-muet',
+          detail: { cloud: cloudAccess.reason, version: APP_VERSION },
+        });
         return {
           ok: false,
           networkIssue: true,

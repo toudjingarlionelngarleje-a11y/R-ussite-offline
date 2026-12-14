@@ -37,6 +37,7 @@ import {
 } from '../lib/accountArchive';
 import { formatBytesFromKb } from '../lib/storage';
 import { isSupabaseConfigured } from '../lib/supabaseSync';
+import { diagnoseAndReportCloud, type CloudSelfTestResult } from '../lib/cloudDiagnostics';
 // v77.0 — réinsertion des anciens comptes et export de sauvegarde lisible.
 import {
   ACCOUNT_RESTORE_VERSION,
@@ -96,6 +97,18 @@ export const StorageSyncScreen: React.FC = () => {
       setRoster(await fetchCloudRoster());
     } finally {
       setLoadingRoster(false);
+    }
+  };
+
+  // v80.9 — diagnostic mesuré du Cloud (« il ne marche pas » → quel chemin, quel code).
+  const [selfTest, setSelfTest] = useState<(CloudSelfTestResult & { incidentId: string | null }) | null>(null);
+  const [testingCloud, setTestingCloud] = useState(false);
+  const runSelfTest = async () => {
+    setTestingCloud(true);
+    try {
+      setSelfTest(await diagnoseAndReportCloud('storage-screen'));
+    } finally {
+      setTestingCloud(false);
     }
   };
 
@@ -432,6 +445,61 @@ export const StorageSyncScreen: React.FC = () => {
             )}
           </div>
         )}
+
+        {/* v80.9 — Diagnostic Cloud mesuré : quatre vérifications, des phrases factuelles */}
+        <div
+          className="mt-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+          data-testid="cloud-selftest"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-900 dark:text-white">
+              <Cloud className="h-4 w-4 text-slate-500" /> Diagnostic du Cloud
+            </p>
+            <button
+              type="button"
+              onClick={() => void runSelfTest()}
+              disabled={testingCloud}
+              className="rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] font-bold text-slate-700 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200"
+              data-testid="cloud-selftest-run"
+            >
+              {testingCloud ? 'Test en cours…' : 'Tester maintenant'}
+            </button>
+          </div>
+
+          <p className="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+            Vérifie quatre choses : les identifiants présents dans ce build, le proxy, l’accès direct au projet
+            Supabase, et la session. Aucun mot de passe, aucune donnée d’élève n’est envoyée.
+          </p>
+
+          {selfTest && (
+            <>
+              <p
+                className={`mt-2 text-[11px] font-bold leading-relaxed ${
+                  selfTest.ok ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-800 dark:text-amber-300'
+                }`}
+                data-testid="cloud-selftest-summary"
+              >
+                {selfTest.summary}
+              </p>
+              <ul className="mt-2 space-y-1">
+                {selfTest.steps.map((step) => (
+                  <li key={step.key} className="flex items-start gap-1.5 text-[10.5px] leading-relaxed">
+                    <span className={step.ok ? 'text-emerald-600' : 'text-red-600'}>{step.ok ? '✓' : '✗'}</span>
+                    <span className="text-slate-700 dark:text-slate-300">
+                      <b>{step.label}</b> — {step.detail}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {selfTest.incidentId && (
+                <p className="mt-2 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                  Incident transmis : <span className="font-mono">{selfTest.incidentId}</span> — cite-le si tu nous
+                  écris, il contient exactement ce que cet appareil a observé.
+                </p>
+              )}
+            </>
+          )}
+        </div>
 
         {/* v41.0 — Sauvegarde réelle et vérifiée de tous les comptes dans le Cloud */}
         {state.profiles.length > 0 && (
