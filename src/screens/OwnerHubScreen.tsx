@@ -41,6 +41,15 @@ import {
   OwnerCloudSnapshot,
   updateUserRoleOrPlanInCloud,
 } from '../lib/supabaseSync';
+// v80.11 — la console Propriétaire se vérifie par mot de passe : plus jamais une
+// table vide sans explication.
+import {
+  describeOwnerConsoleError,
+  ownerConsoleNeedsUnlock,
+  summarizeOwnerConsole,
+  type OwnerConsoleResult,
+} from '../lib/ownerConsole';
+import { runOwnerConsole } from '../lib/ownerConsoleRun';
 import { AccountRole, Difficulty, OwnerGlobalSettings, Question } from '../types';
 import { NotificationList } from '../components/NotificationCenter';
 import { formatFcfaShort } from '../lib/notifications';
@@ -85,6 +94,11 @@ export const OwnerHubScreen: React.FC = () => {
   const [notificationFilter, setNotificationFilter] = useState<OwnerNotificationFilter>('all');
   const [cloudData, setCloudData] = useState<OwnerCloudSnapshot | null>(null);
   const [loadingCloud, setLoadingCloud] = useState(false);
+  // v80.11 — console vérifiée par mot de passe (jamais stocké : état d’écran).
+  const [ownerPassword, setOwnerPassword] = useState('');
+  const [consoleBusy, setConsoleBusy] = useState(false);
+  const [consoleResult, setConsoleResult] = useState<OwnerConsoleResult | null>(null);
+  const [consoleError, setConsoleError] = useState<string | null>(null);
   const [mfaConfirmCode, setMfaConfirmCode] = useState('');
   const [freshRecoveryCodes, setFreshRecoveryCodes] = useState<string[] | null>(null);
   const [mfaBusy, setMfaBusy] = useState(false);
@@ -200,6 +214,41 @@ export const OwnerHubScreen: React.FC = () => {
   );
   const pendingReportsCount = state.errorReports.filter((r) => r.status === 'en_attente').length;
 
+  // v80.11 — liste réellement affichée : celle de la console vérifiée si elle a
+  // répondu, sinon la lecture automatique (qui peut être vide faute de session).
+  const consoleRows = consoleResult?.ok ? consoleResult.rows : [];
+  const managedUsers: Array<{
+    id: string;
+    email: string;
+    name: string;
+    role: AccountRole;
+    plan: 'gratuit' | 'premium';
+    streak_days: number;
+  }> =
+    consoleRows.length > 0
+      ? consoleRows.map((row) => ({
+          id: row.id,
+          email: row.email,
+          name: row.name,
+          role: row.role as AccountRole,
+          plan: row.plan,
+          streak_days: row.streakDays,
+        }))
+      : (cloudData?.users ?? []).map((u) => ({
+          id: u.id,
+          email: u.email,
+          name: u.name,
+          role: u.role,
+          plan: u.plan,
+          streak_days: u.streak_days,
+        }));
+  const cloudReadFailed = Boolean(cloudData && !cloudData.ok);
+  const showUnlockPanel = ownerConsoleNeedsUnlock({
+    ok: Boolean(cloudData?.ok) || consoleResult?.ok === true,
+    users: managedUsers,
+    errorMessage: cloudData?.errorMessage,
+  });
+
   const handleSaveAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
     await updateOwnerSettings({
@@ -209,10 +258,53 @@ export const OwnerHubScreen: React.FC = () => {
     });
   };
 
+  /**
+   * v80.11 — Lit ou modifie le Cloud sans dépendre d’un jeton de session : le
+   * serveur vérifie le mot de passe Propriétaire avant toute lecture.
+   */
+  const runConsole = async (
+    action: 'list' | 'set_role' | 'set_plan' = 'list',
+    targetId?: string,
+    patch?: { role?: AccountRole; plan?: 'gratuit' | 'premium' }
+  ) => {
+    const email = activeProfile?.email ?? '';
+    if (!ownerPassword.trim()) {
+      setConsoleError('Saisis le mot de passe Propriétaire pour déverrouiller la liste.');
+      return;
+    }
+    setConsoleBusy(true);
+    setConsoleError(null);
+    try {
+      const res = await runOwnerConsole({
+        email,
+        password: ownerPassword,
+        action,
+        targetId: targetId ?? null,
+        role: patch?.role ?? null,
+        plan: patch?.plan ?? null,
+      });
+      if (!res.ok) {
+        setConsoleError(describeOwnerConsoleError(res.error));
+        setConsoleResult(null);
+        return;
+      }
+      setConsoleResult(res);
+      if (action !== 'list') notify('👑 Compte utilisateur mis à jour dans le Cloud.', 'success');
+    } finally {
+      setConsoleBusy(false);
+    }
+  };
+
   const handleUpdateCloudUser = async (
     userId: string,
     patch: { role?: AccountRole; plan?: 'gratuit' | 'premium' }
   ) => {
+    // v80.11 — console déverrouillée : c’est le serveur qui applique, avec le
+    // mot de passe Propriétaire, donc la modification aboutit même sans session.
+    if (consoleResult?.ok) {
+      await runConsole(patch.role ? 'set_role' : 'set_plan', userId, patch);
+      return;
+    }
     const res = await updateUserRoleOrPlanInCloud(userId, patch);
     if (!res.ok) {
       notify(`Erreur mise à jour utilisateur : ${res.error}`, 'error');
@@ -337,7 +429,7 @@ export const OwnerHubScreen: React.FC = () => {
           <div className="rounded-xl bg-white/10 p-3">
             <p className="text-[10px] font-bold uppercase text-amber-200/80">Utilisateurs Cloud</p>
             <p className="mt-1 text-lg font-extrabold">
-              {cloudData?.ok ? cloudData.users.length : state.profiles.length} compte(s)
+              {managedUsers.length > 0 ? managedUsers.length : state.profiles.length} compte(s)
             </p>
             <p className="text-[11px] text-emerald-300">
               {cloudData?.ok ? `${cloudData.totalSessionsCount} sessions Cloud` : 'Sans connexion'}
@@ -603,7 +695,66 @@ export const OwnerHubScreen: React.FC = () => {
               Sans connexion : reconnecte Internet pour gérer les comptes Cloud Supabase.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+              {/* v80.11 — dire pourquoi la liste est vide, et la déverrouiller */}
+              {showUnlockPanel && (
+                <div
+                  className="rounded-xl border border-amber-300 bg-amber-50 p-3 dark:border-amber-900/50 dark:bg-amber-950/30"
+                  data-testid="owner-console-unlock"
+                >
+                  <p className="text-xs font-extrabold text-amber-900 dark:text-amber-200">
+                    {cloudReadFailed
+                      ? 'La lecture automatique du Cloud a échoué.'
+                      : managedUsers.length === 0
+                        ? 'La liste automatique est vide alors que le Cloud contient des comptes.'
+                        : 'Liste incomplète.'}
+                  </p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-amber-900/90 dark:text-amber-200/90">
+                    Sans jeton de session, le Cloud renvoie zéro ligne <b>sans erreur</b> — c’est ce qui laissait
+                    cette table vide. Saisis le mot de passe Propriétaire : le serveur vérifie l’empreinte
+                    (PBKDF2/bcrypt) et renvoie les fiches. Le mot de passe n’est ni enregistré ni journalisé.
+                  </p>
+                  {cloudData?.errorMessage && (
+                    <p className="mt-1 font-mono text-[10px] text-amber-800 dark:text-amber-300">
+                      détail : {cloudData.errorMessage}
+                    </p>
+                  )}
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <input
+                      type="password"
+                      value={ownerPassword}
+                      onChange={(e) => setOwnerPassword(e.target.value)}
+                      placeholder="Mot de passe Propriétaire"
+                      autoComplete="current-password"
+                      className="min-h-[40px] min-w-[220px] flex-1 rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-semibold dark:border-amber-900/60 dark:bg-slate-950 dark:text-white"
+                      data-testid="owner-console-password"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void runConsole('list')}
+                      disabled={consoleBusy}
+                      className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-amber-700 px-3 py-2 text-xs font-bold text-white hover:bg-amber-800 disabled:opacity-50"
+                      data-testid="owner-console-unlock-run"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${consoleBusy ? 'animate-spin' : ''}`} />
+                      {consoleBusy ? 'Vérification…' : 'Déverrouiller la liste'}
+                    </button>
+                  </div>
+                  {consoleError && (
+                    <p className="mt-2 text-[11px] font-bold text-rose-800 dark:text-rose-300" data-testid="owner-console-error">
+                      {consoleError}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {consoleResult?.ok && (
+                <p className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300" data-testid="owner-console-summary">
+                  {summarizeOwnerConsole(consoleRows)}
+                </p>
+              )}
+
+              <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-slate-200 text-[11px] uppercase text-slate-500 dark:border-slate-700">
                   <tr>
@@ -615,7 +766,7 @@ export const OwnerHubScreen: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {(cloudData?.users ?? []).map((u) => (
+                  {managedUsers.map((u) => (
                     <tr key={u.id}>
                       <td className="py-3 pr-3">
                         <p className="font-bold text-slate-900 dark:text-white">{u.name}</p>
@@ -676,7 +827,8 @@ export const OwnerHubScreen: React.FC = () => {
                   ))}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           )}
         </section>
       )}

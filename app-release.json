@@ -1,7 +1,7 @@
 {
-  "releaseId": "v80.10",
-  "version": "80.10",
-  "code": 118,
+  "releaseId": "v80.11",
+  "version": "80.11",
+  "code": 119,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,24 +15,24 @@
     "languages": 50
   },
   "highlights": [
-    "Le Cloud est formaté sans perdre un seul compte (v80.10) — « formater » ne veut pas dire vider : la fonction `format_and_reinsert_cloud()` photographie d’abord les 11 fiches dans `account_backups` (raison `format-v80.10`), puis remet d’aplomb l’état dérivé — rattachements `owner_uid`, empreintes de mot de passe, états vides restaurés depuis une photo, propriétaire unique, fiches/identités orphelines. Aucun `delete`, aucun `truncate` : vérifié par test sur la migration elle-même.",
-    "Le formatage se lance depuis l’écran Stockage, en deux temps (v80.10) — carte « Formater le Cloud et réinsérer les anciens comptes », visible seulement pour le Propriétaire : un premier appui demande confirmation, un second lance. Le serveur refuse tout autre compte (`owner_only`, rien n’est modifié) et chaque passage est journalisé dans `cloud_repair_runs`.",
-    "Une erreur `22P02` expliquée et corrigée (v80.10) — la première exécution échouait parce que `ensure_cloud_account_coverage()` renvoie un `TABLE(profils_crees, archives_creees)` : un composite ne se convertit pas en `jsonb`. Les deux entiers sont désormais capturés séparément, et un test interdit le retour de cette écriture.",
-    "Résultat mesuré sur la base réelle (v80.10) — 11 comptes en place (11 avant), 11 fiches photographiées, 0 fiche créée (aucune identité sans fiche), 0 rattachement manquant, 0 empreinte manquante, 0 état vide à restaurer, 2 archives conservées, 2 fiches gardées sans identifiant Cloud (jamais supprimées).",
-    "Ce qui ne change pas (v80.10) — catalogue inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales, 115 examens, 50 langues. Même clé de signature, mêmes autorisations, API 24 → 34.",
-    "Contrôles (v80.10) — suite applicative complète au vert, dont 9 tests dédiés au formatage sans perte. APK versionCode 118 / versionName 80.10 · cache secure-v118-1."
+    "L’espace des comptes n’est plus vide sans explication (v80.11) — l’écran « Gestionnaire des Comptes & Rôles » lisait `user_profiles` avec la clé publique : sans jeton de session, la RLS renvoie **zéro ligne sans erreur**, donc la table restait vide alors que la base contenait 11 fiches. La lecture automatique signale désormais son erreur, et une console vérifiée par le **mot de passe Propriétaire** (PBKDF2/bcrypt, comme la connexion) renvoie les fiches même sans session.",
+    "L’inventaire Cloud cessait de fonctionner pour une raison de privilèges (v80.11) — la vue `cloud_account_roster` lisait `auth.users` avec les droits de l’appelant, alors qu’`anon` et `authenticated` n’y ont aucun privilège : `42501 permission denied for table users`. Elle est recréée avec un filtrage explicite (« le Propriétaire, ou ma propre fiche »), sans `security_invoker` : aucun élève ne voit les fiches des autres.",
+    "Les actions du Propriétaire aboutissent vraiment (v80.11) — promotion, rétrogradation et Premium passent par la console serveur quand elle est déverrouillée : elles ne dépendent plus d’une session absente. Le compte Fondateur reste protégé (ni rétrogradé, ni dupliqué), les refus sont comptés (10 par 10 minutes) et chaque appel réussi est journalisé sans aucun secret.",
+    "Aucun mot de passe n’est enregistré ni journalisé (v80.11) — il sert à un seul appel, reste en mémoire de l’écran, et le journal serveur (`owner_console_events`) ne contient que l’adresse, l’action, la cible et le résultat.",
+    "Ce qui ne change pas (v80.11) — catalogue inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales, 115 examens, 50 langues. Aucune fiche n’est supprimée : 11 comptes, 2 archives et 2 fiches sans identifiant Cloud restent conservés.",
+    "Contrôles (v80.11) — suite applicative complète au vert, dont 11 tests dédiés à la console Propriétaire. APK versionCode 119 / versionName 80.11 · cache secure-v119-1."
   ],
   "apk": {
-    "version": "80.10",
-    "versionCode": 118,
-    "bytes": 3791182,
-    "sha256": "87c7adf94994057b3e369ed45dcea12ecb23da3bf66e69d9bee98e263391061c",
+    "version": "80.11",
+    "versionCode": 119,
+    "bytes": 3795278,
+    "sha256": "3f96305b141ad16e77aad2347479572f3b62407b4d110678b04d9eda8977a726",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-118.apk",
+    "versionedPath": "/downloads/reussite-offline-119.apk",
     "sizeLabel": "3,79 Mo"
   },
   "windows": {
-    "version": "80.10",
+    "version": "80.11",
     "bytes": 3059,
     "sha256": "da970374fe1e8ed9dd138392f4e7a8ada11f2f49cf90d5a09ee83af00450b8de",
     "path": "/downloads/nova-education-windows.zip",

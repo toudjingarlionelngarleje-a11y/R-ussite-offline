@@ -18,6 +18,8 @@ import {
 import { applyOwnerEntitlements, isOwnerProfile } from './owner';
 // v76.0 — toutes les requêtes Cloud passent par le reverse proxy filtrant.
 import { directFallbackUrl, resolveSupabaseProxyBase, shouldBypassProxy } from './proxyEndpoint';
+// v80.11 — une lecture Cloud refusée doit laisser une trace lisible côté serveur.
+import { reportCloudIncident } from './cloudReports';
 import {
   DEFAULT_SECURITY_CONFIG,
   hasPrototypePollution,
@@ -705,16 +707,27 @@ export async function fetchOwnerCloudSnapshot(): Promise<OwnerCloudSnapshot> {
         }
       : undefined;
 
+    // v80.11 — une lecture refusée ne se tait plus : sans cette ligne, la RLS
+    // renvoyait zéro ligne **sans erreur** et l’écran Propriétaire affichait une
+    // table vide comme si le Cloud n’avait aucun compte.
+    const usersError = usersRes.error?.message?.trim();
+    if (usersError) {
+      void reportCloudIncident({ stage: 'owner-users', code: usersError.slice(0, 180) });
+    }
+
     return {
-      ok: true,
+      ok: !usersError,
       users: (usersRes.data ?? []) as CloudUserRow[],
       contents: (contentsRes.data ?? []) as CloudTeacherContentRow[],
       securityLogs: (logsRes.data ?? []) as CloudSecurityLogRow[],
       ownerSettings,
       totalSessionsCount: sessionsCountRes.count ?? 0,
       totalReportsCount: reportsCountRes.count ?? 0,
+      errorMessage: usersError,
     };
   } catch (err) {
+    const message = err instanceof Error ? err.message : 'Erreur de lecture Cloud';
+    void reportCloudIncident({ stage: 'owner-users', code: `network: ${message}`.slice(0, 180) });
     return {
       ok: false,
       users: [],
@@ -722,7 +735,7 @@ export async function fetchOwnerCloudSnapshot(): Promise<OwnerCloudSnapshot> {
       securityLogs: [],
       totalSessionsCount: 0,
       totalReportsCount: 0,
-      errorMessage: err instanceof Error ? err.message : 'Erreur de lecture Cloud',
+      errorMessage: message,
     };
   }
 }

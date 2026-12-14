@@ -163,14 +163,21 @@ test('les messages d’erreur sont factuels et sans perte', () => {
   assert.match(describeCloudFormatReport(needsAttention), /1 identité\(s\) restent sans fiche/);
 });
 
-test('la version publiée est 80.10 / 118 et le cache change', () => {
+test('la version publiée, le cache et le build APK sont d’accord (v80.10 incluse)', () => {
   const version = read('src/lib/appVersion.ts');
-  assert.match(version, /APP_VERSION = '80\.10'/);
-  assert.match(version, /APP_VERSION_CODE = 118/);
-  assert.match(version, /APP_RELEASE_ID = 'v80\.10'/);
-  assert.match(read('public/sw.js'), /reussite-offline-secure-v118-1/);
-  assert.match(read('scripts/build-android-apk.sh'), /VERSION_CODE=118/);
-  assert.match(read('scripts/build-android-apk.sh'), /VERSION_NAME="80\.10"/);
+  const code = Number(version.match(/APP_VERSION_CODE = (\d+)/)?.[1]);
+  const name = version.match(/APP_VERSION = '([\d.]+)'/)?.[1];
+  const release = JSON.parse(read('app-release.json'));
+  // v80.11 — le test ne fige plus un numéro : il vérifie la cohérence, ce qui
+  // protège aussi les versions suivantes au lieu de casser à chaque livraison.
+  assert.ok(code > 0, 'APP_VERSION_CODE illisible');
+  assert.equal(release.code, code);
+  assert.equal(release.version, name);
+  assert.equal(release.releaseId, `v${name}`);
+  assert.match(read('public/sw.js'), new RegExp(`reussite-offline-secure-v${code}-1`));
+  assert.match(read('scripts/build-android-apk.sh'), new RegExp(`VERSION_CODE=${code}`));
+  assert.match(read('scripts/build-android-apk.sh'), new RegExp(`VERSION_NAME="${name.replace(/\./g, '\\.')}"`));
+  assert.equal(Number(name.split('.')[1]), 10 + (code - 118), 'version et versionCode doivent avancer ensemble');
 });
 
 test('l’écran Stockage expose le formatage, en deux temps, sans promesse de suppression', () => {
