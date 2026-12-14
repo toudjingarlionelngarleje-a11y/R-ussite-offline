@@ -42,6 +42,12 @@ export interface TursoStatus {
   installed: boolean;
   /** Variables d’environnement manquantes, nommées exactement. */
   missing: string[];
+  /** L’adresse de la base est-elle enregistrée ? (lue par le serveur seul.) */
+  hasUrl: boolean;
+  /** Le jeton est-il enregistré ? */
+  hasToken: boolean;
+  /** Hôte de la base, sans jeton : sert à vérifier qu’on vise la bonne base. */
+  urlHost: string;
   counts: Record<string, number>;
   kinds: string[];
   schemaVersion: string | null;
@@ -94,6 +100,9 @@ export function parseTursoStatus(raw: unknown): TursoStatus {
     configured: source.configured === true,
     installed: source.installed === true,
     missing,
+    hasUrl: source.has_url === true,
+    hasToken: source.has_token === true,
+    urlHost: text(source.url_host),
     counts,
     kinds,
     schemaVersion: text(source.schema_version) || null,
@@ -121,6 +130,13 @@ export function describeTursoStatus(status: TursoStatus): string {
     }
   }
   if (!status.configured) {
+    const where = status.urlHost ? ` (adresse enregistrée : ${status.urlHost})` : '';
+    if (status.hasUrl && !status.hasToken) {
+      return `L’adresse de la base est bien enregistrée${where}, mais le jeton Turso manque : ajoute TURSO_AUTH_TOKEN dans les variables d’environnement Vercel, puis redéploie.`;
+    }
+    if (!status.hasUrl && status.hasToken) {
+      return 'Le jeton Turso est enregistré, mais l’adresse de la base manque : ajoute l’URL libsql://… dans les variables d’environnement Vercel, puis redéploie.';
+    }
     return status.missing.length > 0
       ? `Turso n’est pas encore configuré : il manque ${status.missing.join(' et ')} dans les variables d’environnement Vercel.`
       : 'Turso n’est pas encore configuré dans les variables d’environnement Vercel.';
