@@ -147,12 +147,14 @@ test('la liste affichée reste mesurée, jamais inventée', () => {
   assert.equal(ownerConsoleNeedsUnlock({ ok: true, users: result.rows }), false);
 });
 
-test('la version publiée est 80.12 / 120 et le cache change', () => {
+test('version, cache et build APK restent cohérents (règle née en v80.12)', () => {
   const version = read('src/lib/appVersion.ts');
-  assert.match(version, /APP_VERSION = '80\.12'/);
-  assert.match(version, /APP_VERSION_CODE = 120/);
-  assert.match(version, /APP_RELEASE_ID = 'v80\.12'/);
-  assert.match(read('public/sw.js'), /reussite-offline-secure-v120-1/);
-  assert.match(read('scripts/build-android-apk.sh'), /VERSION_CODE=120/);
-  assert.match(read('scripts/build-android-apk.sh'), /VERSION_NAME="80\.12"/);
+  const code = Number(version.match(/APP_VERSION_CODE = (\d+)/)?.[1]);
+  const name = version.match(/APP_VERSION = '([\d.]+)'/)?.[1];
+  const release = JSON.parse(read('app-release.json'));
+  assert.ok(code >= 120, 'le versionCode ne doit jamais reculer');
+  assert.equal(release.code, code);
+  assert.equal(release.version, name);
+  assert.match(read('public/sw.js'), new RegExp(`reussite-offline-secure-v${code}-1`));
+  assert.match(read('scripts/build-android-apk.sh'), new RegExp(`VERSION_CODE=${code}`));
 });
