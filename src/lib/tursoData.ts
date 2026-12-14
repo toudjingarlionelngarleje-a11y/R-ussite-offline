@@ -7,14 +7,17 @@
  * s’authentifie avec **son jeton de session Supabase**.
  *
  * Sur l’APK, l’application est servie depuis `127.0.0.1` : la route n’existe pas
- * sur cet hôte, et Turso n’est donc pas disponible — l’application le dit
- * (`not_available`) au lieu d’échouer sans explication, et continue sur Supabase.
+ * sur cet hôte. Depuis la v80.14, `tursoEndpointUrl()` vise alors l’**origine
+ * publique** de l’application (`https://reussite-offline.vercel.app/api/data`),
+ * et la route autorise les appels de l’APK. Turso fonctionne donc aussi sur le
+ * téléphone.
  */
 import { getSupabaseClient } from './supabaseSync';
 import {
   countTursoProfiles,
   parseTursoStatus,
   tursoEndpointAvailable,
+  tursoEndpointUrl,
   type TursoItem,
   type TursoRow,
   type TursoStatus,
@@ -23,6 +26,7 @@ import {
 export { tursoEndpointAvailable } from './tursoCore';
 
 export const TURSO_ENDPOINT = '/api/data';
+export { tursoEndpointUrl };
 export const TURSO_TIMEOUT_MS = 15_000;
 
 function unavailableStatus(): TursoStatus {
@@ -54,7 +58,7 @@ async function callTurso(
     ? setTimeout(() => controller.abort(), options?.timeoutMs ?? TURSO_TIMEOUT_MS)
     : null;
   try {
-    const response = await fetch(TURSO_ENDPOINT, {
+    const response = await fetch(tursoEndpointUrl(), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ action, ...body }),
