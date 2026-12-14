@@ -136,3 +136,16 @@ lui-même n'est jamais réécrit). Côté production, l'état mesuré le 22/11 :
 L'URL est donc la bonne ; il ne manque que le jeton. Recommandation : le poser
 dans une variable **séparée** (`TURSO_AUTH_TOKEN`), car modifier une variable
 `sensitive` dans Vercel demande de ressaisir toute la valeur.
+
+## v80.13.4 — radiographier la variable sans lire le secret
+
+Le GET renvoie en plus `shape` : pour chaque variable dont le nom contient
+« turso », le nombre de lignes, la longueur totale, et pour chaque fragment sa
+classe (`url`, `token`, `opaque`, `other`) avec sa longueur — **jamais un
+caractère du secret**. Cela permet de constater qu'une valeur contient bien
+deux éléments (l'URL *et* le jeton) même quand la lecture par l'API est
+impossible.
+
+La détection accepte désormais aussi un jeton de format non-JWT : un fragment
+long (≥ 40), opaque, sans schéma d'URL et contenant des chiffres, est pris pour
+le jeton (`OPAQUE_SHAPE`).

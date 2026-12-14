@@ -82,6 +82,12 @@ const TOKEN_KEYS = ['TURSO_AUTH_TOKEN', 'TURSO_TOKEN', 'TURSO_AUTHTOKEN', 'Turso
 
 const URL_SHAPE = /^(libsql|https?):\/\//i;
 const TOKEN_SHAPE = /^ey[A-Za-z0-9_.=-]{10,}$/;
+/**
+ * v80.13.4 — Repli : un jeton Turso peut ne pas être un JWT `eyJ…` (format
+ * d'émetteur variable). Un fragment long, sans schéma d'URL, sans espace et
+ * sans `://` est donc accepté comme jeton. Rien n'est deviné d'autre.
+ */
+const OPAQUE_SHAPE = /^(?=.*\d)[A-Za-z0-9_.=+\-/]{40,}$/;
 
 /**
  * v80.13.2 — Une seule variable peut suffire.
@@ -151,7 +157,7 @@ export function tursoConfig(env = process.env) {
     for (const raw of value.split(/[\s,;]+/).filter(Boolean)) {
       const part = cleanValue(raw);
       if (!url && URL_SHAPE.test(part)) url = part;
-      else if (!token && TOKEN_SHAPE.test(part)) token = part;
+      else if (!token && (TOKEN_SHAPE.test(part) || OPAQUE_SHAPE.test(part))) token = part;
     }
 
     // … ou le jeton collé au bout de l'URL par Turso (`?authToken=…`).
@@ -173,6 +179,34 @@ export function tursoHost(url) {
   } catch {
     return '';
   }
+}
+
+/**
+ * v80.13.4 — Radiographie des variables « turso » : longueurs et classes de
+ * fragments, jamais les caractères du secret. Sert à répondre à « la valeur
+ * contient-elle bien deux éléments ? » sans rien demander à personne.
+ */
+export function tursoShape(env = process.env) {
+  const rows = [];
+  for (const key of Object.keys(env)) {
+    if (!/turso/i.test(key)) continue;
+    const value = typeof env[key] === 'string' ? env[key].trim() : '';
+    if (!value) continue;
+    const parts = value.split(/[\s,;]+/).filter(Boolean);
+    rows.push({
+      key,
+      length: value.length,
+      lines: value.split(/\r?\n/).length,
+      parts: parts.map((raw) => {
+        const part = cleanValue(raw);
+        if (URL_SHAPE.test(part)) return { kind: 'url', length: part.length };
+        if (TOKEN_SHAPE.test(part)) return { kind: 'token', length: part.length };
+        if (OPAQUE_SHAPE.test(part)) return { kind: 'opaque', length: part.length };
+        return { kind: 'other', length: part.length, has_jwt_marker: part.includes('eyJ') };
+      }),
+    });
+  }
+  return rows;
 }
 
 function tursoClient() {
@@ -310,6 +344,7 @@ export default async function handler(req, res) {
       url_host: tursoHost(config.url),
       missing,
       detected_keys: config.detectedKeys,
+      shape: tursoShape(),
       probe,
       kinds: KINDS,
       schema_version: SCHEMA_VERSION,
