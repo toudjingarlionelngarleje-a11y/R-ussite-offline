@@ -120,3 +120,19 @@ forme de la valeur. Une URL sans schéma (`demo-x.turso.io`) est complétée en
 **3. Message précis dans l’application.** Le panneau Propriétaire ne dit plus
 seulement « il manque … » : il distingue « l’adresse est enregistrée (hôte X)
 mais le jeton manque » de « le jeton est enregistré mais l’adresse manque ».
+
+## v80.13.3 — un jeton collé « brut » est nettoyé, jamais altéré
+
+Un jeton copié depuis Turso arrive parfois entouré de guillemets ou précédé de
+`Bearer ` ; la route retire ces habillages avant de s'en servir (le secret
+lui-même n'est jamais réécrit). Côté production, l'état mesuré le 22/11 :
+
+```
+{"has_url":true,"has_token":false,
+ "url_host":"nova-base-toudjingarlionelngarleje-a11y.aws-ap-northeast-1.turso.io",
+ "missing":["TURSO_AUTH_TOKEN"]}
+```
+
+L'URL est donc la bonne ; il ne manque que le jeton. Recommandation : le poser
+dans une variable **séparée** (`TURSO_AUTH_TOKEN`), car modifier une variable
+`sensitive` dans Vercel demande de ressaisir toute la valeur.

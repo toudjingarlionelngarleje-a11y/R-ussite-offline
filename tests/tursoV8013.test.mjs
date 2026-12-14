@@ -145,6 +145,12 @@ test('une seule variable peut porter l’URL et le jeton (v80.13.2)', async () =
     assert.equal(config.token, jwt);
     assert.equal(tursoHost(config.url), 'demo-toudjingar.turso.io');
   }
+  // v80.13.3 : jeton collé « brut » (guillemets, « Bearer ») — nettoyé, jamais altéré.
+  for (const raw of [`"${jwt}"`, `Bearer ${jwt}`, `  ${jwt}  `]) {
+    assert.equal(tursoConfig({ TURSO_AUTH_TOKEN: raw }).token, jwt);
+  }
+  assert.equal(tursoConfig({ TursoBase: `libsql://demo-toudjingar.turso.io\n"${jwt}"` }).token, jwt);
+
   // Jeton collé au bout de l’URL, comme le propose Turso.
   const inline = tursoConfig({ TursoBase: `libsql://demo-toudjingar.turso.io?authToken=${jwt}` });
   assert.equal(inline.token, jwt);
