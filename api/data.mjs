@@ -65,9 +65,56 @@ function supabaseConfig() {
   return { url: url.replace(/\/+$/, ''), anon };
 }
 
+/**
+ * v80.13.1 — Noms de variables Tolérants.
+ *
+ * Constat sur le projet réel : la variable créée s’appelait `TursoBase`, alors
+ * que le code attendait `TURSO_DATABASE_URL` — le panneau répondait donc
+ * « il manque … » alors qu’une valeur était bien saisie. On accepte donc les
+ * noms usuels, et à défaut on reconnaît la valeur à sa forme parmi les variables
+ * dont le nom contient « turso » :
+ *   • une URL (`libsql://…` ou `https://…`) est prise pour l’adresse de la base ;
+ *   • un jeton (chaîne `eyJ…`) est pris pour le jeton d’authentification.
+ * Aucune autre variable du projet n’est lue.
+ */
+const URL_KEYS = ['TURSO_DATABASE_URL', 'TURSO_URL', 'TURSO_DB_URL', 'TURSO_BASE', 'TursoBase', 'TURSOBASE'];
+const TOKEN_KEYS = ['TURSO_AUTH_TOKEN', 'TURSO_TOKEN', 'TURSO_AUTHTOKEN', 'TursoToken', 'TURSOTOKEN'];
+
+export function tursoConfig(env = process.env) {
+  const firstFilled = (keys) =>
+    keys.map((key) => (typeof env[key] === 'string' ? env[key].trim() : '')).find((value) => value) || '';
+
+  const tursoKeys = Object.keys(env)
+    .filter((key) => /turso/i.test(key))
+    .filter((key) => typeof env[key] === 'string' && env[key].trim());
+
+  let url = firstFilled(URL_KEYS);
+  let token = firstFilled(TOKEN_KEYS);
+
+  if (!url) {
+    for (const key of tursoKeys) {
+      const value = env[key].trim();
+      if (/^(libsql|https?):\/\//i.test(value)) {
+        url = value;
+        break;
+      }
+    }
+  }
+  if (!token) {
+    for (const key of tursoKeys) {
+      const value = env[key].trim();
+      if (/^ey[A-Za-z0-9_-]{10,}/.test(value)) {
+        token = value;
+        break;
+      }
+    }
+  }
+
+  return { url: url.trim(), token: token.trim(), detectedKeys: tursoKeys };
+}
+
 function tursoClient() {
-  const rawUrl = process.env.TURSO_DATABASE_URL || '';
-  const token = process.env.TURSO_AUTH_TOKEN || '';
+  const { url: rawUrl, token } = tursoConfig();
   if (!rawUrl || !token) return null;
   const url = rawUrl.startsWith('libsql://') ? rawUrl.replace('libsql://', 'https://') : rawUrl;
   return createClient({ url, authToken: token });
@@ -129,9 +176,10 @@ async function countsByKind(db, caller) {
 export default async function handler(req, res) {
   const db = tursoClient();
   const configured = Boolean(db);
+  const config = tursoConfig();
   const missing = [];
-  if (!process.env.TURSO_DATABASE_URL) missing.push('TURSO_DATABASE_URL');
-  if (!process.env.TURSO_AUTH_TOKEN) missing.push('TURSO_AUTH_TOKEN');
+  if (!config.url) missing.push('TURSO_DATABASE_URL');
+  if (!config.token) missing.push('TURSO_AUTH_TOKEN');
 
   if (req.method === 'OPTIONS') {
     res.statusCode = 204;
@@ -156,7 +204,14 @@ export default async function handler(req, res) {
 
   // `status` répond même sans Turso : c’est le diagnostic qui dit quoi installer.
   if (action === 'status' && !configured) {
-    send(res, 200, { ok: true, configured: false, missing, kinds: KINDS, schema_version: SCHEMA_VERSION });
+    send(res, 200, {
+      ok: true,
+      configured: false,
+      missing,
+      detected_keys: config.detectedKeys,
+      kinds: KINDS,
+      schema_version: SCHEMA_VERSION,
+    });
     return;
   }
 
