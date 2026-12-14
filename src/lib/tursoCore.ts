@@ -232,19 +232,33 @@ export function countTursoProfiles(rows: TursoRow[]): number {
 }
 
 /**
- * La route `/api/data` existe-t-elle sur cette origine ?
+ * v80.14 — Adresse réelle de la route Turso, y compris depuis l’APK.
  *
  * L’APK sert l’application depuis `http://127.0.0.1:<port>` : cette origine
- * n’héberge aucune fonction serveur, donc Turso n’y est pas joignable. On le dit
- * (`not_available`) au lieu de laisser échouer un appel réseau sans explication.
+ * n’héberge aucune fonction serveur. Jusqu’à la v80.13 on répondait donc
+ * « Turso n’est pas joignable » — c’est exactement ce que voyait le téléphone.
+ * Désormais, une origine locale (ou `file:`) vise **l’origine publique** de
+ * l’application, où la route existe ; le site, lui, reste en relatif.
+ *
+ * La route accepte les appels de l’APK (CORS + `Authorization: Bearer`), et le
+ * jeton Turso reste côté serveur.
  */
-export function tursoEndpointAvailable(locationLike?: {
-  protocol?: string;
-  hostname?: string;
-}): boolean {
-  const target = locationLike ?? {};
-  const protocol = target.protocol ?? '';
-  if (protocol !== 'http:' && protocol !== 'https:') return false;
-  const host = (target.hostname ?? '').toLowerCase();
-  return host !== '' && host !== '127.0.0.1' && host !== 'localhost' && host !== '0.0.0.0' && host !== '::1';
+export const TURSO_ENDPOINT_PATH = '/api/data';
+export const TURSO_REMOTE_ORIGIN = 'https://reussite-offline.vercel.app';
+
+const LOCAL_HOSTS = ['127.0.0.1', 'localhost', '0.0.0.0', '::1', '[::1]'];
+
+export function tursoEndpointUrl(locationLike?: { protocol?: string; hostname?: string }): string {
+  const target = locationLike ?? (typeof window !== 'undefined' ? window.location : undefined);
+  if (!target) return TURSO_ENDPOINT_PATH;
+  const protocol = String(target.protocol ?? '');
+  const host = String(target.hostname ?? '').toLowerCase();
+  if (protocol === 'file:' || protocol === '') return `${TURSO_REMOTE_ORIGIN}${TURSO_ENDPOINT_PATH}`;
+  if (host === '' || LOCAL_HOSTS.includes(host)) return `${TURSO_REMOTE_ORIGIN}${TURSO_ENDPOINT_PATH}`;
+  return TURSO_ENDPOINT_PATH;
+}
+
+/** Vrai dès qu’une adresse existe (site ou origine publique de secours). */
+export function tursoEndpointAvailable(locationLike?: { protocol?: string; hostname?: string }): boolean {
+  return tursoEndpointUrl(locationLike) !== '';
 }

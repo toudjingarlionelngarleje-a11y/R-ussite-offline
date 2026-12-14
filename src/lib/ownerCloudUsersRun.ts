@@ -56,7 +56,16 @@ async function callRpc(
 
   const call = (async (): Promise<OwnerConsoleResult> => {
     try {
-      const { data, error } = await sb.rpc(name, args);
+      // v80.14 — même cause que pour la lecture des fiches : au démarrage la
+      // session est encore en cours de restauration, la RPC part alors en
+      // anonyme. On attend la session, et on rejoue une fois après
+      // rafraîchissement si le serveur répond « pas autorisé ».
+      await sb.auth.getSession().catch(() => null);
+      let { data, error } = await sb.rpc(name, args);
+      if (error && (error.code === '42501' || /permission denied|row-level security/i.test(error.message ?? ''))) {
+        await sb.auth.refreshSession().catch(() => null);
+        ({ data, error } = await sb.rpc(name, args));
+      }
       if (error) {
         const code = ownerUsersErrorCode(error);
         void reportCloudIncident({ stage: 'owner-users', code: `${code}: ${error.message ?? ''}`.slice(0, 180) });

@@ -50,6 +50,7 @@ const {
   tursoRowToProfile,
   countTursoProfiles,
   tursoEndpointAvailable,
+  tursoEndpointUrl,
   TURSO_KINDS,
 } = core;
 
@@ -314,11 +315,38 @@ test('un profil fait un aller-retour fidèle vers un document Turso', () => {
   assert.equal(countTursoProfiles([row, { ...row, kind: 'note', id: 'n1' }]), 1);
 });
 
-test('la route n’existe pas sur l’origine locale de l’APK', () => {
-  assert.equal(tursoEndpointAvailable({ protocol: 'https:', hostname: 'reussite-offline.vercel.app' }), true);
-  assert.equal(tursoEndpointAvailable({ protocol: 'http:', hostname: '127.0.0.1' }), false);
-  assert.equal(tursoEndpointAvailable({ protocol: 'http:', hostname: 'localhost' }), false);
-  assert.equal(tursoEndpointAvailable({ protocol: 'file:', hostname: '' }), false);
+test('v80.14 — l’APK joint Turso par l’origine publique', () => {
+  // Sur le site, la route est relative.
+  assert.equal(tursoEndpointUrl({ protocol: 'https:', hostname: 'reussite-offline.vercel.app' }), '/api/data');
+  // Sur l’APK (copie locale), on vise l’origine publique : c’est elle qui porte
+  // la fonction serveur. Avant la v80.14, le téléphone recevait « Turso n’est
+  // pas joignable » — c’est le refus qui a été signalé.
+  for (const host of ['127.0.0.1', 'localhost', '0.0.0.0']) {
+    assert.equal(
+      tursoEndpointUrl({ protocol: 'http:', hostname: host }),
+      'https://reussite-offline.vercel.app/api/data'
+    );
+    assert.equal(tursoEndpointAvailable({ protocol: 'http:', hostname: host }), true);
+  }
+  assert.equal(
+    tursoEndpointUrl({ protocol: 'file:', hostname: '' }),
+    'https://reussite-offline.vercel.app/api/data'
+  );
+});
+
+test('v80.14 — la route accepte l’appel de l’APK (CORS + pré-vol)', async () => {
+  const preflight = fakeRes();
+  await route({ method: 'OPTIONS', headers: {}, url: '/api/data' }, preflight);
+  assert.equal(preflight.statusCode, 204);
+  assert.equal(preflight.headers['access-control-allow-origin'], '*');
+  assert.match(String(preflight.headers['access-control-allow-headers']), /Authorization/i);
+  assert.match(String(preflight.headers['access-control-allow-methods']), /POST/);
+
+  const read = fakeRes();
+  await route({ method: 'GET', headers: {}, url: '/api/data' }, read);
+  assert.equal(read.headers['access-control-allow-origin'], '*');
+  assert.equal(read.headers['access-control-allow-methods'], 'GET, POST, OPTIONS');
+  assert.equal(routeSource.includes("'Access-Control-Allow-Credentials'"), false);
 });
 
 test('l’écran Propriétaire expose le panneau Turso', () => {
@@ -331,12 +359,21 @@ test('l’écran Propriétaire expose le panneau Turso', () => {
   assert.match(read('db/turso-schema.sql'), /create table if not exists app_data/);
 });
 
-test('la version publiée est 80.13 / 121 et le cache change', () => {
+test('version, cache et APK restent cohérents (aucun numéro figé)', () => {
+  // v80.14 — ce test ne fige plus de version : il vérifie que les quatre
+  // sources d’un même numéro s’accordent, sinon chaque livraison cassait la
+  // suite pour une simple raison de numérotation.
   const version = read('src/lib/appVersion.ts');
-  assert.match(version, /APP_VERSION = '80\.13'/);
-  assert.match(version, /APP_VERSION_CODE = 121/);
-  assert.match(version, /APP_RELEASE_ID = 'v80\.13'/);
-  assert.match(read('public/sw.js'), /reussite-offline-secure-v121-1/);
-  assert.match(read('scripts/build-android-apk.sh'), /VERSION_CODE=121/);
-  assert.match(read('scripts/build-android-apk.sh'), /VERSION_NAME="80\.13"/);
+  const name = /APP_VERSION = '([0-9.]+)'/.exec(version)?.[1];
+  const code = /APP_VERSION_CODE = (\d+)/.exec(version)?.[1];
+  const releaseId = /APP_RELEASE_ID = '(v[0-9.]+)'/.exec(version)?.[1];
+  assert.ok(name && code && releaseId, 'appVersion.ts doit déclarer version, code et releaseId');
+  assert.equal(releaseId, `v${name}`);
+  assert.match(read('public/sw.js'), new RegExp(`reussite-offline-secure-v${code}-1`));
+  assert.match(read('scripts/build-android-apk.sh'), new RegExp(`VERSION_CODE=${code}`));
+  assert.match(read('scripts/build-android-apk.sh'), new RegExp(`VERSION_NAME="${name.replace(/\./g, '\\.')}"`));
+  const manifest = JSON.parse(read('app-release.json'));
+  assert.equal(manifest.version, name);
+  assert.equal(manifest.code, Number(code));
+  assert.ok(Number(code) >= 122, 'le code de version ne recule jamais');
 });

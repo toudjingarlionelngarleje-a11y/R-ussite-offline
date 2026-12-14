@@ -52,8 +52,24 @@ const DDL = [
      on conflict (key) do nothing`,
 ];
 
+/**
+ * v80.14 — L’APK sert l’application depuis `http://127.0.0.1` : ses appels
+ * viennent donc d’une autre origine. L’authentification se fait par
+ * `Authorization: Bearer <jeton Supabase>` (jamais par cookie), donc
+ * `Access-Control-Allow-Origin: *` n’ouvre rien de plus qu’un appel public :
+ * sans jeton valide, la route répond 401.
+ */
+function cors(res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Accept');
+  res.setHeader('Access-Control-Max-Age', '600');
+  res.setHeader('Vary', 'Origin');
+}
+
 function send(res, status, body) {
   res.statusCode = status;
+  cors(res);
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   res.end(JSON.stringify(body));
@@ -322,7 +338,9 @@ export default async function handler(req, res) {
 
   if (req.method === 'OPTIONS') {
     res.statusCode = 204;
-    res.setHeader('Allow', 'POST, OPTIONS');
+    cors(res);
+    res.setHeader('Allow', 'GET, POST, OPTIONS');
+    res.setHeader('Content-Length', '0');
     res.end();
     return;
   }

@@ -149,3 +149,37 @@ impossible.
 La détection accepte désormais aussi un jeton de format non-JWT : un fragment
 long (≥ 40), opaque, sans schéma d'URL et contenant des chiffres, est pris pour
 le jeton (`OPAQUE_SHAPE`).
+
+## v80.14 — le téléphone (APK) peut enfin joindre Turso
+
+Deux refus distincts ont été mesurés, pas devinés.
+
+**1. « Turso n’est pas joignable » sur le téléphone.** L’APK sert l’application
+depuis `http://127.0.0.1:<port>` : cette origine n’héberge aucune fonction
+serveur, et `tursoEndpointAvailable()` renvoyait donc `false` — l’espace
+Propriétaire affichait un refus définitif. Depuis la v80.14,
+`tursoEndpointUrl()` vise **l’origine publique** de l’application
+(`https://reussite-offline.vercel.app/api/data`) dès que l’origine est locale
+(`127.0.0.1`, `localhost`, `0.0.0.0`, `file:`). La route répond au pré-vol
+`OPTIONS` et pose `Access-Control-Allow-Origin: *` — l’authentification reste
+un `Authorization: Bearer <jeton Supabase>`, donc sans session valide la route
+répond 401 : le CORS n’ouvre aucune donnée.
+
+**2. `permission denied for table user_profiles`.** Le journal
+`client_cloud_reports` (version 80.13, appareil Android) a enregistré ce refus
+quelques minutes après une connexion réussie du Propriétaire. Cause : la lecture
+des fiches partait **avant** que supabase-js ait restauré la session depuis le
+stockage local ; la requête arrivait en rôle `anon`, à qui la table n’est pas
+accordée. Correctifs :
+
+- `ensureCloudSession()` attend explicitement la session avant la première
+  lecture Propriétaire (`fetchOwnerCloudSnapshot`) ;
+- un refus d’autorisation (`42501`, « permission denied », « row-level
+  security ») déclenche **un** rafraîchissement de jeton puis **un seul** rejeu
+  (`owner_cloud_users()` comme lecture directe) ;
+- à défaut, le message devient `CLOUD_SESSION_HINT` (« Session Cloud absente ou
+  expirée : reconnecte-toi… ») au lieu d’une table vide.
+
+**Livraison** : APK **122 / 80.14**, 3 799 374 octets, SHA-256
+`e471c2f1da26c2fb92fb9ea2c4b8cc8555152b13e175c01efb9e23a94e3b5520`, cache
+`secure-v122-1`, signature v2 + v3, 95 fichiers web embarqués.

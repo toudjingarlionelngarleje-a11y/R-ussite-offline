@@ -668,6 +668,42 @@ export async function syncStateWithSupabase(
   }
 }
 
+/**
+ * v80.14 — « Ça refuse dans mon téléphone » : la cause mesurée.
+ *
+ * `client_cloud_reports` (version 80.13) a enregistré
+ * `permission denied for table user_profiles` : la lecture est partie **sans
+ * jeton de session** (rôle `anon`), alors que le Propriétaire venait de se
+ * connecter. Au démarrage, supabase-js restaure la session depuis le stockage ;
+ * un appel lancé avant la fin de cette restauration part en anonyme et
+ * PostgreSQL refuse la table.
+ *
+ * On attend donc explicitement la session, et si un refus d’autorisation arrive
+ * malgré tout (jeton expiré), on rafraîchit le jeton puis on rejoue **une fois**.
+ */
+async function ensureCloudSession(sb: SupabaseClient): Promise<boolean> {
+  try {
+    const { data } = await sb.auth.getSession();
+    return Boolean(data?.session?.access_token);
+  } catch {
+    return false;
+  }
+}
+
+export function isCloudPermissionError(error: { message?: string; code?: string } | null): boolean {
+  if (!error) return false;
+  const code = (error.code ?? '').trim();
+  const message = (error.message ?? '').toLowerCase();
+  return (
+    code === '42501' ||
+    message.includes('permission denied') ||
+    message.includes('row-level security')
+  );
+}
+
+export const CLOUD_SESSION_HINT =
+  'Session Cloud absente ou expirée : reconnecte-toi au Cloud depuis l’espace Propriétaire, puis relance.';
+
 export async function fetchOwnerCloudSnapshot(): Promise<OwnerCloudSnapshot> {
   const sb = getSupabaseClient();
   if (!sb) {
@@ -683,7 +719,10 @@ export async function fetchOwnerCloudSnapshot(): Promise<OwnerCloudSnapshot> {
   }
 
   try {
-    const [usersRes, contentsRes, logsRes, settingsRes, sessionsCountRes, reportsCountRes] =
+    // La session doit être là **avant** la première requête (voir supra).
+    await ensureCloudSession(sb);
+
+    const [usersFirst, contentsRes, logsRes, settingsRes, sessionsCountRes, reportsCountRes] =
       await Promise.all([
         sb
           .from('user_profiles')
@@ -734,10 +773,29 @@ export async function fetchOwnerCloudSnapshot(): Promise<OwnerCloudSnapshot> {
         }
       : undefined;
 
+    // v80.14 — un refus d’autorisation n’est pas une table vide : on rafraîchit
+    // le jeton et on rejoue une fois avant de renoncer.
+    let usersRes = usersFirst;
+    if (isCloudPermissionError(usersRes.error)) {
+      try {
+        await sb.auth.refreshSession();
+      } catch {
+        /* le rejeu dira ce qu’il en est */
+      }
+      usersRes = await sb
+        .from('user_profiles')
+        .select('id, email, name, role, category, country, plan, streak_days, updated_at')
+        .order('updated_at', { ascending: false })
+        .limit(100);
+    }
+
     // v80.11 — une lecture refusée ne se tait plus : sans cette ligne, la RLS
     // renvoyait zéro ligne **sans erreur** et l’écran Propriétaire affichait une
     // table vide comme si le Cloud n’avait aucun compte.
-    const usersError = usersRes.error?.message?.trim();
+    const refused = isCloudPermissionError(usersRes.error);
+    const usersError = refused
+      ? CLOUD_SESSION_HINT
+      : usersRes.error?.message?.trim();
     if (usersError) {
       void reportCloudIncident({ stage: 'owner-users', code: usersError.slice(0, 180) });
     }
