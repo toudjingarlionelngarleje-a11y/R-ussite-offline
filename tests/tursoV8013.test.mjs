@@ -135,6 +135,27 @@ test('les noms de variables Turso sont tolérants (cas réel « TursoBase »)', 
   assert.deepEqual(tursoConfig({}).url, '');
 });
 
+test('une seule variable peut porter l’URL et le jeton (v80.13.2)', async () => {
+  const { tursoConfig, tursoHost } = await import(join(ROOT, 'api/data.mjs'));
+  const jwt = 'eyJhbGciOiJFZERTQSJ9.eyJhIjoiYiJ9.signature-longue';
+
+  for (const joined of [`libsql://demo-toudjingar.turso.io\n${jwt}`, `libsql://demo-toudjingar.turso.io, ${jwt}`]) {
+    const config = tursoConfig({ TursoBase: joined });
+    assert.equal(config.url, 'libsql://demo-toudjingar.turso.io', 'l’URL ne doit pas avaler le jeton');
+    assert.equal(config.token, jwt);
+    assert.equal(tursoHost(config.url), 'demo-toudjingar.turso.io');
+  }
+  // Jeton collé au bout de l’URL, comme le propose Turso.
+  const inline = tursoConfig({ TursoBase: `libsql://demo-toudjingar.turso.io?authToken=${jwt}` });
+  assert.equal(inline.token, jwt);
+  // URL sans schéma : gardée, complétée à la connexion ; l’hôte reste lisible.
+  assert.equal(tursoConfig({ TursoBase: 'demo-toudjingar.turso.io' }).url, 'demo-toudjingar.turso.io');
+  assert.equal(tursoHost('demo-toudjingar.turso.io'), 'demo-toudjingar.turso.io');
+  // Rien d’inventé quand il n’y a rien.
+  const empty = tursoConfig({});
+  assert.deepEqual([empty.url, empty.token], ['', '']);
+});
+
 test('sans configuration, la route le dit au lieu d’échouer', async () => {
   clearTursoEnv();
   try {
@@ -150,10 +171,21 @@ test('sans configuration, la route le dit au lieu d’échouer', async () => {
     assert.equal(refused.statusCode, 503);
     assert.equal(refused.body.error, 'not_configured');
 
-    const wrongMethod = fakeRes();
-    await route({ method: 'GET', headers: {} }, wrongMethod);
-    assert.equal(wrongMethod.statusCode, 405);
-    assert.equal(wrongMethod.body.error, 'method_not_allowed');
+    // v80.13.2 : un GET sert de diagnostic public (aucune donnée, aucun secret).
+    const diagnostic = fakeRes();
+    await route({ method: 'GET', headers: {}, url: '/api/data' }, diagnostic);
+    assert.equal(diagnostic.statusCode, 200);
+    assert.equal(diagnostic.body.ok, true);
+    assert.equal(diagnostic.body.configured, false);
+    assert.equal(diagnostic.body.has_url, false);
+    assert.equal(diagnostic.body.has_token, false);
+    assert.deepEqual(diagnostic.body.missing.sort(), ['TURSO_AUTH_TOKEN', 'TURSO_DATABASE_URL']);
+    assert.equal(diagnostic.body.probe, null, 'la sonde ne part que sur ?probe=1');
+
+    const otherMethod = fakeRes();
+    await route({ method: 'PUT', headers: {} }, otherMethod);
+    assert.equal(otherMethod.statusCode, 405);
+    assert.equal(otherMethod.body.error, 'method_not_allowed');
   } finally {
     process.env = { ...originalEnv };
   }
@@ -185,6 +217,22 @@ test('le diagnostic se lit sans inventer de valeur', () => {
   assert.equal(missing.configured, false);
   assert.match(describeTursoStatus(missing), /TURSO_AUTH_TOKEN/);
   assert.equal(tursoCanServeProfiles(missing), false);
+
+  // v80.13.2 : dire *lequel* des deux manque, et sur quelle base on pointe.
+  const noToken = parseTursoStatus({
+    ok: true,
+    configured: false,
+    has_url: true,
+    has_token: false,
+    url_host: 'demo-toudjingar.turso.io',
+    missing: ['TURSO_AUTH_TOKEN'],
+  });
+  const noTokenText = describeTursoStatus(noToken);
+  assert.match(noTokenText, /jeton Turso manque/);
+  assert.match(noTokenText, /demo-toudjingar\.turso\.io/);
+
+  const noUrl = parseTursoStatus({ ok: true, configured: false, has_url: false, has_token: true });
+  assert.match(describeTursoStatus(noUrl), /adresse de la base manque/);
 
   const ready = parseTursoStatus({
     ok: true,

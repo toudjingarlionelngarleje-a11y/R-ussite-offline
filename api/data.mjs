@@ -80,43 +80,90 @@ function supabaseConfig() {
 const URL_KEYS = ['TURSO_DATABASE_URL', 'TURSO_URL', 'TURSO_DB_URL', 'TURSO_BASE', 'TursoBase', 'TURSOBASE'];
 const TOKEN_KEYS = ['TURSO_AUTH_TOKEN', 'TURSO_TOKEN', 'TURSO_AUTHTOKEN', 'TursoToken', 'TURSOTOKEN'];
 
+const URL_SHAPE = /^(libsql|https?):\/\//i;
+const TOKEN_SHAPE = /^ey[A-Za-z0-9_.=-]{10,}$/;
+
+/**
+ * v80.13.2 — Une seule variable peut suffire.
+ *
+ * Beaucoup de gens collent l'URL et le jeton dans le **même** champ, séparés par
+ * un espace, une virgule, un point-virgule ou un saut de ligne. On découpe donc
+ * chaque valeur « turso » en fragments et on prend le premier fragment qui a la
+ * forme d'une URL et le premier qui a la forme d'un jeton. On reconnaît aussi
+ * `?authToken=…` collé au bout de l'URL (format de connexion Turso).
+ */
 export function tursoConfig(env = process.env) {
-  const firstFilled = (keys) =>
-    keys.map((key) => (typeof env[key] === 'string' ? env[key].trim() : '')).find((value) => value) || '';
+  const valueOf = (key) => (typeof env[key] === 'string' ? env[key].trim() : '');
+  const tursoKeys = Object.keys(env).filter((key) => /turso/i.test(key) && valueOf(key));
 
-  const tursoKeys = Object.keys(env)
-    .filter((key) => /turso/i.test(key))
-    .filter((key) => typeof env[key] === 'string' && env[key].trim());
+  // Ordre de lecture : les noms explicites d'abord, puis les autres variables
+  // dont le nom parle de Turso, par ordre alphabétique (déterministe).
+  const ordered = [
+    ...URL_KEYS,
+    ...TOKEN_KEYS,
+    ...tursoKeys.filter((key) => !URL_KEYS.includes(key) && !TOKEN_KEYS.includes(key)).sort(),
+  ];
 
-  let url = firstFilled(URL_KEYS);
-  let token = firstFilled(TOKEN_KEYS);
+  let url = '';
+  let token = '';
 
-  if (!url) {
-    for (const key of tursoKeys) {
-      const value = env[key].trim();
-      if (/^(libsql|https?):\/\//i.test(value)) {
-        url = value;
-        break;
-      }
+  // 1) Noms explicites : la valeur fait foi, même si sa forme est inattendue
+  //    (un jeton Turso n'est pas toujours un JWT selon l'émetteur).
+  for (const key of TOKEN_KEYS) {
+    const first = valueOf(key).split(/[\s,;]+/).filter(Boolean)[0];
+    if (first && !URL_SHAPE.test(first)) {
+      token = first;
+      break;
     }
   }
-  if (!token) {
-    for (const key of tursoKeys) {
-      const value = env[key].trim();
-      if (/^ey[A-Za-z0-9_-]{10,}/.test(value)) {
-        token = value;
-        break;
-      }
+  for (const key of URL_KEYS) {
+    const first = valueOf(key).split(/[\s,;]+/).filter(Boolean)[0];
+    if (first && (URL_SHAPE.test(first) || !TOKEN_SHAPE.test(first))) {
+      url = first;
+      break;
+    }
+  }
+
+  // 2) Puis les autres variables « turso », en reconnaissant la forme.
+  for (const key of ordered) {
+    if (url && token) break;
+    const value = valueOf(key);
+    if (!value) continue;
+
+    // Une valeur peut contenir les deux informations, séparées par un espace,
+    // une virgule, un point-virgule ou un saut de ligne.
+    for (const part of value.split(/[\s,;]+/).filter(Boolean)) {
+      if (!url && URL_SHAPE.test(part)) url = part;
+      else if (!token && TOKEN_SHAPE.test(part)) token = part;
+    }
+
+    // … ou le jeton collé au bout de l'URL par Turso (`?authToken=…`).
+    if (!token) {
+      const inline = /[?&]authToken=([^&\s]+)/.exec(value);
+      if (inline) token = decodeURIComponent(inline[1]);
     }
   }
 
   return { url: url.trim(), token: token.trim(), detectedKeys: tursoKeys };
 }
 
+/** Hôte seul : sert au diagnostic public, jamais le jeton ni la chaîne complète. */
+export function tursoHost(url) {
+  if (!url) return '';
+  const full = /^[a-z]+:\/\//i.test(url) ? url : `https://${url}`;
+  try {
+    return new URL(full).hostname || '';
+  } catch {
+    return '';
+  }
+}
+
 function tursoClient() {
   const { url: rawUrl, token } = tursoConfig();
   if (!rawUrl || !token) return null;
-  const url = rawUrl.startsWith('libsql://') ? rawUrl.replace('libsql://', 'https://') : rawUrl;
+  let url = rawUrl;
+  if (/^libsql:\/\//i.test(url)) url = url.replace(/^libsql:\/\//i, 'https://');
+  else if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
   return createClient({ url, authToken: token });
 }
 
@@ -158,6 +205,47 @@ async function identify(req) {
   }
 }
 
+/** Erreur Turso lisible, sans jamais recopier un jeton dans la réponse. */
+function describeError(error) {
+  const raw = error instanceof Error ? error.message : String(error ?? '');
+  const clean = raw.replace(/ey[A-Za-z0-9_.=-]{10,}/g, '[jeton]').slice(0, 180);
+  if (/unauthor|forbidden|401|403|auth/i.test(raw)) return { error: 'unauthorized', message: clean };
+  if (/ENOTFOUND|EAI_AGAIN|fetch failed|ECONN|ETIMEDOUT|network/i.test(raw)) {
+    return { error: 'unreachable', message: clean };
+  }
+  return { error: 'turso_error', message: clean };
+}
+
+/**
+ * v80.13.2 — Sonde de connexion.
+ *
+ * Elle répond à la seule question qui bloque la mise en service : « le jeton
+ * et l'URL permettent-ils vraiment de joindre la base ? ». Le résultat est
+ * gardé 30 s en mémoire pour qu'un rafraîchissement de page ne multiplie pas
+ * les requêtes.
+ */
+let probeCache = { at: 0, value: null };
+
+async function probeTurso(db) {
+  if (!db) return { ok: false, error: 'not_configured' };
+  const now = Date.now();
+  if (probeCache.value && now - probeCache.at < 30_000) return probeCache.value;
+
+  let value;
+  try {
+    await db.execute({ sql: 'select 1 as ok', args: [] });
+    const tables = await db.execute({
+      sql: "select name from sqlite_master where type = 'table' and name in ('app_data','app_meta')",
+      args: [],
+    });
+    value = { ok: true, reachable: true, installed: tables.rows.length === 2 };
+  } catch (error) {
+    value = { ok: false, reachable: false, ...describeError(error) };
+  }
+  probeCache = { at: now, value };
+  return value;
+}
+
 function badKind(kind) {
   return !KINDS.includes(String(kind ?? ''));
 }
@@ -188,8 +276,34 @@ export default async function handler(req, res) {
     return;
   }
 
+  // v80.13.2 — Diagnostic lisible dans n'importe quel navigateur.
+  // Aucune donnée d'élève, aucun secret : seulement « y a-t-il une URL, un
+  // jeton, et la base répond-elle ? ». Les lectures se font toujours en POST,
+  // avec une session Supabase.
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    const wantsProbe = /[?&]probe=1/.test(String(req.url || ''));
+    const probe = wantsProbe ? await probeTurso(db) : null;
+    send(res, 200, {
+      ok: true,
+      action: 'status',
+      route: 'data',
+      configured,
+      has_url: Boolean(config.url),
+      has_token: Boolean(config.token),
+      url_host: tursoHost(config.url),
+      missing,
+      detected_keys: config.detectedKeys,
+      probe,
+      kinds: KINDS,
+      schema_version: SCHEMA_VERSION,
+      hint:
+        'Diagnostic public (aucune donnée, aucun secret). Ajoutez ?probe=1 pour tester la connexion Turso.',
+    });
+    return;
+  }
+
   if (req.method !== 'POST') {
-    send(res, 405, { ok: false, error: 'method_not_allowed', allow: ['POST'] });
+    send(res, 405, { ok: false, error: 'method_not_allowed', allow: ['GET', 'POST'] });
     return;
   }
 
@@ -207,6 +321,9 @@ export default async function handler(req, res) {
     send(res, 200, {
       ok: true,
       configured: false,
+      has_url: Boolean(config.url),
+      has_token: Boolean(config.token),
+      url_host: tursoHost(config.url),
       missing,
       detected_keys: config.detectedKeys,
       kinds: KINDS,
