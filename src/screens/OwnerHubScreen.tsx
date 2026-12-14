@@ -50,6 +50,21 @@ import {
   type OwnerConsoleResult,
 } from '../lib/ownerConsole';
 import { runOwnerCloudUsers, runOwnerUpdateUser } from '../lib/ownerCloudUsersRun';
+// v80.13 — Turso (libSQL) comme base de données des données Cloud.
+import {
+  describeTursoStatus,
+  parseTursoStatus,
+  profileToTursoItem,
+  tursoCanServeProfiles,
+  tursoRowToProfile,
+  type TursoStatus,
+} from '../lib/tursoCore';
+import {
+  fetchTursoStatus,
+  initTursoSchema,
+  listTursoRows,
+  pushProfilesToTurso,
+} from '../lib/tursoData';
 import { AccountRole, Difficulty, OwnerGlobalSettings, Question } from '../types';
 import { NotificationList } from '../components/NotificationCenter';
 import { formatFcfaShort } from '../lib/notifications';
@@ -99,6 +114,12 @@ export const OwnerHubScreen: React.FC = () => {
   const [consoleBusy, setConsoleBusy] = useState(false);
   const [consoleResult, setConsoleResult] = useState<OwnerConsoleResult | null>(null);
   const [consoleError, setConsoleError] = useState<string | null>(null);
+  // v80.13 — état de la base Turso et comptes lus depuis cette base.
+  const [turso, setTurso] = useState<TursoStatus | null>(null);
+  const [tursoBusy, setTursoBusy] = useState(false);
+  const [tursoRows, setTursoRows] = useState<
+    Array<{ id: string; email: string; name: string; role: string; plan: 'gratuit' | 'premium'; streakDays: number }>
+  >([]);
   const [mfaConfirmCode, setMfaConfirmCode] = useState('');
   const [freshRecoveryCodes, setFreshRecoveryCodes] = useState<string[] | null>(null);
   const [mfaBusy, setMfaBusy] = useState(false);
@@ -203,14 +224,49 @@ export const OwnerHubScreen: React.FC = () => {
     }
   }, [refreshCloudSnapshot]);
 
+  /** v80.13 — diagnostic Turso + lecture des comptes depuis Turso si la base les sert. */
+  const refreshTurso = useCallback(async () => {
+    setTursoBusy(true);
+    try {
+      const status = await fetchTursoStatus();
+      setTurso(status);
+      if (tursoCanServeProfiles(status)) {
+        const listed = await listTursoRows('profile');
+        const rows = listed.ok
+          ? listed.rows
+              .map((row) => tursoRowToProfile(row))
+              .filter(
+                (row): row is { id: string; email: string; name: string; role: string; plan: 'gratuit' | 'premium'; streakDays: number; updatedAt: string | null } =>
+                  row !== null
+              )
+              .map((row) => ({
+                id: row.id,
+                email: row.email,
+                name: row.name,
+                role: row.role,
+                plan: row.plan,
+                streakDays: row.streakDays,
+              }))
+          : [];
+        setTursoRows(rows);
+      } else {
+        setTursoRows([]);
+      }
+    } finally {
+      setTursoBusy(false);
+    }
+  }, []);
+
 
   useEffect(() => {
     if (isOwner && isOnline) {
       refreshCloudSnapshot();
       // v80.12 — et la liste serveur, sans mot de passe.
       void refreshOwnerUsers();
+      // v80.13 — état de la base Turso.
+      void refreshTurso();
     }
-  }, [isOwner, isOnline, refreshCloudSnapshot, refreshOwnerUsers]);
+  }, [isOwner, isOnline, refreshCloudSnapshot, refreshOwnerUsers, refreshTurso]);
 
   // Strict Owner Gate
   if (!isOwner) {
@@ -251,7 +307,16 @@ export const OwnerHubScreen: React.FC = () => {
     plan: 'gratuit' | 'premium';
     streak_days: number;
   }> =
-    consoleRows.length > 0
+    tursoRows.length > 0
+      ? tursoRows.map((row) => ({
+          id: row.id,
+          email: row.email,
+          name: row.name,
+          role: row.role as AccountRole,
+          plan: row.plan,
+          streak_days: row.streakDays,
+        }))
+      : consoleRows.length > 0
       ? consoleRows.map((row) => ({
           id: row.id,
           email: row.email,
@@ -282,6 +347,47 @@ export const OwnerHubScreen: React.FC = () => {
       announcementText,
       announcementTone,
     });
+  };
+
+  const handleInitTurso = async () => {
+    setTursoBusy(true);
+    try {
+      const status = await initTursoSchema();
+      setTurso(status);
+      notify(
+        status.installed
+          ? 'Base Turso initialisée : les tables sont prêtes.'
+          : `Initialisation Turso impossible : ${describeTursoStatus(status)}`,
+        status.installed ? 'success' : 'error'
+      );
+    } finally {
+      setTursoBusy(false);
+    }
+  };
+
+  const handleCopyAccountsToTurso = async () => {
+    setTursoBusy(true);
+    try {
+      const items = managedUsers.map((user) =>
+        profileToTursoItem({
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          plan: user.plan,
+          streakDays: user.streak_days,
+        })
+      );
+      const result = await pushProfilesToTurso(items);
+      if (!result.ok) {
+        notify(`Copie vers Turso impossible (${result.error ?? 'erreur'}) : rien n’a été supprimé.`, 'error');
+        return;
+      }
+      notify(`👑 ${result.profiles} compte(s) copié(s) dans Turso.`, 'success');
+      await refreshTurso();
+    } finally {
+      setTursoBusy(false);
+    }
   };
 
   const handleUpdateCloudUser = async (
@@ -802,6 +908,56 @@ export const OwnerHubScreen: React.FC = () => {
                   ))}
                 </tbody>
               </table>
+              </div>
+
+              {/* v80.13 — Turso (libSQL) comme base de données des données Cloud */}
+              <div
+                className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-950/40"
+                data-testid="turso-panel"
+              >
+                <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-900 dark:text-white">
+                  <Database className="h-4 w-4 text-emerald-600" /> Base de données Turso (libSQL)
+                </p>
+                <p
+                  className="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300"
+                  data-testid="turso-status"
+                >
+                  {turso ? describeTursoStatus(turso) : 'Vérification de la base Turso…'}
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void refreshTurso()}
+                    disabled={tursoBusy}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200"
+                    data-testid="turso-refresh"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${tursoBusy ? 'animate-spin' : ''}`} /> Vérifier
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleInitTurso()}
+                    disabled={tursoBusy || !turso?.configured}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-slate-800 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-slate-900 disabled:opacity-50"
+                    data-testid="turso-init"
+                  >
+                    <Database className="h-3.5 w-3.5" /> Initialiser la base Turso
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyAccountsToTurso()}
+                    disabled={tursoBusy || !turso?.installed || managedUsers.length === 0}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                    data-testid="turso-copy"
+                  >
+                    <Cloud className="h-3.5 w-3.5" /> Copier les comptes dans Turso
+                  </button>
+                </div>
+                <p className="mt-2 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+                  Le jeton Turso reste côté serveur (fonction <span className="font-mono">/api/data</span>) :
+                  l’application s’authentifie avec la session Supabase, chaque lecture est filtrée par compte, et aucune
+                  donnée n’est supprimée (upserts uniquement). Sur l’APK hors connexion, la liste reste servie par Supabase.
+                </p>
               </div>
             </>
           )}

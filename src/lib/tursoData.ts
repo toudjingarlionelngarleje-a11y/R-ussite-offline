@@ -1,0 +1,131 @@
+/**
+ * v80.13 — Accès réseau à la base Turso, via la fonction serveur `/api/data`.
+ *
+ * Pourquoi un relais : le jeton Turso (`TURSO_AUTH_TOKEN`) donne un accès total
+ * à la base. Le placer dans le bundle de l’application (site ou APK) le
+ * publierait à tout le monde. Il reste donc côté serveur, et l’application
+ * s’authentifie avec **son jeton de session Supabase**.
+ *
+ * Sur l’APK, l’application est servie depuis `127.0.0.1` : la route n’existe pas
+ * sur cet hôte, et Turso n’est donc pas disponible — l’application le dit
+ * (`not_available`) au lieu d’échouer sans explication, et continue sur Supabase.
+ */
+import { getSupabaseClient } from './supabaseSync';
+import {
+  countTursoProfiles,
+  parseTursoStatus,
+  tursoEndpointAvailable,
+  type TursoItem,
+  type TursoRow,
+  type TursoStatus,
+} from './tursoCore';
+
+export { tursoEndpointAvailable } from './tursoCore';
+
+export const TURSO_ENDPOINT = '/api/data';
+export const TURSO_TIMEOUT_MS = 15_000;
+
+function unavailableStatus(): TursoStatus {
+  return parseTursoStatus({ ok: false, error: 'not_available', missing: [] });
+}
+
+async function accessToken(): Promise<string | null> {
+  const sb = getSupabaseClient();
+  if (!sb) return null;
+  try {
+    const { data } = await sb.auth.getSession();
+    return data.session?.access_token ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function callTurso(
+  action: string,
+  body: Record<string, unknown> = {},
+  options?: { timeoutMs?: number }
+): Promise<Record<string, unknown>> {
+  if (!tursoEndpointAvailable()) return { ok: false, error: 'not_available' };
+  const token = await accessToken();
+  if (!token) return { ok: false, error: 'unauthorized' };
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller
+    ? setTimeout(() => controller.abort(), options?.timeoutMs ?? TURSO_TIMEOUT_MS)
+    : null;
+  try {
+    const response = await fetch(TURSO_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action, ...body }),
+      signal: controller?.signal,
+    });
+    const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!response.ok && !payload.error) return { ok: false, error: 'turso_error' };
+    return payload;
+  } catch {
+    return { ok: false, error: 'timeout' };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/** Diagnostic : configuration, schéma, compteurs. Ne lève jamais. */
+export async function fetchTursoStatus(options?: { timeoutMs?: number }): Promise<TursoStatus> {
+  if (!tursoEndpointAvailable()) return unavailableStatus();
+  const raw = await callTurso('status', {}, options);
+  return parseTursoStatus(raw);
+}
+
+/** Crée le schéma (Propriétaire uniquement). */
+export async function initTursoSchema(): Promise<TursoStatus> {
+  const raw = await callTurso('init');
+  if (raw.ok !== true) return parseTursoStatus(raw);
+  return fetchTursoStatus();
+}
+
+/** Écrit un lot de documents (upserts). */
+export async function pushTursoItems(items: TursoItem[]): Promise<{ ok: boolean; written: number; error?: string }> {
+  if (items.length === 0) return { ok: true, written: 0 };
+  const raw = await callTurso('put_many', { items });
+  const written = typeof raw.written === 'number' ? raw.written : 0;
+  if (raw.ok !== true) {
+    return { ok: false, written: 0, error: typeof raw.error === 'string' ? raw.error : 'turso_error' };
+  }
+  return { ok: true, written };
+}
+
+/** Lit les documents d’un type (filtrés par le serveur selon l’identité). */
+export async function listTursoRows(kind?: string): Promise<{ ok: boolean; rows: TursoRow[]; error?: string }> {
+  const raw = await callTurso('list', kind ? { kind } : {});
+  if (raw.ok !== true) {
+    return { ok: false, rows: [], error: typeof raw.error === 'string' ? raw.error : 'turso_error' };
+  }
+  const rows = Array.isArray(raw.rows) ? (raw.rows as TursoRow[]) : [];
+  return { ok: true, rows };
+}
+
+/** Copie les fiches (comptes) vers Turso ; renvoie le nombre réellement écrit. */
+export async function pushProfilesToTurso(items: TursoItem[]): Promise<{
+  ok: boolean;
+  written: number;
+  profiles: number;
+  error?: string;
+}> {
+  const result = await pushTursoItems(items);
+  return {
+    ok: result.ok,
+    written: result.written,
+    profiles: countTursoProfiles(
+      items.map((item) => ({
+        owner_uid: item.owner_uid ?? '',
+        kind: item.kind,
+        id: item.id,
+        email: item.email ?? null,
+        payload: JSON.stringify(item.payload),
+        updated_at: item.updated_at,
+      }))
+    ),
+    error: result.error,
+  };
+}

@@ -1,0 +1,290 @@
+/**
+ * v80.13 — « Utilise Turso comme base de données pour l’application. »
+ *
+ * Route serverless (Vercel) qui fait le pont entre l’application et Turso
+ * (libSQL/SQLite) :
+ *
+ *   • le jeton Turso reste **côté serveur** (`TURSO_AUTH_TOKEN`), jamais dans le
+ *     bundle de l’application ;
+ *   • l’appelant est authentifié par **son jeton de session Supabase**, vérifié
+ *     auprès de Supabase (`/auth/v1/user`) puis auprès de la fonction `is_owner()`
+ *     pour savoir s’il est Propriétaire ;
+ *   • chaque lecture ajoute `owner_uid = <uid>` côté serveur : un élève ne peut
+ *     donc jamais lire les lignes d’un autre, même en trafiquant la requête ;
+ *   • aucune suppression n’existe : les écritures sont des upserts.
+ *
+ * Actions (POST JSON) : `status`, `init`, `put`, `put_many`, `list`.
+ */
+
+import { createClient } from '@libsql/client/web';
+
+const OWNER_EMAIL = 'toudjingarlionelngarleje@gmail.com';
+const SCHEMA_VERSION = '1';
+
+/** Types de données acceptés — tout autre `kind` est refusé. */
+export const KINDS = [
+  'profile',
+  'session',
+  'note',
+  'flashcard_review',
+  'teacher_content',
+  'owner_settings',
+  'archive',
+  'security_log',
+  'error_report',
+  'method_session',
+];
+
+const DDL = [
+  `create table if not exists app_data (
+     owner_uid text not null,
+     kind text not null,
+     id text not null,
+     email text,
+     payload text not null,
+     updated_at text not null,
+     primary key (kind, id)
+   )`,
+  'create index if not exists app_data_owner_kind on app_data (owner_uid, kind)',
+  'create index if not exists app_data_kind on app_data (kind, updated_at)',
+  `create table if not exists app_meta (key text primary key, value text not null)`,
+  `insert into app_meta (key, value) values ('schema_version', '${SCHEMA_VERSION}')
+     on conflict (key) do nothing`,
+];
+
+function send(res, status, body) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(JSON.stringify(body));
+}
+
+function supabaseConfig() {
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
+  const anon = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
+  return { url: url.replace(/\/+$/, ''), anon };
+}
+
+function tursoClient() {
+  const rawUrl = process.env.TURSO_DATABASE_URL || '';
+  const token = process.env.TURSO_AUTH_TOKEN || '';
+  if (!rawUrl || !token) return null;
+  const url = rawUrl.startsWith('libsql://') ? rawUrl.replace('libsql://', 'https://') : rawUrl;
+  return createClient({ url, authToken: token });
+}
+
+/** Vérifie le jeton Supabase puis le statut Propriétaire. */
+async function identify(req) {
+  const header = String(req.headers.authorization || '');
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  const { url, anon } = supabaseConfig();
+  if (!token || !url || !anon) return null;
+
+  try {
+    const userRes = await fetch(`${url}/auth/v1/user`, {
+      headers: { apikey: anon, Authorization: `Bearer ${token}` },
+    });
+    if (!userRes.ok) return null;
+    const user = await userRes.json();
+    if (!user?.id) return null;
+
+    let owner = String(user.email || '').toLowerCase() === OWNER_EMAIL;
+    if (!owner) {
+      const ownerRes = await fetch(`${url}/rest/v1/rpc/is_owner`, {
+        method: 'POST',
+        headers: {
+          apikey: anon,
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: '{}',
+      });
+      if (ownerRes.ok) {
+        const value = await ownerRes.json().catch(() => false);
+        owner = value === true;
+      }
+    }
+
+    return { uid: user.id, email: String(user.email || '').toLowerCase(), owner };
+  } catch {
+    return null;
+  }
+}
+
+function badKind(kind) {
+  return !KINDS.includes(String(kind ?? ''));
+}
+
+async function countsByKind(db, caller) {
+  const sql = caller.owner
+    ? 'select kind, count(*) as n from app_data group by kind'
+    : 'select kind, count(*) as n from app_data where owner_uid = ? group by kind';
+  const args = caller.owner ? [] : [caller.uid];
+  const result = await db.execute({ sql, args });
+  const counts = {};
+  for (const row of result.rows) counts[String(row.kind)] = Number(row.n ?? 0);
+  return counts;
+}
+
+export default async function handler(req, res) {
+  const db = tursoClient();
+  const configured = Boolean(db);
+  const missing = [];
+  if (!process.env.TURSO_DATABASE_URL) missing.push('TURSO_DATABASE_URL');
+  if (!process.env.TURSO_AUTH_TOKEN) missing.push('TURSO_AUTH_TOKEN');
+
+  if (req.method === 'OPTIONS') {
+    res.statusCode = 204;
+    res.setHeader('Allow', 'POST, OPTIONS');
+    res.end();
+    return;
+  }
+
+  if (req.method !== 'POST') {
+    send(res, 405, { ok: false, error: 'method_not_allowed', allow: ['POST'] });
+    return;
+  }
+
+  let body = {};
+  try {
+    body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+  } catch {
+    send(res, 400, { ok: false, error: 'invalid_body' });
+    return;
+  }
+  const action = String(body.action || 'status');
+
+  // `status` répond même sans Turso : c’est le diagnostic qui dit quoi installer.
+  if (action === 'status' && !configured) {
+    send(res, 200, { ok: true, configured: false, missing, kinds: KINDS, schema_version: SCHEMA_VERSION });
+    return;
+  }
+
+  if (!configured) {
+    send(res, 503, { ok: false, error: 'not_configured', missing });
+    return;
+  }
+
+  const caller = await identify(req);
+  if (!caller) {
+    send(res, 401, { ok: false, error: 'unauthorized' });
+    return;
+  }
+
+  try {
+    if (action === 'status') {
+      const tableCheck = await db.execute({
+        sql: "select name from sqlite_master where type = 'table' and name in ('app_data','app_meta')",
+        args: [],
+      });
+      const installed = tableCheck.rows.length === 2;
+      const counts = installed ? await countsByKind(db, caller) : {};
+      send(res, 200, {
+        ok: true,
+        configured: true,
+        installed,
+        counts,
+        kinds: KINDS,
+        schema_version: SCHEMA_VERSION,
+        owner: caller.owner,
+        missing: [],
+      });
+      return;
+    }
+
+    if (action === 'init') {
+      if (!caller.owner) {
+        send(res, 403, { ok: false, error: 'owner_only' });
+        return;
+      }
+      for (const sql of DDL) await db.execute({ sql, args: [] });
+      send(res, 200, { ok: true, installed: true, schema_version: SCHEMA_VERSION });
+      return;
+    }
+
+    if (action === 'put' || action === 'put_many') {
+      const items = action === 'put' ? [body.item] : Array.isArray(body.items) ? body.items : [];
+      if (items.length === 0) {
+        send(res, 400, { ok: false, error: 'no_items' });
+        return;
+      }
+      if (items.length > 2000) {
+        send(res, 400, { ok: false, error: 'too_many_items', limit: 2000 });
+        return;
+      }
+      const statements = [];
+      for (const raw of items) {
+        const item = raw || {};
+        if (badKind(item.kind) || !item.id) {
+          send(res, 400, { ok: false, error: 'invalid_item', kind: item.kind });
+          return;
+        }
+        // Le propriétaire peut écrire dans n'importe quelle fiche ; un élève,
+        // uniquement dans la sienne. `owner_uid` vient du jeton, jamais du corps.
+        const ownerUid = caller.owner && item.owner_uid ? String(item.owner_uid) : caller.uid;
+        statements.push({
+          sql: `insert into app_data (owner_uid, kind, id, email, payload, updated_at)
+                values (?, ?, ?, ?, ?, ?)
+                on conflict (kind, id) do update set
+                  owner_uid = excluded.owner_uid,
+                  email = excluded.email,
+                  payload = excluded.payload,
+                  updated_at = excluded.updated_at`,
+          args: [
+            ownerUid,
+            String(item.kind),
+            String(item.id),
+            item.email ? String(item.email) : null,
+            JSON.stringify(item.payload ?? {}),
+            String(item.updated_at || new Date().toISOString()),
+          ],
+        });
+      }
+      await db.batch(statements, 'write');
+      send(res, 200, { ok: true, written: statements.length });
+      return;
+    }
+
+    if (action === 'list') {
+      const kind = body.kind ? String(body.kind) : null;
+      if (kind && badKind(kind)) {
+        send(res, 400, { ok: false, error: 'invalid_kind', kind });
+        return;
+      }
+      const where = [];
+      const args = [];
+      if (kind) {
+        where.push('kind = ?');
+        args.push(kind);
+      }
+      if (!caller.owner) {
+        where.push('owner_uid = ?');
+        args.push(caller.uid);
+      }
+      const sql = `select owner_uid, kind, id, email, payload, updated_at from app_data${
+        where.length ? ` where ${where.join(' and ')}` : ''
+      } order by updated_at desc limit 2000`;
+      const result = await db.execute({ sql, args });
+      send(res, 200, {
+        ok: true,
+        rows: result.rows.map((row) => ({
+          owner_uid: String(row.owner_uid),
+          kind: String(row.kind),
+          id: String(row.id),
+          email: row.email === null ? null : String(row.email),
+          payload: String(row.payload),
+          updated_at: String(row.updated_at),
+        })),
+      });
+      return;
+    }
+
+    send(res, 400, { ok: false, error: 'unknown_action', action });
+  } catch (error) {
+    send(res, 502, {
+      ok: false,
+      error: 'turso_error',
+      message: error instanceof Error ? error.message.slice(0, 200) : 'inconnue',
+    });
+  }
+}
