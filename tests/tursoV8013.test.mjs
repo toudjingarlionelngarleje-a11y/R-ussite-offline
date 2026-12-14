@@ -83,8 +83,9 @@ function clearTursoEnv() {
 }
 
 test('le jeton Turso reste côté serveur', () => {
-  assert.match(routeSource, /process\.env\.TURSO_AUTH_TOKEN/);
-  assert.match(routeSource, /process\.env\.TURSO_DATABASE_URL/);
+  assert.match(routeSource, /TOKEN_KEYS = \[\s*'TURSO_AUTH_TOKEN'/);
+  assert.match(routeSource, /URL_KEYS = \['TURSO_DATABASE_URL'/);
+  assert.match(routeSource, /tursoConfig\(env = process\.env\)/);
   for (const file of ['src/lib/tursoCore.ts', 'src/lib/tursoData.ts', 'src/screens/OwnerHubScreen.tsx']) {
     const content = read(file);
     assert.equal(
@@ -111,6 +112,27 @@ test('la route filtre par identité et ne supprime jamais', () => {
     assert.ok(TURSO_KINDS.includes(kind), `kind manquant : ${kind}`);
     assert.match(routeSource, new RegExp(`'${kind}'`));
   }
+});
+
+test('les noms de variables Turso sont tolérants (cas réel « TursoBase »)', async () => {
+  const { tursoConfig } = await import(join(ROOT, 'api/data.mjs'));
+  const alias = tursoConfig({
+    TursoBase: 'libsql://demo-toudjingar.turso.io',
+    VITE_SUPABASE_URL: 'https://bfccjtyaoiubvlpflyee.supabase.co',
+    VITE_SUPABASE_ANON_KEY: 'eyJ2IjoieCJ9',
+  });
+  assert.equal(alias.url, 'libsql://demo-toudjingar.turso.io', 'TursoBase doit être reconnue comme l’URL');
+  assert.equal(alias.token, '', 'le jeton ne doit pas être déduit d’une variable Supabase');
+
+  const named = tursoConfig({ TURSO_DATABASE_URL: 'libsql://a.turso.io', TURSO_AUTH_TOKEN: 'eyJhbGciOiJIUzI1NiJ9.abc' });
+  assert.equal(named.url, 'libsql://a.turso.io');
+  assert.equal(named.token, 'eyJhbGciOiJIUzI1NiJ9.abc');
+
+  // Un jeton posé dans une variable au nom approchant est reconnu par sa forme.
+  const shaped = tursoConfig({ TursoToken: 'eyJhbGciOiJIUzI1NiJ9.xyz', VITE_SUPABASE_ANON_KEY: 'eyJ2IjoieCJ9' });
+  assert.equal(shaped.token, 'eyJhbGciOiJIUzI1NiJ9.xyz');
+
+  assert.deepEqual(tursoConfig({}).url, '');
 });
 
 test('sans configuration, la route le dit au lieu d’échouer', async () => {
