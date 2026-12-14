@@ -92,6 +92,17 @@ const TOKEN_SHAPE = /^ey[A-Za-z0-9_.=-]{10,}$/;
  * forme d'une URL et le premier qui a la forme d'un jeton. On reconnaît aussi
  * `?authToken=…` collé au bout de l'URL (format de connexion Turso).
  */
+/**
+ * v80.13.3 — Un jeton collé « brut » arrive souvent entouré de guillemets ou
+ * précédé de « Bearer ». On nettoie sans jamais modifier le secret lui-même.
+ */
+function cleanValue(value) {
+  return value
+    .replace(/^[\s"'`]+|[\s"'`]+$/g, '')
+    .replace(/^bearer\s+/i, '')
+    .trim();
+}
+
 export function tursoConfig(env = process.env) {
   const valueOf = (key) => (typeof env[key] === 'string' ? env[key].trim() : '');
   const tursoKeys = Object.keys(env).filter((key) => /turso/i.test(key) && valueOf(key));
@@ -110,14 +121,19 @@ export function tursoConfig(env = process.env) {
   // 1) Noms explicites : la valeur fait foi, même si sa forme est inattendue
   //    (un jeton Turso n'est pas toujours un JWT selon l'émetteur).
   for (const key of TOKEN_KEYS) {
-    const first = valueOf(key).split(/[\s,;]+/).filter(Boolean)[0];
+    const first = cleanValue(
+      valueOf(key)
+        .replace(/^bearer\s+/i, '')
+        .split(/[\s,;]+/)
+        .filter(Boolean)[0] || ''
+    );
     if (first && !URL_SHAPE.test(first)) {
       token = first;
       break;
     }
   }
   for (const key of URL_KEYS) {
-    const first = valueOf(key).split(/[\s,;]+/).filter(Boolean)[0];
+    const first = cleanValue(valueOf(key).split(/[\s,;]+/).filter(Boolean)[0] || '');
     if (first && (URL_SHAPE.test(first) || !TOKEN_SHAPE.test(first))) {
       url = first;
       break;
@@ -132,7 +148,8 @@ export function tursoConfig(env = process.env) {
 
     // Une valeur peut contenir les deux informations, séparées par un espace,
     // une virgule, un point-virgule ou un saut de ligne.
-    for (const part of value.split(/[\s,;]+/).filter(Boolean)) {
+    for (const raw of value.split(/[\s,;]+/).filter(Boolean)) {
+      const part = cleanValue(raw);
       if (!url && URL_SHAPE.test(part)) url = part;
       else if (!token && TOKEN_SHAPE.test(part)) token = part;
     }
@@ -140,7 +157,7 @@ export function tursoConfig(env = process.env) {
     // … ou le jeton collé au bout de l'URL par Turso (`?authToken=…`).
     if (!token) {
       const inline = /[?&]authToken=([^&\s]+)/.exec(value);
-      if (inline) token = decodeURIComponent(inline[1]);
+      if (inline) token = cleanValue(decodeURIComponent(inline[1]));
     }
   }
 
