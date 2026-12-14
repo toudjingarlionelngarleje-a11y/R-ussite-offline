@@ -44,6 +44,38 @@ export function resolveSupabaseProxyBase(input: ProxyResolutionInput): string | 
   return `${PRODUCTION_ORIGIN}${SUPABASE_PROXY_PATH}`;
 }
 
+/**
+ * v80.9 — Une réponse du proxy n’est pas forcément une réponse de Supabase.
+ *
+ * Défaut mesuré : le proxy `/api/supabase` est le **seul** chemin du Cloud sur le
+ * site. Quand il répond 429 (quota de 50 requêtes/minute dépassé) ou 5xx, la
+ * requête échouait alors que le projet Supabase, lui, répondait parfaitement —
+ * l’élève voyait « le Cloud ne marche pas » sans aucune issue.
+ *
+ * Règle : une réponse **proxy** en 429 ou 5xx (reconnaissable à l’en-tête
+ * `x-supabase-proxy`) est rejouée une fois **en direct**. Les refus de sécurité
+ * du proxy (400/401/403) ne sont jamais contournés.
+ */
+export const PROXY_HEADER = 'x-supabase-proxy';
+export const PROXY_HEADER_VALUE = 'nova-waf-v1';
+
+export function isProxyResponse(headers: { get(name: string): string | null } | undefined | null): boolean {
+  try {
+    return Boolean(headers && (headers.get(PROXY_HEADER) ?? '').startsWith('nova-waf'));
+  } catch {
+    return false;
+  }
+}
+
+/** Faut-il rejouer cette réponse en direct (panne du proxy, pas refus de sécurité) ? */
+export function shouldBypassProxy(
+  status: number,
+  headers: { get(name: string): string | null } | undefined | null
+): boolean {
+  if (!isProxyResponse(headers)) return false;
+  return status === 429 || status >= 500;
+}
+
 /** Remplace une URL de proxy par l’URL directe du projet (secours réseau). */
 export function directFallbackUrl(url: string, proxyBase: string | null, supabaseUrl: string | null): string | null {
   if (!proxyBase || !supabaseUrl) return null;

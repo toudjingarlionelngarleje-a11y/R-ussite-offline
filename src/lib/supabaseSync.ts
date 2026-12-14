@@ -17,7 +17,7 @@ import {
 } from '../types';
 import { applyOwnerEntitlements, isOwnerProfile } from './owner';
 // v76.0 — toutes les requêtes Cloud passent par le reverse proxy filtrant.
-import { directFallbackUrl, resolveSupabaseProxyBase } from './proxyEndpoint';
+import { directFallbackUrl, resolveSupabaseProxyBase, shouldBypassProxy } from './proxyEndpoint';
 import {
   DEFAULT_SECURITY_CONFIG,
   hasPrototypePollution,
@@ -73,14 +73,25 @@ export function getSupabaseProxyBase(): string | null {
   return proxyBase;
 }
 
-/** Secours : si le proxy est injoignable (réseau), on retente une fois en direct. */
+/**
+ * v80.9 — Secours du proxy.
+ *
+ * Le proxy `/api/supabase` est le premier chemin, jamais le seul : s’il est
+ * injoignable **ou s’il répond 429/5xx** (quota, panne de fonction), la même
+ * requête est rejouée une fois **en direct** sur le projet Supabase. Un refus de
+ * sécurité du proxy (400/401/403) n’est jamais contourné.
+ */
 async function fetchViaProxy(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
   if (!proxyBase || !url.startsWith(proxyBase)) return fetch(input as RequestInfo, init);
+  const fallback = directFallbackUrl(url, proxyBase, supabaseUrl ?? null);
   try {
-    return await fetch(input as RequestInfo, init);
+    const response = await fetch(input as RequestInfo, init);
+    if (fallback && shouldBypassProxy(response.status, response.headers)) {
+      return await fetch(fallback, init);
+    }
+    return response;
   } catch (error) {
-    const fallback = directFallbackUrl(url, proxyBase, supabaseUrl ?? null);
     if (!fallback) throw error;
     return fetch(fallback, init);
   }

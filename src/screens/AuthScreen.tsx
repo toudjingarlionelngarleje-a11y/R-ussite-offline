@@ -23,6 +23,7 @@ import { DEFAULT_CHOICES, readConsent, writeConsent } from '../lib/consent';
 import { BRAND_LOGO } from '../lib/branding';
 import { APP_VERSION } from '../lib/appVersion';
 import { forceAppRefresh } from '../lib/forceRefresh';
+import { diagnoseAndReportCloud, type CloudSelfTestResult } from '../lib/cloudDiagnostics';
 
 export const AuthScreen: React.FC = () => {
   const {
@@ -54,6 +55,17 @@ export const AuthScreen: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   // v80.7 — un serveur muet n'est pas un refus : l'écran le dit et propose de réessayer.
   const [networkIssue, setNetworkIssue] = useState(false);
+  // v80.9 — diagnostic mesuré, affiché sur place quand le serveur ne répond pas.
+  const [cloudTest, setCloudTest] = useState<(CloudSelfTestResult & { incidentId: string | null }) | null>(null);
+  const [testingCloud, setTestingCloud] = useState(false);
+  const runCloudTest = async () => {
+    setTestingCloud(true);
+    try {
+      setCloudTest(await diagnoseAndReportCloud('auth-screen'));
+    } finally {
+      setTestingCloud(false);
+    }
+  };
   const [busy, setBusy] = useState(false);
   // v74.0 — le contrat de confidentialité doit être accepté avant la création du compte.
   const [policyAccepted, setPolicyAccepted] = useState(false);
@@ -599,6 +611,30 @@ export const AuthScreen: React.FC = () => {
                 <span className="font-bold">Aucun échec n’a été compté.</span> Ton mot de passe
                 n’a pas été jugé : c’est le serveur qui ne répond pas encore. Vérifie le Wi-Fi ou
                 les données mobiles, puis touche de nouveau « Se connecter ».
+                <button
+                  type="button"
+                  onClick={() => void runCloudTest()}
+                  disabled={testingCloud}
+                  className="mt-2 block font-bold underline decoration-dotted underline-offset-2 disabled:opacity-60"
+                  data-testid="auth-cloud-selftest"
+                >
+                  {testingCloud ? 'Test en cours…' : 'Tester la liaison Cloud maintenant'}
+                </button>
+                {cloudTest && (
+                  <span className="mt-1 block font-semibold" data-testid="auth-cloud-selftest-result">
+                    {cloudTest.summary}
+                    {cloudTest.steps.map((step) => (
+                      <span key={step.key} className="mt-0.5 block">
+                        {step.ok ? '✓' : '✗'} {step.label} — {step.detail}
+                      </span>
+                    ))}
+                    {cloudTest.incidentId ? (
+                      <span className="mt-1 block font-mono text-[10px]">
+                        Incident : {cloudTest.incidentId}
+                      </span>
+                    ) : null}
+                  </span>
+                )}
               </div>
             )}
 

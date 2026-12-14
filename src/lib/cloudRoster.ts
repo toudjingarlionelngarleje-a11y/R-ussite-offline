@@ -14,6 +14,7 @@
  * politiques RLS existantes : un élève voit sa fiche, le Propriétaire voit tout.
  */
 import { getSupabaseClient } from './supabaseSync';
+import { reportCloudIncident } from './cloudReports';
 
 /** Ligne telle que la vue la renvoie. */
 export interface CloudRosterRow {
@@ -137,6 +138,12 @@ export async function fetchCloudRoster(client?: RosterClient): Promise<{
         }))
       : [];
 
+    if (profileError?.message) {
+      // v80.9 — l'inventaire ne peut pas être lu : l'incident part au serveur avec
+      // le message exact (souvent un refus RLS faute de session, ou un 429 du proxy).
+      void reportCloudIncident({ stage: 'roster', code: profileError.message });
+    }
+
     return {
       rows,
       archives,
@@ -144,11 +151,8 @@ export async function fetchCloudRoster(client?: RosterClient): Promise<{
       error: profileError?.message,
     };
   } catch (error) {
-    return {
-      rows: [],
-      archives: [],
-      summary: empty,
-      error: error instanceof Error ? error.message : 'Erreur réseau Cloud.',
-    };
+    const message = error instanceof Error ? error.message : 'Erreur réseau Cloud.';
+    void reportCloudIncident({ stage: 'roster', code: message });
+    return { rows: [], archives: [], summary: empty, error: message };
   }
 }
