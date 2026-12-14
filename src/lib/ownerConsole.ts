@@ -97,11 +97,11 @@ export function parseOwnerConsoleResult(raw: unknown): OwnerConsoleResult {
 export function describeOwnerConsoleError(code?: string | null): string {
   switch ((code ?? '').trim()) {
     case 'not_owner':
-      return 'Cette adresse n’est pas le compte Propriétaire : la console reste fermée. Rien n’a été lu.';
+      return 'Le Cloud a refusé la lecture : ce compte n’est pas reconnu comme Propriétaire. Rien n’a été lu.';
+    case 'session_required':
+      return 'Ta session Cloud n’est pas ouverte. Reconnecte-toi une fois avec ton mot de passe habituel : la liste s’ouvrira ensuite toute seule, sans rien redemander.';
     case 'invalid_credentials':
-      return 'Mot de passe Propriétaire incorrect. Rien n’a été lu ni modifié.';
-    case 'rate_limited':
-      return 'Trop de tentatives : réessaie dans 10 minutes. Rien n’a été lu ni modifié.';
+      return 'Lecture refusée par le serveur. Rien n’a été lu ni modifié.';
     case 'owner_protected':
       return 'Le compte Fondateur est protégé : ni rétrogradé, ni dupliqué.';
     case 'target_required':

@@ -1,7 +1,7 @@
 {
-  "releaseId": "v80.11",
-  "version": "80.11",
-  "code": 119,
+  "releaseId": "v80.12",
+  "version": "80.12",
+  "code": 120,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,24 +15,24 @@
     "languages": 50
   },
   "highlights": [
-    "L’espace des comptes n’est plus vide sans explication (v80.11) — l’écran « Gestionnaire des Comptes & Rôles » lisait `user_profiles` avec la clé publique : sans jeton de session, la RLS renvoie **zéro ligne sans erreur**, donc la table restait vide alors que la base contenait 11 fiches. La lecture automatique signale désormais son erreur, et une console vérifiée par le **mot de passe Propriétaire** (PBKDF2/bcrypt, comme la connexion) renvoie les fiches même sans session.",
-    "L’inventaire Cloud cessait de fonctionner pour une raison de privilèges (v80.11) — la vue `cloud_account_roster` lisait `auth.users` avec les droits de l’appelant, alors qu’`anon` et `authenticated` n’y ont aucun privilège : `42501 permission denied for table users`. Elle est recréée avec un filtrage explicite (« le Propriétaire, ou ma propre fiche »), sans `security_invoker` : aucun élève ne voit les fiches des autres.",
-    "Les actions du Propriétaire aboutissent vraiment (v80.11) — promotion, rétrogradation et Premium passent par la console serveur quand elle est déverrouillée : elles ne dépendent plus d’une session absente. Le compte Fondateur reste protégé (ni rétrogradé, ni dupliqué), les refus sont comptés (10 par 10 minutes) et chaque appel réussi est journalisé sans aucun secret.",
-    "Aucun mot de passe n’est enregistré ni journalisé (v80.11) — il sert à un seul appel, reste en mémoire de l’écran, et le journal serveur (`owner_console_events`) ne contient que l’adresse, l’action, la cible et le résultat.",
-    "Ce qui ne change pas (v80.11) — catalogue inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales, 115 examens, 50 langues. Aucune fiche n’est supprimée : 11 comptes, 2 archives et 2 fiches sans identifiant Cloud restent conservés.",
-    "Contrôles (v80.11) — suite applicative complète au vert, dont 11 tests dédiés à la console Propriétaire. APK versionCode 119 / versionName 80.11 · cache secure-v119-1."
+    "Plus de mot de passe pour voir la liste des comptes (v80.12) — la liste se lit avec la session du Propriétaire via `owner_cloud_users()` : une requête, aucune saisie. Les changements de rôle et de plan passent par `owner_update_user()`, elles aussi réservées au Propriétaire authentifié ; le compte Fondateur reste protégé et chaque appel est journalisé sans secret.",
+    "La vraie cause du « ça ne marche pas » : le chemin réseau (v80.12) — le journal `client_cloud_reports` de l’appareil du Propriétaire contenait deux erreurs mesurées : `owner-users TypeError: Failed to fetch` et `owner-console network: TypeError: Failed to fetch`. Le Cloud passait **d’abord** par le proxy `/api/supabase` ; depuis cette version l’application parle **en direct** au projet Supabase et n’utilise le proxy qu’en secours si le réseau lâche.",
+    "Un seul point d’entrée supprimé (v80.12) — la console par mot de passe de la v80.11 (`owner_console`) est retirée de la base et de l’interface : plus de champ de mot de passe, plus d’appel anonyme possible.",
+    "Les erreurs Cloud restent lisibles (v80.12) — si la liste ne peut pas être lue, l’écran dit exactement pourquoi (session à rouvrir, refus, réseau) et propose « Réessayer la lecture », jamais une table vide muette.",
+    "Ce qui ne change pas (v80.12) — catalogue inchangé : 250 matières, 150 000 chapitres, 150 145 QCM, 9 570 annales, 115 examens, 50 langues. Aucune fiche supprimée : 11 comptes, 2 archives, 2 fiches sans identifiant Cloud conservées.",
+    "Contrôles (v80.12) — suite applicative complète au vert, dont 8 tests dédiés. APK versionCode 120 / versionName 80.12 · cache secure-v120-1."
   ],
   "apk": {
-    "version": "80.11",
-    "versionCode": 119,
+    "version": "80.12",
+    "versionCode": 120,
     "bytes": 3795278,
-    "sha256": "3f96305b141ad16e77aad2347479572f3b62407b4d110678b04d9eda8977a726",
+    "sha256": "85bb7271f6ea60433d236ab5cbe1f46b01d37f0d96e587834267506714d15d15",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-119.apk",
+    "versionedPath": "/downloads/reussite-offline-120.apk",
     "sizeLabel": "3,79 Mo"
   },
   "windows": {
-    "version": "80.11",
+    "version": "80.12",
     "bytes": 3059,
     "sha256": "da970374fe1e8ed9dd138392f4e7a8ada11f2f49cf90d5a09ee83af00450b8de",
     "path": "/downloads/nova-education-windows.zip",

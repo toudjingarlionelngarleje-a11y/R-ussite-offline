@@ -76,6 +76,27 @@ export function shouldBypassProxy(
   return status === 429 || status >= 500;
 }
 
+/**
+ * v80.12 — Le chemin **direct** est devenu le principal.
+ *
+ * Défaut mesuré (journal `client_cloud_reports`, v80.11) : sur l’appareil du
+ * Propriétaire, **toutes** les requêtes Cloud échouaient en
+ * `TypeError: Failed to fetch` — le proxy `/api/supabase` était le premier
+ * chemin et son échec réseau n’était pas rattrapé. Le client parle désormais au
+ * projet Supabase en direct, et n’utilise le proxy qu’en **secours** : ce
+ * fichier fournit l’URL de secours correspondante.
+ */
+export function proxyFallbackUrl(
+  url: string,
+  proxyBase: string | null,
+  supabaseUrl: string | null
+): string | null {
+  if (!proxyBase || !supabaseUrl) return null;
+  const direct = supabaseUrl.replace(/\/+$/, '');
+  if (!url.startsWith(direct)) return null;
+  return `${proxyBase}${url.slice(direct.length)}`;
+}
+
 /** Remplace une URL de proxy par l’URL directe du projet (secours réseau). */
 export function directFallbackUrl(url: string, proxyBase: string | null, supabaseUrl: string | null): string | null {
   if (!proxyBase || !supabaseUrl) return null;

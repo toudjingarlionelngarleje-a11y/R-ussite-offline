@@ -17,7 +17,7 @@ import {
 } from '../types';
 import { applyOwnerEntitlements, isOwnerProfile } from './owner';
 // v76.0 — toutes les requêtes Cloud passent par le reverse proxy filtrant.
-import { directFallbackUrl, resolveSupabaseProxyBase, shouldBypassProxy } from './proxyEndpoint';
+import { directFallbackUrl, proxyFallbackUrl, resolveSupabaseProxyBase, shouldBypassProxy } from './proxyEndpoint';
 // v80.11 — une lecture Cloud refusée doit laisser une trace lisible côté serveur.
 import { reportCloudIncident } from './cloudReports';
 import {
@@ -52,13 +52,15 @@ export function getSupabaseUrl(): string | null {
 }
 
 /**
- * v76.0 — Adresse réellement appelée : le proxy filtrant `/api/supabase`
- * (quota 50 req/min + WAF) quand il est disponible, sinon le projet direct.
+ * v80.12 — Adresse réellement appelée : **le projet Supabase en direct**.
+ *
+ * Le proxy `/api/supabase` reste installé, mais il n’est plus le premier chemin :
+ * mesuré en v80.11, il renvoyait `TypeError: Failed to fetch` depuis l’appareil
+ * du Propriétaire, ce qui rendait le Cloud entièrement muet (liste des comptes
+ * comprise). Le proxy sert désormais de **secours** (`fetchWithProxyFallback`).
  */
 export function getSupabaseRequestBase(): string | null {
-  const direct = getSupabaseUrl();
-  if (!direct) return null;
-  return proxyBase ?? direct;
+  return getSupabaseUrl();
 }
 
 const proxyBase: string | null =
@@ -76,26 +78,51 @@ export function getSupabaseProxyBase(): string | null {
 }
 
 /**
- * v80.9 — Secours du proxy.
+ * v80.12 — Direct d’abord, proxy en secours (l’inverse de la v80.9).
  *
- * Le proxy `/api/supabase` est le premier chemin, jamais le seul : s’il est
- * injoignable **ou s’il répond 429/5xx** (quota, panne de fonction), la même
- * requête est rejouée une fois **en direct** sur le projet Supabase. Un refus de
- * sécurité du proxy (400/401/403) n’est jamais contourné.
+ * Mesure qui a motivé l’inversion : `client_cloud_reports` contenait, pour
+ * l’appareil du Propriétaire, `TypeError: Failed to fetch` sur **les deux**
+ * requêtes Cloud (liste des comptes et console) alors que l’application
+ * parvenait à joindre le réseau. Le proxy n’était donc pas un accélérateur mais
+ * un point de panne unique.
+ *
+ * Règles :
+ *   • la requête part **en direct** sur le projet Supabase ;
+ *   • si elle échoue au niveau réseau, elle est rejouée **une fois** via le proxy ;
+ *   • si l’adresse configurée est déjà le proxy (`VITE_SUPABASE_PROXY_URL`), une
+ *     réponse 429/5xx de ce proxy est rejouée en direct — un refus de sécurité
+ *     (400/401/403) n’est jamais contourné.
  */
-async function fetchViaProxy(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+async function fetchWithProxyFallback(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-  if (!proxyBase || !url.startsWith(proxyBase)) return fetch(input as RequestInfo, init);
-  const fallback = directFallbackUrl(url, proxyBase, supabaseUrl ?? null);
-  try {
-    const response = await fetch(input as RequestInfo, init);
-    if (fallback && shouldBypassProxy(response.status, response.headers)) {
-      return await fetch(fallback, init);
+  const direct = supabaseUrl ? supabaseUrl.replace(/\/+$/, '') : null;
+
+  // Cas 1 : l’appel vise déjà le proxy (configuration explicite) → secours direct.
+  if (proxyBase && url.startsWith(proxyBase)) {
+    const fallback = directFallbackUrl(url, proxyBase, supabaseUrl ?? null);
+    try {
+      const response = await fetch(input as RequestInfo, init);
+      if (fallback && shouldBypassProxy(response.status, response.headers)) {
+        return await fetch(fallback, init);
+      }
+      return response;
+    } catch (error) {
+      if (!fallback) throw error;
+      return fetch(fallback, init);
     }
-    return response;
+  }
+
+  // Cas 2 : appel direct (par défaut) → secours proxy si le réseau lâche.
+  try {
+    return await fetch(input as RequestInfo, init);
   } catch (error) {
+    const fallback = direct ? proxyFallbackUrl(url, proxyBase, direct) : null;
     if (!fallback) throw error;
-    return fetch(fallback, init);
+    try {
+      return await fetch(fallback, init);
+    } catch {
+      throw error;
+    }
   }
 }
 
@@ -116,7 +143,7 @@ export function getSupabaseClient(): SupabaseClient | null {
       global: {
         // v76.0 — repli vers l’adresse directe uniquement en cas de panne réseau
         // du proxy : un refus (403/429) n’est jamais contourné.
-        fetch: fetchViaProxy,
+        fetch: fetchWithProxyFallback,
       },
     });
   }

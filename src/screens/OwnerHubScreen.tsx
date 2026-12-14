@@ -49,7 +49,7 @@ import {
   summarizeOwnerConsole,
   type OwnerConsoleResult,
 } from '../lib/ownerConsole';
-import { runOwnerConsole } from '../lib/ownerConsoleRun';
+import { runOwnerCloudUsers, runOwnerUpdateUser } from '../lib/ownerCloudUsersRun';
 import { AccountRole, Difficulty, OwnerGlobalSettings, Question } from '../types';
 import { NotificationList } from '../components/NotificationCenter';
 import { formatFcfaShort } from '../lib/notifications';
@@ -94,8 +94,8 @@ export const OwnerHubScreen: React.FC = () => {
   const [notificationFilter, setNotificationFilter] = useState<OwnerNotificationFilter>('all');
   const [cloudData, setCloudData] = useState<OwnerCloudSnapshot | null>(null);
   const [loadingCloud, setLoadingCloud] = useState(false);
-  // v80.11 — console vérifiée par mot de passe (jamais stocké : état d’écran).
-  const [ownerPassword, setOwnerPassword] = useState('');
+  // v80.12 — la liste des comptes se lit avec la session courante : plus aucun
+  // mot de passe à ressaisir dans cet écran.
   const [consoleBusy, setConsoleBusy] = useState(false);
   const [consoleResult, setConsoleResult] = useState<OwnerConsoleResult | null>(null);
   const [consoleError, setConsoleError] = useState<string | null>(null);
@@ -180,11 +180,37 @@ export const OwnerHubScreen: React.FC = () => {
     setLoadingCloud(false);
   }, [isOnline]);
 
+  /**
+   * v80.12 — Lecture directe de la liste par `owner_cloud_users()` (session
+   * courante, aucune saisie de mot de passe). Si la RPC n’est pas disponible ou
+   * si la session manque, on retombe sur la lecture habituelle puis on affiche
+   * la raison exacte — jamais une table vide muette.
+   */
+  const refreshOwnerUsers = useCallback(async () => {
+    setConsoleBusy(true);
+    setConsoleError(null);
+    try {
+      const res = await runOwnerCloudUsers();
+      if (res.ok) {
+        setConsoleResult(res);
+        return;
+      }
+      setConsoleResult(null);
+      setConsoleError(describeOwnerConsoleError(res.error));
+      void refreshCloudSnapshot();
+    } finally {
+      setConsoleBusy(false);
+    }
+  }, [refreshCloudSnapshot]);
+
+
   useEffect(() => {
     if (isOwner && isOnline) {
       refreshCloudSnapshot();
+      // v80.12 — et la liste serveur, sans mot de passe.
+      void refreshOwnerUsers();
     }
-  }, [isOwner, isOnline, refreshCloudSnapshot]);
+  }, [isOwner, isOnline, refreshCloudSnapshot, refreshOwnerUsers]);
 
   // Strict Owner Gate
   if (!isOwner) {
@@ -258,60 +284,24 @@ export const OwnerHubScreen: React.FC = () => {
     });
   };
 
-  /**
-   * v80.11 — Lit ou modifie le Cloud sans dépendre d’un jeton de session : le
-   * serveur vérifie le mot de passe Propriétaire avant toute lecture.
-   */
-  const runConsole = async (
-    action: 'list' | 'set_role' | 'set_plan' = 'list',
-    targetId?: string,
-    patch?: { role?: AccountRole; plan?: 'gratuit' | 'premium' }
-  ) => {
-    const email = activeProfile?.email ?? '';
-    if (!ownerPassword.trim()) {
-      setConsoleError('Saisis le mot de passe Propriétaire pour déverrouiller la liste.');
-      return;
-    }
-    setConsoleBusy(true);
-    setConsoleError(null);
-    try {
-      const res = await runOwnerConsole({
-        email,
-        password: ownerPassword,
-        action,
-        targetId: targetId ?? null,
-        role: patch?.role ?? null,
-        plan: patch?.plan ?? null,
-      });
-      if (!res.ok) {
-        setConsoleError(describeOwnerConsoleError(res.error));
-        setConsoleResult(null);
-        return;
-      }
-      setConsoleResult(res);
-      if (action !== 'list') notify('👑 Compte utilisateur mis à jour dans le Cloud.', 'success');
-    } finally {
-      setConsoleBusy(false);
-    }
-  };
-
   const handleUpdateCloudUser = async (
     userId: string,
     patch: { role?: AccountRole; plan?: 'gratuit' | 'premium' }
   ) => {
-    // v80.11 — console déverrouillée : c’est le serveur qui applique, avec le
-    // mot de passe Propriétaire, donc la modification aboutit même sans session.
-    if (consoleResult?.ok) {
-      await runConsole(patch.role ? 'set_role' : 'set_plan', userId, patch);
-      return;
-    }
-    const res = await updateUserRoleOrPlanInCloud(userId, patch);
+    // v80.12 — le serveur applique le changement avec la session du Propriétaire.
+    const res = await runOwnerUpdateUser(userId, patch);
     if (!res.ok) {
-      notify(`Erreur mise à jour utilisateur : ${res.error}`, 'error');
+      const fallback = await updateUserRoleOrPlanInCloud(userId, patch);
+      if (!fallback.ok) {
+        notify(`Erreur mise à jour utilisateur : ${describeOwnerConsoleError(res.error)}`, 'error');
+        return;
+      }
+      notify('👑 Compte utilisateur mis à jour dans Supabase !', 'success');
+      void refreshCloudSnapshot();
       return;
     }
-    notify('👑 Compte utilisateur mis à jour dans Supabase !', 'success');
-    refreshCloudSnapshot();
+    setConsoleResult(res);
+    notify('👑 Compte utilisateur mis à jour dans le Cloud.', 'success');
   };
 
   const handleDeleteCloudContent = async (id: string) => {
@@ -682,10 +672,14 @@ export const OwnerHubScreen: React.FC = () => {
               </p>
             </div>
             <button
-              onClick={refreshCloudSnapshot}
+              onClick={() => {
+                void refreshCloudSnapshot();
+                void refreshOwnerUsers();
+              }}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold hover:bg-slate-50 dark:border-slate-700"
+              data-testid="owner-users-refresh"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loadingCloud ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-3.5 w-3.5 ${loadingCloud || consoleBusy ? 'animate-spin' : ''}`} />
               Rafraîchir
             </button>
           </div>
@@ -696,55 +690,36 @@ export const OwnerHubScreen: React.FC = () => {
             </p>
           ) : (
             <>
-              {/* v80.11 — dire pourquoi la liste est vide, et la déverrouiller */}
+              {/* v80.12 — dire pourquoi la liste est vide, sans demander de mot de passe */}
               {showUnlockPanel && (
                 <div
                   className="rounded-xl border border-amber-300 bg-amber-50 p-3 dark:border-amber-900/50 dark:bg-amber-950/30"
-                  data-testid="owner-console-unlock"
+                  data-testid="owner-users-notice"
                 >
                   <p className="text-xs font-extrabold text-amber-900 dark:text-amber-200">
-                    {cloudReadFailed
-                      ? 'La lecture automatique du Cloud a échoué.'
-                      : managedUsers.length === 0
-                        ? 'La liste automatique est vide alors que le Cloud contient des comptes.'
-                        : 'Liste incomplète.'}
+                    {consoleError
+                      ? 'La liste n’a pas pu être lue.'
+                      : 'La liste est vide pour le moment.'}
                   </p>
                   <p className="mt-1 text-[11px] leading-relaxed text-amber-900/90 dark:text-amber-200/90">
-                    Sans jeton de session, le Cloud renvoie zéro ligne <b>sans erreur</b> — c’est ce qui laissait
-                    cette table vide. Saisis le mot de passe Propriétaire : le serveur vérifie l’empreinte
-                    (PBKDF2/bcrypt) et renvoie les fiches. Le mot de passe n’est ni enregistré ni journalisé.
+                    {consoleError ??
+                      'Le Cloud n’a rien renvoyé. Appuie sur « Rafraîchir » ; si la liste reste vide, reconnecte-toi une fois avec ton mot de passe habituel : la session Cloud s’ouvre et la liste s’affiche ensuite toute seule.'}
                   </p>
                   {cloudData?.errorMessage && (
                     <p className="mt-1 font-mono text-[10px] text-amber-800 dark:text-amber-300">
                       détail : {cloudData.errorMessage}
                     </p>
                   )}
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <input
-                      type="password"
-                      value={ownerPassword}
-                      onChange={(e) => setOwnerPassword(e.target.value)}
-                      placeholder="Mot de passe Propriétaire"
-                      autoComplete="current-password"
-                      className="min-h-[40px] min-w-[220px] flex-1 rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-semibold dark:border-amber-900/60 dark:bg-slate-950 dark:text-white"
-                      data-testid="owner-console-password"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => void runConsole('list')}
-                      disabled={consoleBusy}
-                      className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-amber-700 px-3 py-2 text-xs font-bold text-white hover:bg-amber-800 disabled:opacity-50"
-                      data-testid="owner-console-unlock-run"
-                    >
-                      <RefreshCw className={`h-3.5 w-3.5 ${consoleBusy ? 'animate-spin' : ''}`} />
-                      {consoleBusy ? 'Vérification…' : 'Déverrouiller la liste'}
-                    </button>
-                  </div>
-                  {consoleError && (
-                    <p className="mt-2 text-[11px] font-bold text-rose-800 dark:text-rose-300" data-testid="owner-console-error">
-                      {consoleError}
-                    </p>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => { void refreshCloudSnapshot(); void refreshOwnerUsers(); }}
+                    disabled={consoleBusy}
+                    className="mt-2 inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-amber-700 px-3 py-2 text-xs font-bold text-white hover:bg-amber-800 disabled:opacity-50"
+                    data-testid="owner-users-retry"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${consoleBusy ? 'animate-spin' : ''}`} />
+                    {consoleBusy ? 'Lecture…' : 'Réessayer la lecture'}
+                  </button>
                 </div>
               )}
 
