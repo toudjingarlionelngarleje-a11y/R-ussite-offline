@@ -157,6 +157,21 @@ test('une seule variable peut porter l’URL et le jeton (v80.13.2)', async () =
   // URL sans schéma : gardée, complétée à la connexion ; l’hôte reste lisible.
   assert.equal(tursoConfig({ TursoBase: 'demo-toudjingar.turso.io' }).url, 'demo-toudjingar.turso.io');
   assert.equal(tursoHost('demo-toudjingar.turso.io'), 'demo-toudjingar.turso.io');
+  // v80.13.4 : jeton d’un format non-JWT (long, opaque) accepté lui aussi.
+  const opaque = 'k9Xq2LmZ7TbV4nHs8RcW1GfD6JpY3NuE5AoQ0ItKxBySd';
+  assert.equal(tursoConfig({ TursoBase: `libsql://demo-toudjingar.turso.io\n${opaque}` }).token, opaque);
+
+  // Radiographie : longueurs et classes, jamais les caractères du secret.
+  const { tursoShape } = await import(join(ROOT, 'api/data.mjs'));
+  const shape = tursoShape({ TursoBase: `libsql://demo-toudjingar.turso.io\n${jwt}` });
+  assert.equal(shape.length, 1);
+  assert.deepEqual(
+    shape[0].parts.map((part) => part.kind),
+    ['url', 'token']
+  );
+  const seen = JSON.stringify(shape);
+  assert.equal(seen.includes(jwt), false, 'la radiographie ne doit jamais recopier le jeton');
+
   // Rien d’inventé quand il n’y a rien.
   const empty = tursoConfig({});
   assert.deepEqual([empty.url, empty.token], ['', '']);
