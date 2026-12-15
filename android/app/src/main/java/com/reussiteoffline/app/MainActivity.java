@@ -57,6 +57,9 @@ public class MainActivity extends Activity {
     private static final String REMOTE_URL = "https://reussite-offline.vercel.app/";
     private static final String HOST = "reussite-offline.vercel.app";
     private static final String LOCAL_HOST = "127.0.0.1";
+    /** v80.17 — préférences locales : le port du serveur d’assets y est mémorisé. */
+    private static final String PREFS_NAME = "reussite_offline_prefs";
+    private static final String PREF_ASSET_PORT = "asset_server_port";
     private static final String LOCAL_ASSETS_ROOT = "www";
     private static final int REQ_NOTIFICATIONS = 1001;
     private static final int REQ_MICROPHONE = 1002;
@@ -125,11 +128,23 @@ public class MainActivity extends Activity {
         dispatchAuthCallback(getIntent());
     }
 
-    /** Démarre le serveur local d’assets et renvoie l’URL de l’application. */
+    /**
+     * v80.17 — Démarre le serveur local d’assets et renvoie l’URL de l’application.
+     *
+     * Le port est **mémorisé** : l’origine `http://127.0.0.1:<port>` reste la même
+     * à chaque lancement. C’est ce qui conserve la session Cloud (localStorage) et
+     * la progression hors ligne (IndexedDB) — sans quoi l’écran des comptes
+     * répondait « session absente » à chaque ouverture de l’application.
+     */
     private String startLocalServer() {
         try {
-            assetServer = new LocalAssetServer(getApplicationContext(), LOCAL_ASSETS_ROOT);
+            int remembered = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getInt(PREF_ASSET_PORT, 0);
+            assetServer = new LocalAssetServer(getApplicationContext(), LOCAL_ASSETS_ROOT, remembered);
             int port = assetServer.start();
+            getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                    .edit()
+                    .putInt(PREF_ASSET_PORT, port)
+                    .apply();
             return "http://" + LOCAL_HOST + ":" + port + "/index.html?source=apk&v=67";
         } catch (Exception e) {
             assetServer = null;
