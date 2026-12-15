@@ -83,6 +83,8 @@ import {
   verifyArchiveInCloud,
   verifyProfileInCloud,
 } from '../lib/supabaseSync';
+// v80.17 — session Cloud : mémorisation en mémoire pour la rouvrir depuis l’écran des comptes.
+import { forgetCloudLogin, rememberCloudLogin } from '../lib/cloudSessionRepair';
 // v75.0 — l’identité Cloud est vérifiée par le serveur (GoTrue + PBKDF2 en base).
 import {
   createCloudAccount,
@@ -2993,6 +2995,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         );
       }
 
+      // v80.17 — le mot de passe vient d'être prouvé : il reste en mémoire vive du
+      // processus (jamais sur le disque) pour rouvrir la session Cloud en un geste
+      // depuis l'écran des comptes, quand GoTrue n'a pas rendu de jeton.
+      rememberCloudLogin(normalizedFound.email, password);
+
       setScreen(normalizedFound.onboardingCompleted ? 'dashboard' : 'onboarding-exam');
       notify(
         cloudLogin?.failure === 'session-not-opened'
@@ -3281,6 +3288,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   /** Fermeture complète : la session Google est révoquée côté serveur. */
   const logoutAndForgetGoogle = useCallback(() => {
     void signOutGoogleSession();
+    // v80.17 — plus aucun identifiant Cloud en mémoire après une déconnexion.
+    forgetCloudLogin();
     clearTwoFactorSessionVerification();
     setTwoFactorVerifiedProfileId(null);
     setState((prev) => ({ ...prev, activeProfileId: null }));
@@ -3487,6 +3496,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const logout = useCallback(() => {
     // v67.0 — la déconnexion révoque aussi la session Google (aucun jeton oublié).
     void signOutGoogleSession();
+    // v80.17 — plus aucun identifiant Cloud en mémoire après une déconnexion.
+    forgetCloudLogin();
     clearTwoFactorSessionVerification();
     setTwoFactorVerifiedProfileId(null);
     setState((prev) => ({ ...prev, activeProfileId: null }));

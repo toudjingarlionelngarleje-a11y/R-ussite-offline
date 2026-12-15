@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.HashMap;
@@ -55,13 +56,20 @@ final class LocalAssetServer {
 
     private final AssetManager assets;
     private final String root;
+    /** v80.17 — port déjà utilisé au lancement précédent (origine stable). */
+    private final int preferredPort;
     private ServerSocket serverSocket;
     private Thread thread;
     private volatile boolean running;
 
     LocalAssetServer(Context context, String assetRoot) {
+        this(context, assetRoot, 0);
+    }
+
+    LocalAssetServer(Context context, String assetRoot, int preferredPort) {
         this.assets = context.getApplicationContext().getAssets();
         this.root = assetRoot;
+        this.preferredPort = preferredPort;
     }
 
     /**
@@ -76,17 +84,29 @@ final class LocalAssetServer {
     /** Démarre le serveur sur une boucle locale et renvoie son port. */
     int start() throws IOException {
         IOException last = null;
-        for (int candidate : PREFERRED_PORTS) {
+        // v80.17 — l’origine doit être **identique** d’un lancement à l’autre :
+        // c’est elle qui porte la session Cloud (localStorage) et la progression
+        // (IndexedDB). Un port différent = une origine différente = tout perdu.
+        // Le port retenu au lancement précédent est donc essayé en premier, avec
+        // SO_REUSEADDR pour repasser dessus malgré les connexions en TIME_WAIT.
+        int[] candidates = new int[PREFERRED_PORTS.length + 1];
+        candidates[0] = preferredPort;
+        System.arraycopy(PREFERRED_PORTS, 0, candidates, 1, PREFERRED_PORTS.length);
+        for (int candidate : candidates) {
+            if (candidate <= 0) continue;
             try {
-                serverSocket = new ServerSocket(candidate, 8, InetAddress.getByName("127.0.0.1"));
+                serverSocket = bind(candidate);
                 break;
             } catch (IOException e) {
                 last = e;
             }
         }
         if (serverSocket == null) {
+            // Dernier recours : un port libre quelconque (l’origine change, mais
+            // l’application reste utilisable ; le prochain lancement réutilisera
+            // ce port puisqu’il est mémorisé).
             if (last == null) throw new IOException("Aucun port local disponible");
-            serverSocket = new ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"));
+            serverSocket = bind(0);
         }
         running = true;
         thread = new Thread(new Runnable() {
@@ -98,6 +118,14 @@ final class LocalAssetServer {
         thread.setDaemon(true);
         thread.start();
         return serverSocket.getLocalPort();
+    }
+
+    /** Ouvre une socket d’écoute sur la boucle locale, en réutilisant le port. */
+    private static ServerSocket bind(int port) throws IOException {
+        ServerSocket socket = new ServerSocket();
+        socket.setReuseAddress(true);
+        socket.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), 8);
+        return socket;
     }
 
     void stop() {

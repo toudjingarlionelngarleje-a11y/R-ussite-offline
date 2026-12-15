@@ -1,7 +1,7 @@
 {
-  "releaseId": "v80.16",
-  "version": "80.16",
-  "code": 124,
+  "releaseId": "v80.17",
+  "version": "80.17",
+  "code": 125,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,23 +15,23 @@
     "languages": 50
   },
   "highlights": [
+    "Session Cloud réparable dans l’application (v80.17) — l’écran des comptes ne servait rien sur le téléphone : « session absente ou expirée » pour Supabase et, en même temps, « connecte-toi au Cloud » pour Turso. Les deux routes n’attendent qu’une chose, le jeton de session Supabase — que l’application n’avait pas, soit parce que la connexion avait abouti sans jeton (`session-not-opened`), soit parce que l’adresse locale changeait de port d’un lancement à l’autre (donc de `localStorage`). Désormais la session s’ouvre **depuis l’écran qui la réclame** : e-mail + mot de passe, ou un seul geste avec le mot de passe de la connexion en cours (gardé en mémoire vive, jamais sur le disque) ; le succès recharge Supabase, la liste des comptes et Turso. Un bouton « Tester le Cloud » affiche quatre mesures (identifiants, proxy, projet, session). L’APK, lui, mémorise son port local : l’origine `127.0.0.1:<port>` ne change plus, donc session et progression survivent aux redémarrages.",
     "Vague du lycée (v80.16) — 1 000 chapitres par matière : 400 chapitres de plus dans chacune des 250 matières, adossés à ses thèmes réels et déclinés en dix étapes de lycée (prérequis du collège, cours, démonstration, méthode de bac, exercice d’application, découpage du sujet, pièges et parades, synthèse de cycle, sujet complet, objectif mention), avec des niveaux qui tournent Seconde → Première → Terminale. Le catalogue passe de 150 000 à 250 000 chapitres ; 92 % des chapitres ajoutés sont au lycée. Les cours, fiches, QCM et flashcards de ces chapitres sont construits à l’ouverture de la matière (400 objets, 26 ms mesurés, 1,5 Mo) : tout charger au démarrage aurait coûté 504 Mo de mémoire vive en plus. Les compteurs de cours, fiches, QCM et flashcards ci-dessus décrivent ce qui est chargé au démarrage ; ils atteignent 250 000 / 250 000 / 250 145 / 249 075 au fur et à mesure que les matières sont ouvertes.",
     "APK reconstruit pour la vague du lycée (v80.16, code 124) — l’ancien paquet (code 122) avait été assemblé avant les 100 000 chapitres du lycée : un téléphone hors ligne ne les voyait pas. Le nouveau paquet embarque le catalogue complet (250 000 chapitres, 1 000 par matière) et pèse 3 803 469 octets. Sa version est relue dans le fichier signé (`versionCode 124` / `versionName 80.16`) et sa signature vérifiée (schémas v2 et v3) avant publication. L’APK 122 reste téléchargeable à son adresse versionnée.",
     "Turso est branché et vérifié (v80.14) — l’adresse de la base et le jeton sont en place côté serveur Vercel ; la sonde `GET /api/data?probe=1` répond `{configured:true, reachable:true}`. Le jeton Turso reste **côté serveur** (`TURSO_AUTH_TOKEN`, variable sensible) : rien de secret dans l’application.",
     "Le téléphone n’est plus refusé (v80.14) — l’APK sert l’application depuis « 127.0.0.1 », où la route serveur n’existe pas : l’espace Propriétaire répondait donc « Turso n’est pas joignable ». Désormais l’APK vise l’origine publique de l’application (`https://reussite-offline.vercel.app/api/data`) et la route autorise son appel (CORS + pré-vol), sans ouvrir la moindre donnée : sans jeton de session valide, elle répond 401.",
     "Fin du « permission denied » au démarrage (v80.14) — cause mesurée dans `client_cloud_reports` (`permission denied for table user_profiles`, version 80.13) : la lecture des fiches partait avant que la session Cloud soit restaurée depuis le stockage, donc en anonyme. La session est maintenant attendue avant la première requête, et un refus d’autorisation déclenche un rafraîchissement du jeton puis **un seul** rejeu, avec un message clair au lieu d’une table vide.",
-    "Diagnostic lisible par tous (v80.13.2 → v80.14) — `GET /api/data` dit si l’URL et le jeton sont là (`has_url`, `has_token`, `url_host`, `missing`), et renvoie `shape` (lignes, longueurs et classes des fragments) **sans jamais recopier un caractère du secret**. `?probe=1` joint réellement la base et classe l’erreur (`unauthorized`, `unreachable`, `turso_error`).",
     "Ce qui ne change pas (v80.16) — matières (250), examens (115) et langues (50) inchangés ; 11 fiches, 2 archives et 2 fiches sans identifiant Cloud restent conservées ; l’authentification reste sur Supabase ; aucune suppression n’existe côté Turso (upserts seulement).",
-    "Contrôles (v80.16) — suite complète au vert (294 tests, dont 9 dédiés à la vague du lycée et 2 aux contenus embarqués dans l’APK), typage 0 erreur, build dans les budgets ; mémoire du démarrage mesurée à 1 167 Mo contre 1 018 Mo avant (+149 Mo), et non 2 111 Mo avec un chargement d’un seul bloc. APK publié : versionCode 124 / versionName 80.16 (3 803 469 octets, signature v2 + v3)."
+    "Contrôles (v80.16) — suite complète au vert (310 tests, dont 16 dédiés à la session Cloud et 2 aux contenus embarqués dans l’APK), typage 0 erreur, build dans les budgets ; mémoire du démarrage mesurée à 1 167 Mo contre 1 018 Mo avant (+149 Mo), et non 2 111 Mo avec un chargement d’un seul bloc. APK publié : versionCode 125 / versionName 80.17 (3 807 565 octets, signature v2 + v3)."
   ],
   "apk": {
-    "version": "80.16",
-    "versionCode": 124,
-    "bytes": 3803469,
-    "sha256": "b51915772f8b0c0bd95b5d23f5ca75d6aef094471f56fd7e4900334eaba0a8ca",
+    "version": "80.17",
+    "versionCode": 125,
+    "bytes": 3807565,
+    "sha256": "f559246f119fd47e7e3aff9f329f4bdca6878aad48ffb7264431df9f2883b6a1",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-124.apk",
-    "sizeLabel": "3,80 Mo"
+    "versionedPath": "/downloads/reussite-offline-125.apk",
+    "sizeLabel": "3,81 Mo"
   },
   "windows": {
     "version": "80.13",

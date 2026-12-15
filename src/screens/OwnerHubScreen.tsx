@@ -23,6 +23,9 @@ import {
 import { ANNALES, CHAPTERS, COURSES, EXAMS, FICHES, SUBJECTS } from '../data';
 import { useApp } from '../context/AppContext';
 import { GoogleProviderCard } from '../components/GoogleProviderCard';
+// v80.17 — l’écran des comptes ouvre lui-même la session Cloud quand elle manque.
+import { CloudSessionGate } from '../components/CloudSessionGate';
+import { hasCloudToken } from '../lib/cloudSessionRepair';
 import { FIREWALL_SYSTEMS, SECURITY_SYSTEMS_CATALOG } from '../lib/securityFirewall';
 import { DEFAULT_OWNER_SETTINGS, getRoleLabel } from '../lib/owner';
 import {
@@ -289,6 +292,30 @@ export const OwnerHubScreen: React.FC = () => {
     }
   }, [notify]);
 
+
+  /**
+   * v80.17 — une session Cloud réellement ouverte (jeton) est connue de l'écran :
+   * sans elle, Supabase répond « permission denied » et Turso refuse la lecture.
+   * Le panneau `CloudSessionGate` la rouvre sur place, puis tout est relu.
+   */
+  const [cloudSessionOpen, setCloudSessionOpen] = useState(false);
+
+  const handleCloudSessionOpened = useCallback(() => {
+    setCloudSessionOpen(true);
+    void refreshCloudSnapshot();
+    void refreshOwnerUsers();
+    void refreshTurso();
+  }, [refreshCloudSnapshot, refreshOwnerUsers, refreshTurso]);
+
+  useEffect(() => {
+    let alive = true;
+    void hasCloudToken().then((open) => {
+      if (alive) setCloudSessionOpen(open);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (isOwner && isOnline) {
@@ -843,6 +870,17 @@ export const OwnerHubScreen: React.FC = () => {
             </button>
           </div>
 
+          {/* v80.17 — « Session absente ou expirée » n'est plus une impasse :
+              la session s'ouvre ici, avec le compte du Propriétaire. */}
+          {isOnline && (!cloudSessionOpen || showUnlockPanel) && (
+            <CloudSessionGate
+              defaultEmail={activeProfile?.email}
+              hasSession={cloudSessionOpen}
+              reason={consoleError ?? cloudData?.errorMessage ?? null}
+              onOpened={handleCloudSessionOpened}
+            />
+          )}
+
           {!isOnline ? (
             <p className="rounded-xl bg-amber-50 p-4 text-xs font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
               Sans connexion : reconnecte Internet pour gérer les comptes Cloud Supabase.
@@ -977,6 +1015,16 @@ export const OwnerHubScreen: React.FC = () => {
                 >
                   {turso ? describeTursoStatus(turso) : 'Vérification de la base Turso…'}
                 </p>
+
+                {!cloudSessionOpen && (
+                  <div className="mt-2">
+                    <CloudSessionGate
+                      defaultEmail={activeProfile?.email}
+                      onOpened={handleCloudSessionOpened}
+                      testId="turso-session-gate"
+                    />
+                  </div>
+                )}
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <button
                     type="button"
