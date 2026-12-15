@@ -53,6 +53,8 @@ export interface TursoStatus {
   schemaVersion: string | null;
   owner: boolean;
   error: string | null;
+  /** v80.15 — message d’erreur du serveur, nettoyé (jamais un jeton). */
+  message: string | null;
 }
 
 export interface TursoItem {
@@ -82,6 +84,21 @@ function num(value: unknown): number {
   return Number.isFinite(n) && n > 0 ? Math.trunc(n) : 0;
 }
 
+/**
+ * v80.15 — Nettoyage d’un message venu du serveur avant de l’afficher.
+ *
+ * Un message d’erreur Turso peut recopier la chaîne de connexion (qui contient
+ * parfois `?authToken=…`). Il ne doit jamais atterrir tel quel à l’écran ni
+ * dans un journal : on neutralise les jetons repérables et on borne la taille.
+ */
+export function redactTursoText(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/ey[A-Za-z0-9_.=-]{10,}/g, '[jeton]')
+    .replace(/(authToken=)[^&\s,;]+/gi, '$1[jeton]')
+    .slice(0, 180);
+}
+
 /** Lecture tolérante du diagnostic renvoyé par `/api/data`. */
 export function parseTursoStatus(raw: unknown): TursoStatus {
   const source: Record<string, unknown> =
@@ -108,6 +125,7 @@ export function parseTursoStatus(raw: unknown): TursoStatus {
     schemaVersion: text(source.schema_version) || null,
     owner: source.owner === true,
     error: source.ok === true ? null : text(source.error) || 'unknown',
+    message: source.ok === true ? null : redactTursoText(source.message) || null,
   };
 }
 
@@ -122,11 +140,11 @@ export function describeTursoStatus(status: TursoStatus): string {
       case 'owner_only':
         return 'Cette action Turso est réservée au compte Propriétaire.';
       case 'turso_error':
-        return 'Turso a renvoyé une erreur. Réessaie : aucune donnée n’a été supprimée.';
+        return `Turso a renvoyé une erreur${status.message ? ` (${status.message})` : ''}. Réessaie : aucune donnée n’a été supprimée.`;
       case 'timeout':
         return 'Turso n’a pas répondu à temps. Réessaie : les écritures sont des upserts, rien n’est perdu.';
       default:
-        return 'La base Turso n’a pas pu être interrogée. Rien n’a été modifié.';
+        return `La base Turso n’a pas pu être interrogée${status.message ? ` (${status.message})` : ''}. Rien n’a été modifié.`;
     }
   }
   if (!status.configured) {
@@ -142,7 +160,7 @@ export function describeTursoStatus(status: TursoStatus): string {
       : 'Turso n’est pas encore configuré dans les variables d’environnement Vercel.';
   }
   if (!status.installed) {
-    return 'Turso est configuré, mais le schéma n’est pas encore créé : lance « Initialiser la base Turso ».';
+    return 'Turso est configuré, mais le schéma n’est pas encore créé : il se crée automatiquement quand le Propriétaire ouvre ce panneau (ou avec « Initialiser la base Turso »).';
   }
   const total = Object.values(status.counts).reduce((sum, value) => sum + value, 0);
   const profiles = status.counts.profile ?? 0;
@@ -261,4 +279,110 @@ export function tursoEndpointUrl(locationLike?: { protocol?: string; hostname?: 
 /** Vrai dès qu’une adresse existe (site ou origine publique de secours). */
 export function tursoEndpointAvailable(locationLike?: { protocol?: string; hostname?: string }): boolean {
   return tursoEndpointUrl(locationLike) !== '';
+}
+
+/**
+ * v80.15 — « Pourquoi ce bouton ne fait rien ? »
+ *
+ * Défaut mesuré : dans l’espace Propriétaire, les boutons Turso étaient
+ * simplement `disabled` — un clic ne produisait ni action ni message, donc
+ * l’utilisateur ne pouvait pas savoir ce qui manquait. Chaque bouton répond
+ * désormais à deux questions distinctes : *est-il utilisable ?* (`enabled`) et
+ * *sinon, pourquoi ?* (`reason`). La raison est toujours affichée.
+ */
+export interface TursoActionGate {
+  enabled: boolean;
+  /** Raison affichée en clair ; `null` quand l’action est possible. */
+  reason: string | null;
+}
+
+const SESSION_REQUIRED =
+  'Connecte-toi au Cloud (une seule fois) : la route serveur exige une session, car le jeton Turso reste côté serveur.';
+
+/** Bouton « Initialiser la base Turso ». */
+export function tursoInitGate(status: TursoStatus | null): TursoActionGate {
+  if (!status) {
+    return { enabled: false, reason: 'Vérification de la base Turso en cours…' };
+  }
+  if (!status.ok) {
+    return {
+      enabled: false,
+      reason: status.error === 'unauthorized' ? SESSION_REQUIRED : describeTursoStatus(status),
+    };
+  }
+  if (!status.configured) return { enabled: false, reason: describeTursoStatus(status) };
+  if (status.installed) {
+    return {
+      enabled: false,
+      reason: 'Le schéma existe déjà sur Turso : utilise « Copier les comptes dans Turso ».',
+    };
+  }
+  return { enabled: true, reason: null };
+}
+
+/** Bouton « Copier les comptes dans Turso ». */
+export function tursoCopyGate(status: TursoStatus | null, accountCount: number): TursoActionGate {
+  if (!status) {
+    return { enabled: false, reason: 'Vérification de la base Turso en cours…' };
+  }
+  if (!status.ok) {
+    return {
+      enabled: false,
+      reason: status.error === 'unauthorized' ? SESSION_REQUIRED : describeTursoStatus(status),
+    };
+  }
+  if (!status.configured) return { enabled: false, reason: describeTursoStatus(status) };
+  if (!status.installed) {
+    return {
+      enabled: false,
+      reason:
+        'Le schéma n’est pas encore créé : il se crée automatiquement à l’ouverture de ce panneau, ou avec « Initialiser la base Turso ».',
+    };
+  }
+  if (accountCount <= 0) {
+    return { enabled: false, reason: 'Aucun compte à copier pour l’instant : la liste est vide.' };
+  }
+  return { enabled: true, reason: null };
+}
+
+/**
+ * v80.15 — Faut-il créer le schéma sans rien demander ?
+ *
+ * Oui, uniquement si le Propriétaire est reconnu, que la base est configurée,
+ * que les tables manquent réellement et qu’aucune erreur n’est en cours. Le
+ * serveur fait le travail (`create … if not exists`) : rien n’est détruit.
+ */
+export function shouldAutoInitTurso(status: TursoStatus | null): boolean {
+  if (!status) return false;
+  return status.ok && status.configured && !status.installed && status.owner;
+}
+
+/**
+ * v80.15 — Fusionne deux diagnostics : celui obtenu **avec** session et celui,
+ * public, obtenu **sans** session (`GET /api/data`).
+ *
+ * Sans session, l’appel authentifié répond `unauthorized` et ne dit rien de la
+ * configuration ; le diagnostic public, lui, sait si l’URL et le jeton sont en
+ * place. On garde donc l’erreur (pour expliquer quoi faire) *et* la
+ * configuration connue (pour ne pas afficher « non configuré » à tort).
+ */
+export function mergeTursoStatus(
+  authenticated: TursoStatus | null,
+  publicStatus: TursoStatus | null
+): TursoStatus | null {
+  if (!authenticated) return publicStatus;
+  if (authenticated.ok || !publicStatus || !publicStatus.ok) return authenticated;
+  return {
+    ...publicStatus,
+    ok: false,
+    error: authenticated.error,
+    message: authenticated.message,
+    configured: publicStatus.configured || authenticated.configured,
+    hasUrl: publicStatus.hasUrl || authenticated.hasUrl,
+    hasToken: publicStatus.hasToken || authenticated.hasToken,
+    urlHost: publicStatus.urlHost || authenticated.urlHost,
+    missing: publicStatus.missing.length > 0 ? publicStatus.missing : authenticated.missing,
+    kinds: publicStatus.kinds.length > 0 ? publicStatus.kinds : authenticated.kinds,
+    schemaVersion: publicStatus.schemaVersion ?? authenticated.schemaVersion,
+  };
 }
