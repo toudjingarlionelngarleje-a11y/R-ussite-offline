@@ -75,6 +75,10 @@ test('le manifeste publié et l’APK annoncé sont cohérents', () => {
   // La page d’installation publie la même empreinte, et le fichier existe.
   const install = readFileSync(join(ROOT, 'public/install.html'), 'utf8');
   assert.ok(install.includes(release.apk.sha256), 'empreinte de /install');
+  // La page d’installation affiche aussi la taille réelle du fichier publié
+  // (« 3,8 Mo »), pour qu’un téléchargement interrompu se voie tout de suite.
+  const sizeLabel = `${(release.apk.bytes / 1_000_000).toFixed(1).replace('.', ',')} Mo`;
+  assert.ok(install.includes(sizeLabel), `taille « ${sizeLabel} » absente de /install`);
   const apkPath = join(ROOT, `public/downloads/reussite-offline-${code}.apk`);
   assert.ok(existsSync(apkPath), `APK ${code} présent dans public/downloads`);
   assert.ok(existsSync(join(ROOT, 'public/get/reussite-offline.apk')));
