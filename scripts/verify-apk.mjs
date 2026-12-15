@@ -29,7 +29,7 @@ const AAPT2 = join(ROOT, '.cache/android-tools/aapt2');
 
 /* ————— lecture ZIP minimale (les entrées sont stockées ou deflate) ————— */
 
-function readZipEntries(buffer) {
+export function readZipEntries(buffer) {
   const eocd = buffer.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
   if (eocd < 0) throw new Error('archive ZIP illisible');
   const count = buffer.readUInt16LE(eocd + 10);

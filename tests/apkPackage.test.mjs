@@ -18,6 +18,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 
@@ -77,6 +78,48 @@ test('le manifeste publié et l’APK annoncé sont cohérents', () => {
   const apkPath = join(ROOT, `public/downloads/reussite-offline-${code}.apk`);
   assert.ok(existsSync(apkPath), `APK ${code} présent dans public/downloads`);
   assert.ok(existsSync(join(ROOT, 'public/get/reussite-offline.apk')));
+});
+
+/* ————— contenu embarqué : l’APK doit porter la vague du lycée ————— */
+
+/**
+ * Défaut mesuré le 22 novembre 2026 : l’APK publié (code 122) avait été assemblé
+ * **avant** les 100 000 chapitres du lycée. Un téléphone hors ligne ouvrait donc
+ * un catalogue sans les nouveaux chapitres, alors que le site les affichait.
+ * Ces contrôles lisent l’archive publiée, sans aucun outil Android.
+ */
+test('l’APK publié embarque la vague du lycée (v80.16)', async () => {
+  const { readZipEntries } = await import('../scripts/verify-apk.mjs');
+  const apkPath = join(ROOT, 'public/get/reussite-offline.apk');
+  assert.ok(existsSync(apkPath), 'APK publié absent');
+
+  const entries = readZipEntries(readFileSync(apkPath));
+  const mainBundles = [...entries.keys()].filter((name) =>
+    /^assets\/www\/assets\/index-[^/]+\.js$/.test(name)
+  );
+  assert.equal(mainBundles.length, 1, 'un seul bundle principal attendu');
+
+  const bundle = entries.get(mainBundles[0])().toString('utf8');
+  // Ces libellés n’existent que dans `src/data/lyceeVague/stages.ts` (v80.16).
+  for (const stage of ['Prérequis du collège', 'Objectif mention', 'Sujet complet type baccalauréat']) {
+    assert.ok(bundle.includes(stage), `étape « ${stage} » absente de l’APK`);
+  }
+  assert.ok(
+    bundle.length > 1_300_000,
+    `bundle principal trop petit (${bundle.length} o) : la vague du lycée n’y est pas`
+  );
+});
+
+test('le fichier publié et sa copie versionnée sont identiques', () => {
+  const stable = readFileSync(join(ROOT, 'public/get/reussite-offline.apk'));
+  const versioned = readFileSync(join(ROOT, `public/downloads/reussite-offline-${code}.apk`));
+  assert.equal(
+    createHash('sha256').update(stable).digest('hex'),
+    createHash('sha256').update(versioned).digest('hex')
+  );
+  const release = JSON.parse(readFileSync(join(ROOT, 'app-release.json'), 'utf8'));
+  assert.equal(release.apk.bytes, stable.length);
+  assert.equal(release.apk.sha256, createHash('sha256').update(stable).digest('hex'));
 });
 
 /* ————— contrôles avec les outils Android (poste de build) ————— */
