@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Bell,
   BellRing,
@@ -53,13 +53,18 @@ import { runOwnerCloudUsers, runOwnerUpdateUser } from '../lib/ownerCloudUsersRu
 // v80.13 — Turso (libSQL) comme base de données des données Cloud.
 import {
   describeTursoStatus,
+  mergeTursoStatus,
   parseTursoStatus,
   profileToTursoItem,
+  shouldAutoInitTurso,
   tursoCanServeProfiles,
+  tursoCopyGate,
+  tursoInitGate,
   tursoRowToProfile,
   type TursoStatus,
 } from '../lib/tursoCore';
 import {
+  fetchTursoPublicStatus,
   fetchTursoStatus,
   initTursoSchema,
   listTursoRows,
@@ -224,13 +229,40 @@ export const OwnerHubScreen: React.FC = () => {
     }
   }, [refreshCloudSnapshot]);
 
-  /** v80.13 — diagnostic Turso + lecture des comptes depuis Turso si la base les sert. */
+  /**
+   * v80.13 — diagnostic Turso + lecture des comptes depuis Turso si la base les sert.
+   *
+   * v80.15 — deux défauts mesurés dans l’application livrée :
+   *   1. le diagnostic **public** (`GET /api/data`, sans session) est lu en
+   *      premier : le panneau reste informatif même quand la session Cloud
+   *      n’est pas encore restaurée, au lieu d’afficher « vérification… » puis
+   *      des boutons inertes ;
+   *   2. si le Propriétaire est reconnu et que les tables manquent, le schéma
+   *      est créé **sans aucun clic** — le serveur n’exécute que des
+   *      `create … if not exists`, donc rien n’est lu, modifié ni supprimé.
+   */
+  const autoInitDone = useRef(false);
   const refreshTurso = useCallback(async () => {
     setTursoBusy(true);
     try {
-      const status = await fetchTursoStatus();
+      const publicStatus = await fetchTursoPublicStatus();
+      setTurso(publicStatus);
+
+      const authenticated = await fetchTursoStatus();
+      let status = mergeTursoStatus(authenticated, publicStatus);
       setTurso(status);
-      if (tursoCanServeProfiles(status)) {
+
+      if (!autoInitDone.current && shouldAutoInitTurso(status)) {
+        autoInitDone.current = true;
+        const created = await initTursoSchema();
+        if (created.installed) {
+          notify('Base Turso initialisée automatiquement : les tables sont prêtes.', 'success');
+          status = created;
+          setTurso(created);
+        }
+      }
+
+      if (status && tursoCanServeProfiles(status)) {
         const listed = await listTursoRows('profile');
         const rows = listed.ok
           ? listed.rows
@@ -255,7 +287,7 @@ export const OwnerHubScreen: React.FC = () => {
     } finally {
       setTursoBusy(false);
     }
-  }, []);
+  }, [notify]);
 
 
   useEffect(() => {
@@ -263,10 +295,15 @@ export const OwnerHubScreen: React.FC = () => {
       refreshCloudSnapshot();
       // v80.12 — et la liste serveur, sans mot de passe.
       void refreshOwnerUsers();
-      // v80.13 — état de la base Turso.
-      void refreshTurso();
     }
-  }, [isOwner, isOnline, refreshCloudSnapshot, refreshOwnerUsers, refreshTurso]);
+  }, [isOwner, isOnline, refreshCloudSnapshot, refreshOwnerUsers]);
+
+  // v80.15 — l’état Turso ne dépend pas de `navigator.onLine` (qui ment
+  // souvent) : la route serveur répond ou refuse, et le diagnostic public ne
+  // demande aucune session. Le panneau est donc renseigné dès l’ouverture.
+  useEffect(() => {
+    if (isOwner) void refreshTurso();
+  }, [isOwner, refreshTurso]);
 
   // Strict Owner Gate
   if (!isOwner) {
@@ -350,6 +387,12 @@ export const OwnerHubScreen: React.FC = () => {
   };
 
   const handleInitTurso = async () => {
+    // v80.15 — un bouton qui ne peut pas agir doit le dire, jamais se taire.
+    const gate = tursoInitGate(turso);
+    if (!gate.enabled) {
+      notify(gate.reason ?? 'Initialisation Turso indisponible pour le moment.', 'error');
+      return;
+    }
     setTursoBusy(true);
     try {
       const status = await initTursoSchema();
@@ -366,6 +409,11 @@ export const OwnerHubScreen: React.FC = () => {
   };
 
   const handleCopyAccountsToTurso = async () => {
+    const gate = tursoCopyGate(turso, managedUsers.length);
+    if (!gate.enabled) {
+      notify(gate.reason ?? 'Copie vers Turso indisponible pour le moment.', 'error');
+      return;
+    }
     setTursoBusy(true);
     try {
       const items = managedUsers.map((user) =>
@@ -462,6 +510,11 @@ export const OwnerHubScreen: React.FC = () => {
       refreshCloudSnapshot();
     }
   };
+
+  // v80.15 — chaque bouton Turso connaît sa raison d’être inactif, et l’affiche.
+  const tursoInitState = tursoInitGate(turso);
+  const tursoCopyState = tursoCopyGate(turso, managedUsers.length);
+  const tursoNextStep = tursoInitState.reason ?? tursoCopyState.reason ?? null;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -937,8 +990,11 @@ export const OwnerHubScreen: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => void handleInitTurso()}
-                    disabled={tursoBusy || !turso?.configured}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-slate-800 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-slate-900 disabled:opacity-50"
+                    disabled={tursoBusy}
+                    title={tursoInitState.reason ?? 'Créer les tables Turso'}
+                    className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-slate-800 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-slate-900 disabled:opacity-50 ${
+                      tursoInitState.enabled ? '' : 'opacity-60'
+                    }`}
                     data-testid="turso-init"
                   >
                     <Database className="h-3.5 w-3.5" /> Initialiser la base Turso
@@ -946,13 +1002,24 @@ export const OwnerHubScreen: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => void handleCopyAccountsToTurso()}
-                    disabled={tursoBusy || !turso?.installed || managedUsers.length === 0}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                    disabled={tursoBusy}
+                    title={tursoCopyState.reason ?? 'Copier les comptes vers Turso'}
+                    className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50 ${
+                      tursoCopyState.enabled ? '' : 'opacity-60'
+                    }`}
                     data-testid="turso-copy"
                   >
                     <Cloud className="h-3.5 w-3.5" /> Copier les comptes dans Turso
                   </button>
                 </div>
+                {tursoNextStep && (
+                  <p
+                    className="mt-2 rounded-lg bg-amber-50 px-2 py-1.5 text-[10px] font-semibold leading-relaxed text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+                    data-testid="turso-next-step"
+                  >
+                    {tursoNextStep}
+                  </p>
+                )}
                 <p className="mt-2 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
                   Le jeton Turso reste côté serveur (fonction <span className="font-mono">/api/data</span>) :
                   l’application s’authentifie avec la session Supabase, chaque lecture est filtrée par compte, et aucune

@@ -317,6 +317,47 @@ function badKind(kind) {
   return !KINDS.includes(String(kind ?? ''));
 }
 
+/**
+ * v80.15 — Le schéma se crée tout seul pour le Propriétaire.
+ *
+ * Défaut mesuré : dans l’application livrée en v80.14, le bouton « Initialiser
+ * la base Turso » restait **désactivé** tant que l’appel authentifié n’avait
+ * pas répondu `configured:true`. Un clic ne produisait donc **rien du tout**,
+ * sans le moindre message, et la base restait vide indéfiniment
+ * (`GET /api/data?probe=1` → `installed:false`) alors que la connexion
+ * fonctionnait (`reachable:true`).
+ *
+ * La correction est faite **côté serveur**, donc elle vaut aussi pour l’APK
+ * v80.14 déjà installé sur les téléphones : la première requête authentifiée
+ * du Propriétaire crée le schéma si les tables manquent. Ce ne sont que des
+ * `create … if not exists` : **aucune donnée n’est lue, modifiée ni supprimée**.
+ * Pour tout autre compte, la fonction ne fait rien.
+ */
+let schemaReady = false;
+
+async function ensureSchema(db, caller) {
+  if (!caller.owner) return false;
+  if (schemaReady) return true;
+  try {
+    const tables = await db.execute({
+      sql: "select name from sqlite_master where type = 'table' and name in ('app_data','app_meta')",
+      args: [],
+    });
+    if (tables.rows.length !== 2) {
+      for (const sql of DDL) await db.execute({ sql, args: [] });
+      // La sonde publique met son résultat en cache 30 s : on la périme, sinon
+      // `?probe=1` continuerait d’annoncer `installed:false` juste après.
+      probeCache = { at: 0, value: null };
+    }
+    schemaReady = true;
+    return true;
+  } catch {
+    // Un échec ici ne doit pas casser la requête : l’action demandée dira
+    // elle-même ce qui bloque.
+    return false;
+  }
+}
+
 async function countsByKind(db, caller) {
   const sql = caller.owner
     ? 'select kind, count(*) as n from app_data group by kind'
@@ -414,6 +455,10 @@ export default async function handler(req, res) {
   }
 
   try {
+    // v80.15 — le Propriétaire n’a rien à cliquer : la première requête
+    // authentifiée crée le schéma si les tables manquent (create if not exists).
+    await ensureSchema(db, caller);
+
     if (action === 'status') {
       const tableCheck = await db.execute({
         sql: "select name from sqlite_master where type = 'table' and name in ('app_data','app_meta')",
@@ -440,6 +485,8 @@ export default async function handler(req, res) {
         return;
       }
       for (const sql of DDL) await db.execute({ sql, args: [] });
+      schemaReady = true;
+      probeCache = { at: 0, value: null };
       send(res, 200, { ok: true, installed: true, schema_version: SCHEMA_VERSION });
       return;
     }
@@ -523,10 +570,9 @@ export default async function handler(req, res) {
 
     send(res, 400, { ok: false, error: 'unknown_action', action });
   } catch (error) {
-    send(res, 502, {
-      ok: false,
-      error: 'turso_error',
-      message: error instanceof Error ? error.message.slice(0, 200) : 'inconnue',
-    });
+    // v80.15 — le message d’erreur est nettoyé avant d’être renvoyé : aucune
+    // suite ressemblant à un jeton Turso ne doit sortir de la fonction.
+    const described = describeError(error);
+    send(res, 502, { ok: false, error: described.error, message: described.message });
   }
 }

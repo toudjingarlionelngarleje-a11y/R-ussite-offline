@@ -81,6 +81,36 @@ export async function fetchTursoStatus(options?: { timeoutMs?: number }): Promis
   return parseTursoStatus(raw);
 }
 
+/**
+ * v80.15 — Diagnostic **public** : configuration Turso lue sans session.
+ *
+ * `GET /api/data` ne demande aucun jeton et ne renvoie aucune donnée d’élève :
+ * seulement « l’URL est-elle en place, le jeton est-il en place, quelle base ? ».
+ * Le panneau Propriétaire s’en sert pour rester informatif même quand la
+ * session Cloud n’est pas encore ouverte — au lieu d’afficher « vérification… »
+ * puis des boutons inertes.
+ */
+export async function fetchTursoPublicStatus(options?: { timeoutMs?: number }): Promise<TursoStatus> {
+  if (!tursoEndpointAvailable()) return unavailableStatus();
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller
+    ? setTimeout(() => controller.abort(), options?.timeoutMs ?? TURSO_TIMEOUT_MS)
+    : null;
+  try {
+    const response = await fetch(tursoEndpointUrl(), {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal: controller?.signal,
+    });
+    const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+    return parseTursoStatus(payload);
+  } catch {
+    return parseTursoStatus({ ok: false, error: 'timeout' });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 /** Crée le schéma (Propriétaire uniquement). */
 export async function initTursoSchema(): Promise<TursoStatus> {
   const raw = await callTurso('init');
