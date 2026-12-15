@@ -3,11 +3,11 @@
   "source": "src/data/index.ts",
   "aggregate": {
     "module": "index.ts",
-    "exportBytes": 6778060,
-    "items": 759736,
+    "exportBytes": 6789500,
+    "items": 859736,
     "arrays": {
       "ANNALES": 9570,
-      "CHAPTERS": 150000,
+      "CHAPTERS": 250000,
       "CLASS_LEVELS": 17,
       "COUNTRIES": 21,
       "COURSES": 150000,
@@ -27,11 +27,11 @@
     "error": null
   },
   "totals": {
-    "families": 55,
-    "modules": 57,
-    "exportBytes": 7936551,
-    "sourceBytes": 988138,
-    "items": 57631,
+    "families": 56,
+    "modules": 58,
+    "exportBytes": 7965675,
+    "sourceBytes": 992337,
+    "items": 57640,
     "subjects": 161
   },
   "families": [
@@ -1266,6 +1266,21 @@
       "subjects": [],
       "arrays": {
         "NEW_SUBJECTS_V36": 50
+      },
+      "errors": []
+    },
+    {
+      "family": "lyceeVague",
+      "modules": [
+        "lyceeVague/index.ts"
+      ],
+      "sourceBytes": 4199,
+      "exportBytes": 29124,
+      "items": 9,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {
+        "LYCEE_VAGUE_LEVELS": 9
       },
       "errors": []
     },
