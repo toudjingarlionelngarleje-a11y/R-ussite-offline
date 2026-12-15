@@ -9,15 +9,15 @@ famille par famille. Ne pas modifier à la main : relancer le script.
 
 | Indicateur | Valeur |
 | --- | --- |
-| Familles de contenu | **55** |
-| Modules importés par `index.ts` | **57** |
-| Code de données compilé (minifié) | **7,57 Mo** |
-| Objets instanciés au démarrage | **57 631** |
+| Familles de contenu | **56** |
+| Modules importés par `index.ts` | **58** |
+| Code de données compilé (minifié) | **7,60 Mo** |
+| Objets instanciés au démarrage | **57 640** |
 | Matières distinctes couvertes (union des familles) | **161** |
-| Poids compilé de l’**agrégat** `index.ts` | **6,46 Mo** |
-| Objets instanciés par l’**agrégat** | **759 736** |
-| Évaluation de l’agrégat (poste de mesure) | **4 917 ms** |
-| Mémoire vive de l’agrégat | **1 309 Mo** |
+| Poids compilé de l’**agrégat** `index.ts` | **6,47 Mo** |
+| Objets instanciés par l’**agrégat** | **859 736** |
+| Évaluation de l’agrégat (poste de mesure) | **6 023 ms** |
+| Mémoire vive de l’agrégat | **1 480 Mo** |
 
 ## Les 25 familles les plus lourdes
 
@@ -66,8 +66,8 @@ dans `app-release.json` et dans le README (à une version de décalage près) :
 
 | Tableau agrégé | Éléments |
 | --- | --- |
+| `CHAPTERS` | 250 000 |
 | `QUESTIONS` | 150 145 |
-| `CHAPTERS` | 150 000 |
 | `COURSES` | 150 000 |
 | `FICHES` | 150 000 |
 | `FLASHCARDS` | 149 075 |

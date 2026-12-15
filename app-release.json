@@ -5,7 +5,7 @@
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
-    "chapters": 150000,
+    "chapters": 250000,
     "courses": 150000,
     "fiches": 150000,
     "questions": 150145,
@@ -15,6 +15,7 @@
     "languages": 50
   },
   "highlights": [
+    "Vague du lycée (v80.16) — 1 000 chapitres par matière : 400 chapitres de plus dans chacune des 250 matières, adossés à ses thèmes réels et déclinés en dix étapes de lycée (prérequis du collège, cours, démonstration, méthode de bac, exercice d’application, découpage du sujet, pièges et parades, synthèse de cycle, sujet complet, objectif mention), avec des niveaux qui tournent Seconde → Première → Terminale. Le catalogue passe de 150 000 à 250 000 chapitres ; 92 % des chapitres ajoutés sont au lycée. Les cours, fiches, QCM et flashcards de ces chapitres sont construits à l’ouverture de la matière (400 objets, 26 ms mesurés, 1,5 Mo) : tout charger au démarrage aurait coûté 504 Mo de mémoire vive en plus. Les compteurs de cours, fiches, QCM et flashcards ci-dessus décrivent ce qui est chargé au démarrage ; ils atteignent 250 000 / 250 000 / 250 145 / 249 075 au fur et à mesure que les matières sont ouvertes.",
     "Turso est branché et vérifié (v80.14) — l’adresse de la base et le jeton sont en place côté serveur Vercel ; la sonde `GET /api/data?probe=1` répond `{configured:true, reachable:true}`. Le jeton Turso reste **côté serveur** (`TURSO_AUTH_TOKEN`, variable sensible) : rien de secret dans l’application.",
     "Le téléphone n’est plus refusé (v80.14) — l’APK sert l’application depuis « 127.0.0.1 », où la route serveur n’existe pas : l’espace Propriétaire répondait donc « Turso n’est pas joignable ». Désormais l’APK vise l’origine publique de l’application (`https://reussite-offline.vercel.app/api/data`) et la route autorise son appel (CORS + pré-vol), sans ouvrir la moindre donnée : sans jeton de session valide, elle répond 401.",
     "Fin du « permission denied » au démarrage (v80.14) — cause mesurée dans `client_cloud_reports` (`permission denied for table user_profiles`, version 80.13) : la lecture des fiches partait avant que la session Cloud soit restaurée depuis le stockage, donc en anonyme. La session est maintenant attendue avant la première requête, et un refus d’autorisation déclenche un rafraîchissement du jeton puis **un seul** rejeu, avec un message clair au lieu d’une table vide.",

@@ -8,7 +8,7 @@
  * demande (lot C′).
  *
  * Ces tests vérifient la fabrique elle-même, sans navigateur :
- *   • périmètre : `['maths']` ne produit que des objets de maths, 600 chapitres ;
+ *   • périmètre : `['maths']` ne produit que des objets de maths, 1 000 chapitres ;
  *   • déterminisme : deux constructions du même périmètre sont identiques ;
  *   • indépendance : un build restreint ne modifie pas le catalogue complet.
  */
@@ -56,7 +56,7 @@ test('la fabrique construit une seule matière sur demande', () => {
   const maths = catalogue.buildCatalogue(['maths']);
   assert.equal(maths.SUBJECTS.length, 1);
   assert.equal(maths.SUBJECTS[0].id, 'maths');
-  assert.equal(maths.CHAPTERS.length, 600);
+  assert.equal(maths.CHAPTERS.length, 1000);
   for (const table of TABLES) {
     for (const item of maths[table]) {
       assert.equal(item.subjectId, 'maths', `${table} contient une autre matière`);

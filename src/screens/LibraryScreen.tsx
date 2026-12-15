@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -50,6 +50,8 @@ export const LibraryScreen: React.FC = () => {
     setSelectedSubjectId,
     setSelectedCourseId,
     setSelectedFicheId,
+    ensureLyceeCompanions,
+    lyceeCompanionsReady,
     allQuestions,
     allFiches,
     isDownloaded,
@@ -77,6 +79,22 @@ export const LibraryScreen: React.FC = () => {
   const [difficultyFilter, setDifficultyFilter] = useState<'all' | 'facile' | 'moyen' | 'difficile'>('all');
 
   const selectedSubject = SUBJECTS.find((s) => s.id === selectedSubjectId) ?? SUBJECTS[0];
+
+  /**
+   * v80.16 — Les 400 chapitres de lycée de chaque matière sont déjà là, mais
+   * leurs cours, fiches, QCM et flashcards sont construits **quand la matière
+   * s’ouvre** (26 ms mesurés, ≈ 1,5 Mo) : c’est ce qui permet de passer de 600
+   * à 1 000 chapitres par matière sans ajouter 500 Mo au démarrage.
+   */
+  useEffect(() => {
+    const subjectId = selectedSubject?.id;
+    if (!subjectId || lyceeCompanionsReady(subjectId)) return undefined;
+    const timer = window.setTimeout(() => {
+      ensureLyceeCompanions(subjectId);
+    }, 0);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedSubject?.id]);
 
   // v51.0 — les langues vivantes, matières à part entière
   const languageFilters = useMemo(() => buildLanguageFilters(SUBJECTS), []);

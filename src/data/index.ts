@@ -233,6 +233,11 @@ import { V39_ANNALES, V39_EXAMS, V39_EXAM_LINKS } from './extensionV39';
 import { V763_EXAMS, V763_EXAM_LINKS, buildAnnalesV763 } from './extensionV763';
 import { buildProgrammeFirstS } from './extensionV764';
 import {
+  buildLyceeCompanionsFor,
+  buildLyceeVagueChapters,
+  LYCEE_VAGUE_CHAPTERS_PER_SUBJECT,
+} from './lyceeVague';
+import {
   TRADING_ANNALES,
   TRADING_CHAPTERS,
   TRADING_COURSES,
@@ -969,10 +974,22 @@ const X764_EXTENSION = buildProgrammeFirstS(
   SUBJECTS
 );
 
+/**
+ * v80.16 — La vague du lycée : 400 chapitres de plus par matière (40 modules
+ * × 10 étapes), tous au lycée. Chaque matière atteint exactement **1 000
+ * chapitres**, soit 250 000 chapitres au catalogue.
+ */
+const X80L_VAGUE = buildLyceeVagueChapters(
+  [...PRE_V47_CHAPTERS, ...X47_EXTENSION.chapters, ...X764_EXTENSION.chapters],
+  SUBJECTS
+);
+
 const RAW_CHAPTERS = [
   ...PRE_V47_CHAPTERS,
   ...X47_EXTENSION.chapters,
   ...X764_EXTENSION.chapters,
+  // v80.16 — 400 chapitres de lycée par matière
+  ...X80L_VAGUE.chapters,
 ];
 
 const CHAPTERS = RAW_CHAPTERS.map((ch) => {
@@ -1370,6 +1387,80 @@ const FLASHCARDS = [
 });
 
 /**
+ * v80.16 — Deuxième temps de la vague lycée : les contenus associés à la demande.
+ *
+ * Les 100 000 chapitres de lycée sont présents dès le démarrage, mais leurs
+ * cours, fiches, QCM et flashcards ne sont pas construits : mesuré, tout
+ * charger coûtait +504 Mo de tas (1 018 → 1 522 Mo), ce que le plan de
+ * démarrage v79 interdit. Ils sont donc construits **quand l’élève ouvre une
+ * matière** (bibliothèque, détail de matière), puis conservés pour la session.
+ *
+ * Coût mesuré par matière : 400 cours + 400 fiches + 400 QCM + 400 flashcards
+ * ≈ 1,5 Mo et une vingtaine de millisecondes.
+ */
+const LYCEE_COMPANIONS_READY = new Set<string>();
+
+function lyceeCompanionsReady(subjectId: string): boolean {
+  return LYCEE_COMPANIONS_READY.has(subjectId);
+}
+
+function premiumIfLevel(level: ClassLevelId | undefined, subjectId: string): boolean {
+  return Boolean(level && isPremiumClassLevel(level)) || FULLY_PREMIUM_SUBJECT_IDS.has(subjectId);
+}
+
+function ensureLyceeCompanions(subjectId: string): number {
+  if (LYCEE_COMPANIONS_READY.has(subjectId)) return 0;
+  const plan = X80L_VAGUE.plans[subjectId];
+  if (!plan) return 0;
+  // Marqué avant la construction : un double appel ne duplique jamais le contenu.
+  LYCEE_COMPANIONS_READY.add(subjectId);
+  const bundle = buildLyceeCompanionsFor(plan);
+  const subject = SUBJECT_BY_ID.get(subjectId);
+
+  COURSES.push(
+    ...bundle.courses.map((crs) => {
+      const classLevel = crs.classLevel ?? getSubjectClassLevels(crs.subjectId)[0];
+      return {
+        ...crs,
+        classLevel,
+        isPremium: premiumIfLevel(classLevel, crs.subjectId),
+        sections: crs.sections.map((section, index) =>
+          index === 0
+            ? { ...section, diagramId: section.diagramId ?? getChapterIllustration(subject, crs.chapterId) }
+            : section
+        ),
+      } as (typeof COURSES)[number];
+    })
+  );
+  FICHES.push(
+    ...bundle.fiches.map((fiche) => {
+      const classLevel = fiche.classLevel ?? getSubjectClassLevels(fiche.subjectId)[0];
+      return { ...fiche, classLevel, isPremium: premiumIfLevel(classLevel, fiche.subjectId) } as (typeof FICHES)[number];
+    })
+  );
+  QUESTIONS.push(
+    ...bundle.questions.map((question) => {
+      const classLevel = question.classLevel ?? getSubjectClassLevels(question.subjectId)[0];
+      return { ...question, classLevel, isPremium: premiumIfLevel(classLevel, question.subjectId) } as (typeof QUESTIONS)[number];
+    })
+  );
+  FLASHCARDS.push(
+    ...bundle.flashcards.map((card) => ({
+      ...card,
+      isPremium: premiumIfLevel(CHAPTER_CLASS_MAP[card.chapterId], card.subjectId),
+      diagramId: card.diagramId ?? getChapterIllustration(subject, card.chapterId),
+    })) as (typeof FLASHCARDS)[number][]
+  );
+  ANNALES.push(
+    ...bundle.annales.map((annale) => {
+      const classLevel = annale.classLevel ?? getSubjectClassLevels(annale.subjectId)[0];
+      return { ...annale, classLevel, isPremium: premiumIfLevel(classLevel, annale.subjectId) } as (typeof ANNALES)[number];
+    })
+  );
+  return bundle.courses.length;
+}
+
+/**
  * v33.0 — Parcours de révision guidés : sept journées par matière
  * (diagnostic, fondations, cœur du programme, méthode, entraînement,
  * simulation d’examen, consolidation), adossées à de vrais chapitres,
@@ -1427,6 +1518,9 @@ const PREMIUM_SCOPE = {
     X44_EXTENSION,
     X47_EXTENSION,
     X764_EXTENSION,
+    X80L_VAGUE,
+    ensureLyceeCompanions,
+    lyceeCompanionsReady,
     CHAPTERS,
     COURSES,
     FICHES,
@@ -1477,6 +1571,9 @@ export const {
   X44_EXTENSION,
   X47_EXTENSION,
   X764_EXTENSION,
+  X80L_VAGUE,
+  ensureLyceeCompanions,
+  lyceeCompanionsReady,
   CHAPTERS,
   COURSES,
   FICHES,

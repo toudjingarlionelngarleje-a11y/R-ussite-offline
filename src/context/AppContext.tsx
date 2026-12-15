@@ -15,7 +15,9 @@ import {
   chapterMatchesLevel,
   expandPremiereStreamLevels,
   formatClassRange,
+  ensureLyceeCompanions,
   getClassLevelMeta,
+  lyceeCompanionsReady,
   mapStudyLevelToClassId,
 } from '../data';
 import { COACH_KNOWLEDGE_STATS } from '../data/coachKnowledge';
@@ -704,6 +706,13 @@ interface AppContextValue {
   allQuestions: Question[];
   allFiches: Fiche[];
   allFlashcards: Flashcard[];
+  /**
+   * v80.16 — construit les cours, fiches, QCM et flashcards de la vague lycée
+   * pour une matière (400 objets, une seule fois), puis rafraîchit les listes
+   * dérivées. Renvoie le nombre d’objets ajoutés (0 si déjà fait).
+   */
+  ensureLyceeCompanions: (subjectId: string) => number;
+  lyceeCompanionsReady: (subjectId: string) => boolean;
 
   // Coach, Diagnostic, Generator, Collaboration & Admin
   saveDiagnosticResult: (result: DiagnosticResult, applyToProfile?: boolean) => void;
@@ -1923,19 +1932,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => window.clearTimeout(timer);
   }, [hydrated, cloudBackupTrigger, isOnline]);
 
+  // v80.16 — les contenus de la vague lycée arrivent à l’ouverture d’une
+  // matière : ce compteur force le recalcul des listes dérivées.
+  const [catalogueVersion, setCatalogueVersion] = useState(0);
+  const ensureLyceeContent = useCallback((subjectId: string) => {
+    const added = ensureLyceeCompanions(subjectId);
+    if (added > 0) setCatalogueVersion((version) => version + 1);
+    return added;
+  }, []);
+
   const allQuestions = useMemo(
     () => [...QUESTIONS, ...state.customQuestions],
-    [state.customQuestions]
+    [state.customQuestions, catalogueVersion]
   );
 
   const allFiches = useMemo(
     () => [...FICHES, ...state.customFiches],
-    [state.customFiches]
+    [state.customFiches, catalogueVersion]
   );
 
   const allFlashcards = useMemo(
     () => [...FLASHCARDS, ...state.customFlashcards],
-    [state.customFlashcards]
+    [state.customFlashcards, catalogueVersion]
   );
 
   const syncStatus: SyncStatus = useMemo(() => {
@@ -5587,6 +5605,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     allQuestions,
     allFiches,
     allFlashcards,
+    ensureLyceeCompanions: ensureLyceeContent,
+    lyceeCompanionsReady,
     saveDiagnosticResult,
     addGeneratedContent,
     setFatigueLevel,
@@ -5735,4 +5755,6 @@ export {
   formatClassRange,
   getClassLevelMeta,
   mapStudyLevelToClassId,
+  ensureLyceeCompanions,
+  lyceeCompanionsReady,
 };
