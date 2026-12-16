@@ -43,9 +43,8 @@ function statusLabel(state: AppUpdateState): string {
       return 'Vérification des données…';
     case 'available':
       if (!state.remote) return 'Mise à jour disponible';
-      return state.changes.length
-        ? `Nouvelles données disponibles (${state.remote.releaseId})`
-        : `Nouvelle version disponible (${state.remote.releaseId})`;
+      // v80.19 — pas de « nouvelles données » : juste une mise à jour à installer.
+      return `Mise à jour disponible (${state.remote.releaseId})`;
     case 'current':
       return 'Tes données sont à jour';
     case 'offline':
@@ -128,7 +127,6 @@ export const AppUpdatePrompt: React.FC<{ autoCheck?: boolean }> = ({ autoCheck =
     }
   };
 
-  const hasDataChanges = state.changes.length > 0;
 
   return (
     <>
@@ -147,17 +145,12 @@ export const AppUpdatePrompt: React.FC<{ autoCheck?: boolean }> = ({ autoCheck =
                 className="text-[13px] font-extrabold leading-tight text-slate-900 dark:text-white"
                 data-testid="app-update-title"
               >
-                {hasDataChanges
-                  ? `Nouvelles données disponibles — ${remote.releaseId}`
-                  : `Nouvelle version disponible — ${remote.releaseId}`}
+                Mise à jour disponible — {remote.releaseId}
               </p>
               <p className="mt-0.5 text-[11px] font-semibold leading-snug text-slate-600 dark:text-slate-300">
-                {hasDataChanges
-                  ? `${state.summary} : le catalogue a été enrichi.`
-                  : 'Nouvelles fonctions et corrections : installe cette version pour en profiter.'}{' '}
                 {onApk
-                  ? 'Installe la nouvelle version : tes comptes et ta progression sont conservés.'
-                  : 'Recharge l’application pour en profiter.'}
+                  ? 'Une nouvelle version est disponible : tes comptes et ta progression sont conservés.'
+                  : 'Une nouvelle version est disponible : recharge simplement l’application.'}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <button
@@ -211,7 +204,7 @@ export const AppUpdatePrompt: React.FC<{ autoCheck?: boolean }> = ({ autoCheck =
                 </span>
                 <div>
                   <h2 className="text-sm font-extrabold leading-tight text-slate-900 dark:text-white">
-                    {hasDataChanges ? 'Mise à jour des données' : 'Mise à jour de l’application'} — {remote.releaseId}
+                    Mise à jour de l’application — {remote.releaseId}
                   </h2>
                   <p className="mt-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     {local ? `${local.releaseId} → ${remote.releaseId}` : remote.releaseId}
@@ -230,34 +223,14 @@ export const AppUpdatePrompt: React.FC<{ autoCheck?: boolean }> = ({ autoCheck =
               </button>
             </div>
 
-            {state.changes.length > 0 && (
-              <ul className="mt-3 grid gap-1.5" data-testid="app-update-changes">
-                {state.changes.map((change) => (
-                  <li
-                    key={change.key}
-                    className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800/70 dark:text-slate-200"
-                  >
-                    <span>
-                      {formatCount(change.to)} {change.label}
-                    </span>
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">
-                      {change.deltaLabel}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {remote.highlights.length > 0 && (
-              <ul className="mt-3 space-y-1.5">
-                {remote.highlights.slice(0, 5).map((item) => (
-                  <li key={item} className="flex gap-2 text-[12px] leading-snug text-slate-700 dark:text-slate-200">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+            {/*
+              v80.19 — « À chaque nouvelle version n'affiche pas les nouvelles
+              fonctionnalités ou les données qui ont été ajoutées. » Le dialogue
+              ne détaille donc plus le contenu de la version : ni la liste des
+              nouveautés (highlights), ni les compteurs ajoutés (changes). Il ne
+              dit que ce qui compte pour installer : la version, la taille, et
+              le fait que rien n'est perdu.
+            */}
 
             <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] font-semibold leading-snug text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
               {onApk ? (
@@ -273,8 +246,8 @@ export const AppUpdatePrompt: React.FC<{ autoCheck?: boolean }> = ({ autoCheck =
                 <span className="flex gap-2">
                   <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
                   <span>
-                    L’application active la nouvelle version puis recharge : tu retrouves immédiatement les nouvelles
-                    matières, sans rien perdre.
+                    L’application active la nouvelle version puis recharge simplement : tu ne perds ni tes comptes ni
+                    ta progression.
                   </span>
                 </span>
               )}
@@ -410,11 +383,7 @@ export const DataVersionCard: React.FC = () => {
         </div>
       </div>
 
-      {state.summary && (
-        <p className="mt-2 text-[11px] font-bold text-amber-800 dark:text-amber-200" data-testid="data-version-summary">
-          Nouveautés : {state.summary}
-        </p>
-      )}
+      {/* v80.19 — le résumé des ajouts (« Nouveautés : … ») n'est plus affiché. */}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button
