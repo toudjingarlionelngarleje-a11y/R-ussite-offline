@@ -52,11 +52,16 @@ const CONFIG: Record<
       'bg-slate-800 text-white border-slate-700 dark:bg-slate-200 dark:text-slate-900 dark:border-slate-300',
     Icon: WifiOff,
   },
+  /**
+   * v80.18 — « Erreur de synchronisation » sonnait comme une perte de données.
+   * Rien n'est perdu : les données sont sur l'appareil, l'envoi reprendra seul.
+   * La pastille le dit calmement, sans nom de service ni message d'erreur.
+   */
   error: {
-    label: 'Erreur de synchronisation',
-    shortLabel: 'Erreur sync',
+    label: 'Synchronisation en attente',
+    shortLabel: 'Sync en attente',
     classes:
-      'bg-red-50 text-red-800 border-red-300 dark:bg-red-950/60 dark:text-red-200 dark:border-red-800',
+      'bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800',
     Icon: AlertTriangle,
   },
 };
@@ -80,7 +85,11 @@ export const SyncBadge: React.FC<SyncBadgeProps> = ({
       type="button"
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition hover:opacity-90 ${classes}`}
-      title={label}
+      title={
+        status === 'error'
+          ? 'Synchronisation en attente — tes données sont enregistrées sur cet appareil, l’envoi reprendra automatiquement.'
+          : label
+      }
       aria-label={`État de synchronisation : ${label}`}
     >
       <Icon className="h-3.5 w-3.5 shrink-0" />

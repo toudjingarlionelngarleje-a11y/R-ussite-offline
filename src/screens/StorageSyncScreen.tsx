@@ -374,8 +374,9 @@ export const StorageSyncScreen: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={syncNow}
+              onClick={() => void syncNow()}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-800"
+              data-testid="sync-now"
             >
               <RefreshCw className="h-4 w-4" />
               Synchroniser maintenant
