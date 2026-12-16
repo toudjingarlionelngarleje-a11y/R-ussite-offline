@@ -1,10 +1,10 @@
 /**
- * v80.18 — version de l’application, source unique pour les exports et les
+ * v80.19 — version de l’application, source unique pour les exports et les
  * vérifications automatiques.
  *
  * Le test `tests/accountAuditExport.test.mjs` compare ces constantes à
  * `app-release.json` : une version oubliée fait échouer la suite de tests.
  */
-export const APP_VERSION = '80.18';
-export const APP_VERSION_CODE = 126;
-export const APP_RELEASE_ID = 'v80.18';
+export const APP_VERSION = '80.19';
+export const APP_VERSION_CODE = 127;
+export const APP_RELEASE_ID = 'v80.19';
