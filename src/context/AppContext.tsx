@@ -85,6 +85,14 @@ import {
 } from '../lib/supabaseSync';
 // v80.17 — session Cloud : mémorisation en mémoire pour la rouvrir depuis l’écran des comptes.
 import { forgetCloudLogin, rememberCloudLogin } from '../lib/cloudSessionRepair';
+// v80.18 — messages de synchronisation : calmes, jamais techniques, jamais répétés.
+import {
+  canAttemptSync,
+  nextSyncDelayMs,
+  safeSyncMessage,
+  syncOutcomeMessage,
+  type SyncTrigger,
+} from '../lib/syncFeedback';
 // v75.0 — l’identité Cloud est vérifiée par le serveur (GoTrue + PBKDF2 en base).
 import {
   createCloudAccount,
@@ -738,7 +746,8 @@ interface AppContextValue {
   isSubjectDownloaded: (subjectId: string) => boolean;
   toggleSimulatedOffline: () => void;
   toggleSimulateSyncError: () => void;
-  syncNow: () => Promise<void>;
+  /** v80.18 — `trigger: 'auto'` = synchronisation silencieuse (pas de bandeau). */
+  syncNow: (options?: { trigger?: SyncTrigger }) => Promise<void>;
   /** v42.0 — accès aux contenus Réussite Plus (Terminale → Master). */
   premiumUnlocked: boolean;
   /** v42.0 — active ou désactive Réussite Plus sur le compte actif (bouton du plan). */
@@ -987,8 +996,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const saveTimerRef = useRef<number | null>(null);
 
+  /**
+   * v80.18 — un bandeau ne s'affiche jamais deux fois de suite pour la même
+   * phrase : la capture du 12 décembre montrait deux messages identiques
+   * empilés (l'échec de synchronisation se répétait en boucle).
+   */
+  const lastToastRef = useRef<{ text: string; at: number }>({ text: '', at: 0 });
+
   const notify = useCallback((text: string, tone: ToastMessage['tone'] = 'info') => {
-    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const now = Date.now();
+    if (lastToastRef.current.text === text && now - lastToastRef.current.at < 8000) return;
+    lastToastRef.current = { text, at: now };
+    const id = `toast-${now}-${Math.random().toString(36).slice(2, 6)}`;
     setToasts((prev) => [...prev.slice(-3), { id, text, tone }]);
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -2236,9 +2255,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   }, [notify]);
 
-  const syncNow = useCallback(async () => {
+  /**
+   * v80.18 — Synchronisation : silencieuse quand elle est automatique.
+   *
+   * Capture du 12 décembre 2026, écran d'accueil de l'application : deux bandeaux
+   * rouges identiques « Erreur de synchronisation Supabase : Erreur réseau
+   * Supabase. Tes données restent sauvegardées sur cet appareil. »
+   *
+   * Causes : (a) l'échec laissait la file pleine, donc l'effet de reprise
+   * relançait un envoi toutes les 1,5 s et chaque échec ajoutait un bandeau ;
+   * (b) le message exposait le nom du service et l'erreur brute.
+   *
+   * Désormais : reprise espacée (30 s → 10 min), message calme et unique, et
+   * **aucun bandeau** pour une reprise automatique — la pastille de
+   * synchronisation dit déjà l'état. Le détail technique part au diagnostic.
+   */
+  const syncAttemptsRef = useRef<{ failures: number; lastFailureAt: number | null }>({
+    failures: 0,
+    lastFailureAt: null,
+  });
+
+  const syncNow = useCallback(async (options?: { trigger?: SyncTrigger }) => {
+    const trigger: SyncTrigger = options?.trigger ?? 'manual';
+    /** Un échec automatique ne parle pas ; un échec demandé reste calme. */
+    const announce = (text: string | null, tone: 'success' | 'warning' | 'error' | 'info') => {
+      const safe = safeSyncMessage(text);
+      if (safe) notify(safe, tone);
+    };
     if (!isOnline) {
-      notify('Impossible de synchroniser sans connexion. Tes données restent sécurisées sur l’appareil.', 'warning');
+      announce(syncOutcomeMessage({ trigger, ok: false, offline: true }), 'warning');
       return;
     }
     const secCfg = state.security?.config ?? DEFAULT_SECURITY_CONFIG;
@@ -2251,7 +2296,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     if (state.simulateSyncError) {
       setSyncFailed(true);
-      notify('Erreur de synchronisation : serveur temporairement indisponible. Nouvel essai automatique ultérieur.', 'error');
+      announce('Synchronisation impossible pour le moment (erreur simulée). Nouvel essai automatique ultérieur.', 'warning');
       return;
     }
     setSyncingNow(true);
@@ -2262,10 +2307,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!result.ok) {
         setSyncingNow(false);
         setSyncFailed(true);
-        notify(
-          `Erreur de synchronisation Supabase : ${result.errorMessage ?? 'réseau indisponible'}. Tes données restent sauvegardées sur cet appareil.`,
-          'error'
-        );
+        // Reprise espacée : plus de boucle toutes les 1,5 s.
+        syncAttemptsRef.current = {
+          failures: syncAttemptsRef.current.failures + 1,
+          lastFailureAt: Date.now(),
+        };
+        // Le détail technique reste utile — mais côté diagnostic, jamais à l'écran.
+        void reportCloudIncident({
+          stage: 'sync',
+          code: (result.errorMessage ?? 'réseau indisponible').slice(0, 180),
+          detail: { trigger, failures: syncAttemptsRef.current.failures },
+        });
+        announce(syncOutcomeMessage({ trigger, ok: false }), 'warning');
         return;
       }
 
@@ -2293,10 +2346,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       });
       setSyncingNow(false);
-      notify(
-        `Synchronisé avec Supabase Cloud (Zero-Trust vérifié : ${result.pushedCounts.sessions} sessions, ${result.pushedCounts.notes} notes).`,
-        'success'
-      );
+      syncAttemptsRef.current = { failures: 0, lastFailureAt: null };
+      announce(syncOutcomeMessage({ trigger, ok: true }), 'success');
       return;
     }
 
@@ -2308,17 +2359,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       lastSyncAt: new Date().toISOString(),
     }));
     setSyncingNow(false);
-    notify('Synchronisation réussie : résultats, notes et progression sauvegardés.', 'success');
+    syncAttemptsRef.current = { failures: 0, lastFailureAt: null };
+    announce(syncOutcomeMessage({ trigger, ok: true }), 'success');
   }, [isOnline, state, activeProfile, notify]);
 
-  // Auto-sync when coming back online if queue is non-empty and not error-simulated
+  /**
+   * v80.18 — Reprise automatique **silencieuse** et **espacée**.
+   *
+   * Avant : file non vide + échec = nouvel envoi toutes les 1,5 s, donc un
+   * bandeau d'erreur à chaque tentative (deux visibles à l'écran sur la capture).
+   * Maintenant : une tentative, puis 30 s, 1 min, 2 min, 5 min, 10 min, sans
+   * aucun message — c'est la pastille de synchronisation qui informe.
+   */
   useEffect(() => {
-    if (isOnline && state.syncQueue.length > 0 && !state.simulateSyncError && !syncingNow) {
-      const t = window.setTimeout(() => {
-        syncNow();
-      }, 1500);
-      return () => window.clearTimeout(t);
-    }
+    if (!isOnline || state.syncQueue.length === 0 || state.simulateSyncError || syncingNow) return;
+    const { failures, lastFailureAt } = syncAttemptsRef.current;
+    const now = Date.now();
+    const ready = canAttemptSync({ failures, lastFailureAt, now });
+    const delay = ready
+      ? 1500
+      : Math.max(1500, (lastFailureAt ?? now) + nextSyncDelayMs(failures) - now);
+    const t = window.setTimeout(() => {
+      void syncNow({ trigger: 'auto' });
+    }, delay);
+    return () => window.clearTimeout(t);
   }, [isOnline, state.syncQueue.length, state.simulateSyncError, syncingNow, syncNow]);
 
   const navigate = useCallback((next: ScreenId) => {
