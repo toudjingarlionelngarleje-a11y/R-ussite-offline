@@ -12,7 +12,7 @@ import {
   UserPlus,
   WifiOff,
 } from 'lucide-react';
-import { CHAPTERS, SUBJECTS, USER_CATEGORIES } from '../data';
+import { USER_CATEGORIES } from '../data';
 import { LegacyCloudAccountPreview, useApp } from '../context/AppContext';
 import { isOfflineAccountEmail } from '../lib/offlineAccess';
 import { CloudRecoveryPanel } from '../components/CloudRecoveryPanel';
@@ -151,8 +151,9 @@ export const AuthScreen: React.FC = () => {
           </div>
           <div>
             <p className="text-base font-extrabold text-slate-900 dark:text-white">Nova Éducation</p>
+            {/* v80.20 — plus de compteurs de catalogue sur la première page. */}
             <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-              {SUBJECTS.length} matières · {CHAPTERS.length.toLocaleString('fr-FR')} chapitres
+              Ton espace d’apprentissage, même hors connexion
             </p>
           </div>
         </div>

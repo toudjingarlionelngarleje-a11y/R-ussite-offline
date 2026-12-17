@@ -12,7 +12,7 @@ import {
   Users,
   WifiOff,
 } from 'lucide-react';
-import { CHAPTERS, COURSES, EXAMS, SUBJECTS, useApp } from '../context/AppContext';
+import { EXAMS, useApp } from '../context/AppContext';
 import { InstallAppButton } from '../components/InstallAppButton';
 import { APK_FILE, APK_FILE_NAME, formatApkSize } from '../components/ApkDownloadPanel';
 import { isInstalledApp } from '../lib/offlineAccess';
@@ -62,7 +62,7 @@ export const WelcomeScreen: React.FC = () => {
           <div className="lg:col-span-7">
             <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1.5 text-xs font-bold text-blue-800 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-200">
               <WifiOff className="h-3.5 w-3.5" />
-              {SUBJECTS.length} matières · {CHAPTERS.length.toLocaleString('fr-FR')} chapitres · {COURSES.length.toLocaleString('fr-FR')} cours & fiches
+              Tout le programme dans l’appareil, accessible hors connexion
             </div>
             <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl dark:text-white">
               Prépare tes examens et concours,{' '}
@@ -191,9 +191,6 @@ export const WelcomeScreen: React.FC = () => {
                 <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                   Parcours d’examens & concours inclus
                 </p>
-                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-800 dark:bg-blue-950 dark:text-blue-200">
-                  {EXAMS.length} examens
-                </span>
               </div>
               <div className="mt-4 max-h-[440px] space-y-2.5 overflow-y-auto pr-1">
                 {EXAMS.map((exam) => (

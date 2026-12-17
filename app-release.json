@@ -1,7 +1,7 @@
 {
-  "releaseId": "v80.19",
-  "version": "80.19",
-  "code": 127,
+  "releaseId": "v80.20",
+  "version": "80.20",
+  "code": 128,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,6 +15,7 @@
     "languages": 50
   },
   "highlights": [
+    "Première page sans catalogue (v80.20) — la première page ne vend plus l’application, elle l’ouvre. L’écran de démarrage annonçait « 250 matières, 115 examens, 250 000 chapitres et 9 570 annales » avant même que l’élève puisse travailler ; ce paragraphe est remplacé par la seule phrase utile — « Ouverture de ton espace · lecture par l’IA disponible » — sous le logo, le titre et la barre de progression, la phrase d’attente et le bloc de téléchargement restant inchangés. Les mêmes compteurs quittent l’écran de connexion (« Ton espace d’apprentissage, même hors connexion ») et le bandeau d’accueil (« Tout le programme dans l’appareil, accessible hors connexion »), avec la pastille « examens » ; la page d’installation du site décrit désormais l’application sans compteurs. Le catalogue, lui, ne bouge pas : il reste entier dans l’application.",
     "Message de mise à jour sobre (v80.19) — le dialogue « Mettre à jour » ne déroule plus les notes de version ni les compteurs ajoutés. Il ne dit que ce qui sert à installer : la version, la taille réelle (3,8 Mo, même unité que la page d’installation) et la garantie que les comptes, la progression et les réglages sont conservés — même application, même signature. Le bandeau d’accueil et l’état de la carte « Version des données » sont alignés : « Mise à jour disponible », sans liste de nouveautés. Les notes détaillées restent publiées ici, pour le site.",
     "Plus de bandeau d’erreur technique pendant la synchronisation (v80.18) — l’écran de l’application montrait deux bandeaux rouges empilés : « Erreur de synchronisation Supabase : Erreur réseau Supabase. » Trois fautes dans une phrase : le jargon, la répétition (la file restait pleine, donc l’envoi repartait toutes les 1,5 s) et le ton alarmant alors que rien n’était perdu. Désormais une reprise automatique est **muette** (la pastille dit « Synchronisation en attente », plus « Erreur »), les tentatives sont espacées de 30 s à 10 min, un envoi demandé répond une phrase simple sans nom de service, et deux messages identiques ne peuvent plus s’empiler. Le détail technique part au journal de diagnostic, jamais à l’écran.",
     "Session Cloud réparable dans l’application (v80.17) — l’écran des comptes ne servait rien sur le téléphone : « session absente ou expirée » pour Supabase et, en même temps, « connecte-toi au Cloud » pour Turso. Les deux routes n’attendent qu’une chose, le jeton de session Supabase — que l’application n’avait pas, soit parce que la connexion avait abouti sans jeton (`session-not-opened`), soit parce que l’adresse locale changeait de port d’un lancement à l’autre (donc de `localStorage`). Désormais la session s’ouvre **depuis l’écran qui la réclame** : e-mail + mot de passe, ou un seul geste avec le mot de passe de la connexion en cours (gardé en mémoire vive, jamais sur le disque) ; le succès recharge Supabase, la liste des comptes et Turso. Un bouton « Tester le Cloud » affiche quatre mesures (identifiants, proxy, projet, session). L’APK, lui, mémorise son port local : l’origine `127.0.0.1:<port>` ne change plus, donc session et progression survivent aux redémarrages.",
@@ -23,15 +24,16 @@
     "Le téléphone n’est plus refusé (v80.14) — l’APK sert l’application depuis « 127.0.0.1 », où la route serveur n’existe pas : l’espace Propriétaire répondait donc « Turso n’est pas joignable ». Désormais l’APK vise l’origine publique de l’application (`https://reussite-offline.vercel.app/api/data`) et la route autorise son appel (CORS + pré-vol), sans ouvrir la moindre donnée : sans jeton de session valide, elle répond 401.",
     "Fin du « permission denied » au démarrage (v80.14) — cause mesurée dans `client_cloud_reports` (`permission denied for table user_profiles`, version 80.13) : la lecture des fiches partait avant que la session Cloud soit restaurée depuis le stockage, donc en anonyme. La session est maintenant attendue avant la première requête, et un refus d’autorisation déclenche un rafraîchissement du jeton puis **un seul** rejeu, avec un message clair au lieu d’une table vide.",
     "Ce qui ne change pas (v80.18) — matières (250), examens (115) et langues (50) inchangés ; 11 fiches, 2 archives et 2 fiches sans identifiant Cloud restent conservées ; l’authentification reste sur Supabase ; aucune suppression n’existe côté Turso (upserts seulement).",
-    "Contrôles (v80.19) — suite complète au vert (329 tests, dont 7 dédiés à la sobriété du message de mise à jour, 12 aux messages de synchronisation et 16 à la session Cloud), typage 0 erreur, build dans les budgets ; mémoire du démarrage mesurée à 1 167 Mo contre 1 018 Mo avant (+149 Mo), et non 2 111 Mo avec un chargement d’un seul bloc. APK publié : versionCode 127 / versionName 80.19 (3 807 565 octets, signature v2 + v3)."
+    "Contrôles (v80.19) — suite complète au vert (329 tests, dont 7 dédiés à la sobriété du message de mise à jour, 12 aux messages de synchronisation et 16 à la session Cloud), typage 0 erreur, build dans les budgets ; mémoire du démarrage mesurée à 1 167 Mo contre 1 018 Mo avant (+149 Mo), et non 2 111 Mo avec un chargement d’un seul bloc. APK publié : versionCode 127 / versionName 80.19 (3 807 565 octets, signature v2 + v3).",
+    "Contrôles (v80.20) — suite complète au vert (334 tests, dont 5 dédiés à la première page : aucun compteur, écran de démarrage intact, version et build alignés), typage 0 erreur, build dans les budgets. APK publié : versionCode 128 / versionName 80.20 (3 807 566 octets, signature v2 + v3)."
   ],
   "apk": {
-    "version": "80.19",
-    "versionCode": 127,
-    "bytes": 3807565,
-    "sha256": "0c143c0cdda7b0dfd5f5de0f058f8a721bbfc90845a297bc1307b943f1b29a49",
+    "version": "80.20",
+    "versionCode": 128,
+    "bytes": 3807566,
+    "sha256": "7c02aa82291a9f9e56d73b9c3f29b403af577a99eb39ec97fd899fc422b0d7d6",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-127.apk",
+    "versionedPath": "/downloads/reussite-offline-128.apk",
     "sizeLabel": "3,81 Mo"
   },
   "windows": {
