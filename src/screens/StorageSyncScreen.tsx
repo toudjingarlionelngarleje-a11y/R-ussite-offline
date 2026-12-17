@@ -21,6 +21,8 @@ import { DataVersionCard } from '../components/AppUpdatePrompt';
 import { useApp } from '../context/AppContext';
 import { isOfflineAccountEmail } from '../lib/offlineAccess';
 import { isOwnerProfile } from '../lib/owner';
+// v80.21 — mot de passe Cloud du propriétaire (session ouverte + clé de secours).
+import OwnerCloudPasswordPanel from '../components/OwnerCloudPasswordPanel';
 import {
   describeRoster,
   fetchCloudRoster,
@@ -541,6 +543,9 @@ export const StorageSyncScreen: React.FC = () => {
             )}
           </div>
         )}
+
+        {/* v80.21 — mot de passe Cloud du Propriétaire, et clé de secours */}
+        <OwnerCloudPasswordPanel />
 
         {/* v80.9 — Diagnostic Cloud mesuré : quatre vérifications, des phrases factuelles */}
         <div

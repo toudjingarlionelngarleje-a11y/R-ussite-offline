@@ -17,6 +17,8 @@ import { LegacyCloudAccountPreview, useApp } from '../context/AppContext';
 import { isOfflineAccountEmail } from '../lib/offlineAccess';
 import { CloudRecoveryPanel } from '../components/CloudRecoveryPanel';
 import PasswordResetPanel from '../components/PasswordResetPanel';
+// v80.21 — compte propriétaire : mot de passe Cloud oublié, clé de secours.
+import OwnerPasswordRecoveryPanel from '../components/OwnerPasswordRecoveryPanel';
 import { isTwoFactorMandatoryForProfile } from '../lib/twoFactor';
 import { UserCategory } from '../types';
 import { DEFAULT_CHOICES, readConsent, writeConsent } from '../lib/consent';
@@ -755,6 +757,8 @@ export const AuthScreen: React.FC = () => {
             )}
 
             {tab === 'login' && <PasswordResetPanel />}
+
+            {tab === 'login' && <OwnerPasswordRecoveryPanel defaultEmail={email} />}
 
             <div className="pt-1 text-center text-xs text-slate-500 dark:text-slate-400">
               {tab === 'register' ? (
