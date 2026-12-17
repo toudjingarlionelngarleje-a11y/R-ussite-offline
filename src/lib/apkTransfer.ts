@@ -29,7 +29,7 @@ export const APK_SITE_PATH = '/get/reussite-offline.apk';
 // Il est maintenant calculé depuis le code de version, la seule source de vérité.
 export const APK_VERSIONED_PATH = `/downloads/reussite-offline-${APP_VERSION_CODE}.apk`;
 export const APK_MIRROR_URL =
-  'https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v80.19/public/get/reussite-offline.apk';
+  'https://cdn.jsdelivr.net/gh/toudjingarlionelngarleje-a11y/R-ussite-offline@v80.20/public/get/reussite-offline.apk';
 
 /** En dessous de cette taille, ce n’est pas un APK : c’est une page d’erreur. */
 export const APK_MIN_BYTES = 1_000_000;
@@ -99,7 +99,7 @@ export function transferReasonLabel(reason: TransferReason): string {
 /** « 3,5 Mo » — taille lisible, virgule française. */
 export function formatMegaBytes(bytes: number | null | undefined): string {
   if (!bytes || bytes <= 0) return '—';
-  // v80.19 — même unité que la page /install (Mo décimaux) : 3 807 566 octets
+  // v80.20 — même unité que la page /install (Mo décimaux) : ~3,8 Mo
   // s'annoncent « 3,8 Mo » partout, et non « 3,6 Mo » ici.
   const mo = bytes / 1_000_000;
   return `${mo.toFixed(mo >= 10 ? 0 : 1).replace('.', ',')} Mo`;
