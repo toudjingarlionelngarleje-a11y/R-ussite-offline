@@ -103,6 +103,8 @@ import {
   type CloudSessionResult,
 } from '../lib/cloudAuth';
 import { evaluateLockout, nextLockoutUntil } from '../lib/loginLockout';
+// v80.21 — mot de passe Cloud du propriétaire (session ouverte + clé de secours).
+import { ownerPasswordFailureMessage, setOwnerCloudPassword } from '../lib/ownerPassword';
 import { APP_VERSION } from '../lib/appVersion';
 import { ADMIN_BAN_DURATION_MINUTES, adminBanRemainingMs } from '../lib/adminGuard';
 import { reportCloudIncident } from '../lib/cloudReports';
@@ -825,6 +827,12 @@ interface AppContextValue {
   switchProfile: (profileId: string) => void;
   logout: () => void;
   updateActiveProfile: (patch: Partial<UserProfile>) => void;
+  /**
+   * v80.21 — remplace le mot de passe Cloud du propriétaire depuis la session
+   * ouverte (l’ancien n’est pas demandé), puis aligne l’empreinte locale pour
+   * que la connexion hors ligne accepte le même mot de passe.
+   */
+  changeOwnerCloudPassword: (newPassword: string) => Promise<{ ok: boolean; message?: string }>;
   deleteActiveAccount: () => Promise<void>;
 
   // Downloads & Storage
@@ -3777,6 +3785,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [enqueueSync, guardInput, isOnline, isOwner, state]
   );
 
+  /**
+   * v80.21 — mot de passe Cloud du propriétaire, depuis la session ouverte.
+   * Le serveur réécrit bcrypt (GoTrue) et PBKDF2 (`user_profiles`) ; ici on
+   * aligne l’empreinte de l’appareil, sinon la connexion hors ligne refuserait
+   * le nouveau mot de passe.
+   */
+  const changeOwnerCloudPassword = useCallback(
+    async (newPassword: string) => {
+      if (!isOwner) {
+        return { ok: false, message: 'Cette option est réservée au compte propriétaire.' };
+      }
+      const result = await setOwnerCloudPassword(newPassword);
+      if (!result.ok) {
+        return { ok: false, message: result.message ?? ownerPasswordFailureMessage(result.failure) };
+      }
+      const localHash = await hashPassword(newPassword);
+      setState((prev) => {
+        if (!prev.activeProfileId) return prev;
+        return {
+          ...prev,
+          profiles: prev.profiles.map((profile) =>
+            profile.id === prev.activeProfileId ? { ...profile, passwordHash: localHash } : profile
+          ),
+        };
+      });
+      return { ok: true };
+    },
+    [isOwner]
+  );
+
   const deleteActiveAccount = useCallback(async () => {
     setState((prev) => {
       const remaining = prev.profiles.filter((p) => p.id !== prev.activeProfileId);
@@ -5725,6 +5763,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     switchProfile,
     logout,
     updateActiveProfile,
+    changeOwnerCloudPassword,
     deleteActiveAccount,
     isDownloaded,
     downloadItem,

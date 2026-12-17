@@ -1754,6 +1754,14 @@ export const OwnerHubScreen: React.FC = () => {
                 >
                   Ouvrir Pare-feu & Antivirus ({FIREWALL_SYSTEMS.length} pare-feux · {SECURITY_SYSTEMS_CATALOG.length} systèmes)
                 </button>
+                {/* v80.21 — mot de passe Cloud du propriétaire (oubli, clé de secours) */}
+                <button
+                  onClick={() => navigate('sync')}
+                  className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+                  data-testid="owner-cloud-password-link"
+                >
+                  Mot de passe Cloud
+                </button>
                 <button
                   onClick={triggerPanicLockdown}
                   className="rounded-xl bg-red-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-red-700"

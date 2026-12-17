@@ -116,15 +116,18 @@ test('la page d’installation du site décrit l’application sans compteurs', 
   );
 });
 
-test('l’application reste en v80.20 / code 128', () => {
+test('la version et le build restent d’accord entre eux', () => {
+  // La version avance à chaque livraison : ce test compare les fichiers entre
+  // eux, il ne fige aucun numéro (les tests de version dédiés s’en chargent).
   const version = read('src/lib/appVersion.ts');
-  assert.match(version, /APP_VERSION = '80\.20'/);
-  assert.match(version, /APP_VERSION_CODE = 128/);
-  assert.match(version, /APP_RELEASE_ID = 'v80\.20'/);
+  const name = version.match(/APP_VERSION = '([0-9.]+)'/)?.[1];
+  const code = version.match(/APP_VERSION_CODE = (\d+)/)?.[1];
+  assert.ok(name && code, 'src/lib/appVersion.ts doit publier version et code');
+  assert.match(version, new RegExp(`APP_RELEASE_ID = 'v${name.replace(/\./g, '\\.')}'`));
   const build = read('scripts/build-android-apk.sh');
-  assert.match(build, /VERSION_CODE=128/);
-  assert.match(build, /VERSION_NAME="80\.20"/);
+  assert.ok(build.includes(`VERSION_CODE=${code}`), 'code identique dans le build APK');
+  assert.ok(build.includes(`VERSION_NAME="${name}"`), 'version identique dans le build APK');
   const manifest = read('android/app/src/main/AndroidManifest.xml');
-  assert.match(manifest, /android:versionCode="128"/);
-  assert.match(manifest, /android:versionName="80\.20"/);
+  assert.ok(manifest.includes(`android:versionCode="${code}"`), 'code identique dans le manifeste');
+  assert.ok(manifest.includes(`android:versionName="${name}"`), 'version identique dans le manifeste');
 });
