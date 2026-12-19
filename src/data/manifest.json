@@ -3,7 +3,7 @@
   "source": "src/data/index.ts",
   "aggregate": {
     "module": "index.ts",
-    "exportBytes": 6789500,
+    "exportBytes": 6790246,
     "items": 859736,
     "arrays": {
       "ANNALES": 9570,
@@ -27,10 +27,10 @@
     "error": null
   },
   "totals": {
-    "families": 56,
-    "modules": 58,
-    "exportBytes": 7965675,
-    "sourceBytes": 992337,
+    "families": 57,
+    "modules": 59,
+    "exportBytes": 7966670,
+    "sourceBytes": 995858,
     "items": 57640,
     "subjects": 161
   },
@@ -1676,6 +1676,19 @@
       "arrays": {
         "NEW_SUBJECTS_V27": 8
       },
+      "errors": []
+    },
+    {
+      "family": "lazyArray",
+      "modules": [
+        "lazyArray.ts"
+      ],
+      "sourceBytes": 3521,
+      "exportBytes": 995,
+      "items": 0,
+      "subjectCount": 0,
+      "subjects": [],
+      "arrays": {},
       "errors": []
     },
     {
