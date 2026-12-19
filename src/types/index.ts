@@ -539,6 +539,8 @@ export interface QuizLauncherMemory {
   mode: TrainingMode;
   questionCount: 5 | 10 | 20;
   difficulty: 'all' | Difficulty;
+  /** v80.26 — enchaîner automatiquement sur le chapitre suivant (facultatif : anciens états). */
+  autoChain?: boolean;
 }
 
 export type ActiveMethodMode = 'feynman' | 'cloze' | 'sequencing' | 'essay';

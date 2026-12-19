@@ -105,6 +105,8 @@ test('une mémoire valide est restaurée telle quelle', () => {
     mode: 'libre',
     questionCount: 10,
     difficulty: 'moyen',
+    // v80.26 — l'absence du réglage vaut « pas d'enchaînement ».
+    autoChain: false,
   });
 });
 
@@ -136,6 +138,7 @@ test('une mémoire partielle reste utilisable', () => {
     mode: 'rapide',
     questionCount: 5,
     difficulty: 'all',
+    autoChain: false,
   });
 });
 

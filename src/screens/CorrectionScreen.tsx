@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   BookMarked,
@@ -11,8 +11,11 @@ import {
   Sparkles,
   XCircle,
 } from 'lucide-react';
-import { SUBJECTS, useApp } from '../context/AppContext';
+import { SUBJECTS, mapStudyLevelToClassId, useApp } from '../context/AppContext';
 import { AiExplanationLevel, generateOfflineQuestionExplanation } from '../lib/aiHelper';
+// v80.26 — enchaînement automatique sur le chapitre suivant.
+import { chaptersOfSubject, questionsOfChapter } from '../data/catalogueIndex';
+import { buildChainStep } from '../lib/quizChain';
 
 export const CorrectionScreen: React.FC = () => {
   const {
@@ -23,6 +26,8 @@ export const CorrectionScreen: React.FC = () => {
     setSelectedFicheId,
     startPractice,
     reportQuestionError,
+    premiumUnlocked,
+    activeProfile,
   } = useApp();
 
   const [aiOpenFor, setAiOpenFor] = useState<Record<string, AiExplanationLevel>>({});
@@ -31,6 +36,62 @@ export const CorrectionScreen: React.FC = () => {
 
   const session =
     state.sessions.find((s) => s.id === selectedSessionId) ?? state.sessions[0];
+
+  /**
+   * v80.26 — enchaînement automatique.
+   *
+   * Si l'élève l'a demandé dans le Quiz, la session suivante se prépare sur le
+   * **chapitre suivant** de la même matière, sans repasser par la configuration.
+   * Dix secondes pour l'annuler : personne ne se retrouve dans une épreuve
+   * qu'il n'a pas demandée.
+   */
+  const chainMemory = state.lastQuizConfig ?? null;
+  const [chainCancelled, setChainCancelled] = useState(false);
+  const [chainSeconds, setChainSeconds] = useState(10);
+
+  const chainStep = useMemo(() => {
+    if (!session || !session.subjectId) return null;
+    if (chainMemory?.autoChain !== true) return null;
+    if (session.mode === 'examen_blanc' || session.mode === 'erreurs') return null;
+    return buildChainStep({
+      chapters: chaptersOfSubject(session.subjectId),
+      currentChapterId: chainMemory.chapterId,
+      classLevel: mapStudyLevelToClassId(activeProfile?.studyLevel, activeProfile?.examId) ?? null,
+      questionCount: chainMemory.questionCount ?? 5,
+      seenQuestionIds: session.answers.map((answer) => answer.questionId),
+      questionsOf: (chapterId) =>
+        questionsOfChapter(chapterId).filter((question) => premiumUnlocked || !question.isPremium),
+    });
+    // `session.id` suffit : une même session ne doit pas relancer un calcul.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.id, chainMemory, premiumUnlocked, activeProfile?.id]);
+
+  const launchChain = () => {
+    if (!chainStep || !session?.subjectId) return;
+    const mode = chainMemory?.mode === 'libre' || chainMemory?.mode === 'defi_quotidien' ? chainMemory.mode : 'rapide';
+    startPractice({
+      mode,
+      title: `Suite — ${chainStep.chapterTitle}`,
+      subjectId: session.subjectId,
+      questionIds: chainStep.questionIds,
+      immediateFeedback: mode === 'libre',
+    });
+  };
+
+  useEffect(() => {
+    if (!chainStep || chainCancelled) return;
+    setChainSeconds(10);
+    const timer = window.setInterval(() => {
+      setChainSeconds((value) => Math.max(0, value - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [chainStep, chainCancelled]);
+
+  useEffect(() => {
+    if (!chainStep || chainCancelled || chainSeconds > 0) return;
+    launchChain();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chainSeconds, chainStep, chainCancelled]);
 
   if (!session) {
     return (
@@ -154,6 +215,41 @@ export const CorrectionScreen: React.FC = () => {
             </p>
           )}
         </div>
+
+        {chainStep && (
+          <div className="mt-4 rounded-xl border border-emerald-300 bg-emerald-50/80 p-3 dark:border-emerald-800 dark:bg-emerald-950/40">
+            <p className="text-xs font-bold text-emerald-900 dark:text-emerald-100">
+              Enchaînement — chapitre suivant : {chainStep.chapterTitle} ({chainStep.position}/{chainStep.total})
+            </p>
+            <p className="mt-0.5 text-[11px] text-emerald-800/80 dark:text-emerald-300">
+              {chainCancelled
+                ? 'Enchaînement arrêté : tu peux repartir quand tu veux.'
+                : chainSeconds > 0
+                ? `Démarrage automatique dans ${chainSeconds} s — ${chainStep.questionIds.length} questions.`
+                : 'Démarrage…'}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setChainCancelled(true);
+                  setChainSeconds(10);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-200"
+              >
+                Arrêter là
+              </button>
+              <button
+                type="button"
+                onClick={launchChain}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+              >
+                <Play className="h-3.5 w-3.5" />
+                Continuer maintenant
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="mt-4 flex flex-wrap gap-2">
           <button
