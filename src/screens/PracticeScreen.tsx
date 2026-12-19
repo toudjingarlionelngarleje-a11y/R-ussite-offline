@@ -19,8 +19,12 @@ import {
   XCircle,
   Zap,
 } from 'lucide-react';
-import { ANNALES, CHAPTERS, SUBJECTS, useApp } from '../context/AppContext';
+import { ANNALES, CLASS_LEVELS, SUBJECTS, useApp } from '../context/AppContext';
 import { Difficulty, QuestionAnswerRecord } from '../types';
+// v80.24 — le Quiz laisse choisir la matière puis le chapitre : les chapitres
+// viennent de l'index de la seule matière choisie, jamais du catalogue entier.
+import { chaptersOfSubject } from '../data/catalogueIndex';
+import { groupSubjectsByClass, pickQuestionIds, searchChapters } from '../lib/practicePicker';
 
 function formatTimer(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
@@ -44,6 +48,7 @@ export const PracticeScreen: React.FC = () => {
     getMistakeQuestionIds,
     notify,
     isSubjectDownloaded,
+    downloadSubjectBundle,
   } = useApp();
 
   // Launcher configuration state (when no active session is running)
@@ -52,6 +57,8 @@ export const PracticeScreen: React.FC = () => {
   );
   const [selectedSubject, setSelectedSubject] = useState('all');
   const [selectedChapter, setSelectedChapter] = useState('all');
+  // v80.24 — recherche de chapitre (une matière compte 1 000 chapitres).
+  const [chapterQuery, setChapterQuery] = useState('');
   const [questionCount, setQuestionCount] = useState<5 | 10 | 20>(5);
   const [difficulty, setDifficulty] = useState<'all' | Difficulty>('all');
   const [timerMode, setTimerMode] = useState<'countdown' | 'progressive'>('countdown');
@@ -195,13 +202,34 @@ export const PracticeScreen: React.FC = () => {
 
   // ==================== LAUNCHER VIEW ====================
   if (!session) {
-    const filteredChapters = CHAPTERS.filter(
-      (c) => selectedSubject === 'all' || c.subjectId === selectedSubject
-    );
+    /**
+     * v80.24 — « Toutes les matières » laissait l'élève sans prise : la liste des
+     * matières ne contenait que celles déjà « téléchargées », et le sélecteur de
+     * chapitre construisait une option par chapitre du catalogue entier
+     * (250 000) dès que « Toutes les matières » était choisi. Résultat : ni
+     * matière, ni chapitre réellement choisissables.
+     *
+     * Désormais : toutes les matières sont proposées (groupées par classe), la
+     * matière choisie est rendue disponible hors ligne au lancement (le contenu
+     * est déjà embarqué, aucune connexion), et les chapitres sont ceux de la
+     * seule matière choisie, filtrés par une recherche.
+     */
     const isMockExam = launcherMode === 'examen_blanc';
+    const selectedSubjectMeta = SUBJECTS.find((s) => s.id === selectedSubject);
+    const availableSubjects = SUBJECTS.filter((s) => isSubjectDownloaded(s.id));
+    const { groups: subjectGroups, otherSubjects } = groupSubjectsByClass(SUBJECTS, CLASS_LEVELS);
+
+    const subjectChapters = selectedSubject === 'all' ? [] : chaptersOfSubject(selectedSubject);
+    const { matching: matchingChapters, visible: visibleChapters } = searchChapters(
+      subjectChapters,
+      chapterQuery
+    );
+
     const matchingQuestions = allQuestions.filter((q) => {
-      // v72.0 — hors examen blanc, une matière doit être téléchargée pour être révisée.
-      if (!isMockExam && !isSubjectDownloaded(q.subjectId)) return false;
+      // v80.24 — une matière explicitement choisie est toujours utilisée : elle
+      // est rendue disponible au lancement. « Toutes les matières » reste limité
+      // aux matières déjà disponibles hors ligne (règle v72.0).
+      if (!isMockExam && selectedSubject === 'all' && !isSubjectDownloaded(q.subjectId)) return false;
       if (selectedSubject !== 'all' && q.subjectId !== selectedSubject) return false;
       if (selectedChapter !== 'all' && q.chapterId !== selectedChapter) return false;
       if (difficulty !== 'all' && q.difficulty !== difficulty) return false;
@@ -209,21 +237,23 @@ export const PracticeScreen: React.FC = () => {
     });
 
     const handleStartConfigured = () => {
+      // v80.24 — choisir une matière suffit : son contenu est déjà dans
+      // l'application, on l'inscrit comme disponible hors ligne sans réseau.
       if (!isMockExam && selectedSubject !== 'all' && !isSubjectDownloaded(selectedSubject)) {
-        const name = SUBJECTS.find((s) => s.id === selectedSubject)?.name ?? 'Cette matière';
-        notify(`Télécharge ${name} une fois avec la connexion pour réviser ses cours, fiches et QCM.`, 'warning');
-        return;
+        downloadSubjectBundle(selectedSubject);
       }
       const pool = matchingQuestions.length > 0 ? matchingQuestions : isMockExam ? allQuestions : matchingQuestions;
       if (pool.length === 0) {
         notify(
-          'Aucune matière téléchargée pour l’instant : ouvre « Téléchargements » et télécharge les cours d’une matière, une seule fois avec la connexion.',
+          selectedSubject === 'all'
+            ? 'Choisis la matière que tu veux travailler : elle sera disponible hors ligne en un geste, sans réseau.'
+            : 'Aucune question ne correspond à ces filtres. Élargis la difficulté ou choisis « Tous les chapitres ».',
           'warning'
         );
         return;
       }
       const count = launcherMode === 'defi_quotidien' ? 5 : Math.min(questionCount, pool.length);
-      const chosenIds = pool.slice(0, count).map((q) => q.id);
+      const chosenIds = pickQuestionIds(pool, count);
       const subjName =
         selectedSubject === 'all'
           ? 'Multi-matières'
@@ -363,41 +393,104 @@ export const PracticeScreen: React.FC = () => {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
-                Matière
+                Matière à travailler
               </label>
               <select
                 value={selectedSubject}
                 onChange={(e) => {
                   setSelectedSubject(e.target.value);
                   setSelectedChapter('all');
+                  setChapterQuery('');
                 }}
                 className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
               >
-                <option value="all">Toutes les matières</option>
-                {SUBJECTS.filter((s) => launcherMode === 'examen_blanc' || isSubjectDownloaded(s.id)).map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
+                <option value="all">Toutes les matières ({SUBJECTS.length})</option>
+                {subjectGroups.map((group) => (
+                  <optgroup key={group.meta.id} label={group.meta.label}>
+                    {group.subjects.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
+                {otherSubjects.length > 0 && (
+                  <optgroup label="Autres matières">
+                    {otherSubjects.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
+              {selectedSubjectMeta && launcherMode !== 'examen_blanc' && !isSubjectDownloaded(selectedSubject) && (
+                <p className="mt-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                  Déjà dans l’application : elle s’ouvrira sans réseau dès le lancement.
+                </p>
+              )}
+              {selectedSubject === 'all' && availableSubjects.length === 0 && (
+                <p className="mt-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                  Choisis la matière que tu veux travailler : elle sera disponible hors ligne en un geste.
+                </p>
+              )}
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
-                Chapitre
+                Chapitre à travailler
               </label>
-              <select
-                value={selectedChapter}
-                onChange={(e) => setSelectedChapter(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
-              >
-                <option value="all">Tous les chapitres</option>
-                {filteredChapters.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.title}
-                  </option>
-                ))}
-              </select>
+              {selectedSubject === 'all' ? (
+                <>
+                  <select
+                    value="all"
+                    disabled
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400"
+                  >
+                    <option value="all">Tous les chapitres</option>
+                  </select>
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    Choisis d’abord une matière pour viser un chapitre précis.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <input
+                    type="search"
+                    value={chapterQuery}
+                    onChange={(e) => {
+                      setChapterQuery(e.target.value);
+                      setSelectedChapter('all');
+                    }}
+                    placeholder={`Rechercher parmi ${subjectChapters.length} chapitres…`}
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+                  />
+                  <select
+                    value={selectedChapter}
+                    onChange={(e) => setSelectedChapter(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+                  >
+                    <option value="all">
+                      Tous les chapitres de {selectedSubjectMeta?.shortName ?? 'la matière'} ({subjectChapters.length})
+                    </option>
+                    {visibleChapters.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.title}
+                      </option>
+                    ))}
+                  </select>
+                  {matchingChapters.length > visibleChapters.length && (
+                    <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                      {visibleChapters.length} chapitres affichés sur {matchingChapters.length} — tape pour affiner.
+                    </p>
+                  )}
+                  {matchingChapters.length === 0 && (
+                    <p className="mt-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                      Aucun chapitre ne porte ce mot. Efface la recherche pour voir la liste.
+                    </p>
+                  )}
+                </>
+              )}
             </div>
 
             <div>
