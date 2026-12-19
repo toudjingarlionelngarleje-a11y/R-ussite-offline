@@ -235,6 +235,7 @@ import {
   TrainingMode,
   TwoFactorConfig,
   TwoFactorMethod,
+  QuizLauncherMemory,
   UserCategory,
   UserProfile,
 } from '../types';
@@ -315,6 +316,7 @@ function createCleanBaseState(): AppState {
   return {
     profiles: [],
     activeProfileId: null,
+    lastQuizConfig: null,
     downloadedItems: {},
     sessions: [],
     inProgressSession: null,
@@ -844,6 +846,8 @@ interface AppContextValue {
 
   // Practice & Sessions
   startPractice: (config: PracticeLaunchConfig) => void;
+  /** v80.25 — retient la matière, le chapitre, le mode et le nombre de questions du Quiz (`null` efface). */
+  rememberQuizConfig: (memory: QuizLauncherMemory | null) => void;
   resumeInProgressSession: () => void;
   updateInProgressSession: (updater: (prev: InProgressSession) => InProgressSession) => void;
   discardInProgressSession: () => void;
@@ -981,6 +985,15 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<AppState>(() => createEmptyInitialState());
+  /**
+   * v80.25 — `downloadedItems` lu de façon **synchrone**.
+   *
+   * Choisir une matière dans le Quiz la rend disponible puis lance la session
+   * dans le même geste. Le garde-fou de `startPractice` lisait l'état du rendu
+   * précédent : il refusait donc une matière qui venait d'être rendue
+   * disponible. Ce ref est mis à jour en même temps que l'état.
+   */
+  const downloadedItemsRef = useRef<Record<string, DownloadedItem>>({});
   const [hydrated, setHydrated] = useState(false);
   const [screen, setScreen] = useState<ScreenId>(DOWNLOAD_PAGE_REQUESTED ? 'install-app' : 'auth');
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('maths');
@@ -1025,6 +1038,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
+
+  useEffect(() => {
+    downloadedItemsRef.current = state.downloadedItems;
+  }, [state.downloadedItems]);
 
   // Load persisted state from IndexedDB on mount + Integrity Seal & URL Poisoning Guard
   useEffect(() => {
@@ -3863,7 +3880,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const downloadItem = useCallback(
     (item: Omit<DownloadedItem, 'downloadedAt' | 'version'>) => {
       const key = `${item.type}:${item.id}`;
-      if (state.downloadedItems[key]) {
+      if (downloadedItemsRef.current[key] ?? state.downloadedItems[key]) {
         notify('Déjà présent sur cet appareil (aucun re-téléchargement inutile).', 'info');
         return;
       }
@@ -3871,16 +3888,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // comme disponible hors ligne, immédiatement et sans réseau. Plus de fausse
       // barre de progression, plus d’exigence de connexion pour un fichier déjà
       // présent sur l’appareil.
+      const entry = {
+        ...item,
+        id: key,
+        downloadedAt: new Date().toISOString(),
+        version: 2,
+      };
+      // v80.25 — le ref est écrit tout de suite : une session lancée dans la
+      // foulée (Quiz : « choisir une matière ») voit la matière disponible.
+      downloadedItemsRef.current = { ...downloadedItemsRef.current, [key]: entry };
       setState((prev) => ({
         ...prev,
         downloadedItems: {
           ...prev.downloadedItems,
-          [key]: {
-            ...item,
-            id: key,
-            downloadedAt: new Date().toISOString(),
-            version: 2,
-          },
+          [key]: entry,
         },
       }));
       notify(`Disponible hors ligne : ${item.title}`, 'success');
@@ -3940,11 +3961,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // ne lance pas de session (cours, fiches, QCM, annales en mode libre).
       const isExamMode = config.mode === 'examen_blanc';
       if (!isExamMode) {
+        const downloaded = downloadedItemsRef.current;
         const blockedSubject = config.subjectId
-          ? !state.downloadedItems[`subject:${config.subjectId}`]
+          ? !downloaded[`subject:${config.subjectId}`]
           : config.questionIds.some((id) => {
               const q = allQuestions.find((item) => item.id === id);
-              return q ? !state.downloadedItems[`subject:${q.subjectId}`] : false;
+              return q ? !downloaded[`subject:${q.subjectId}`] : false;
             });
         if (blockedSubject) {
           const name = config.subjectId
@@ -3987,6 +4009,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     },
     [allQuestions, premiumUnlocked, notify]
   );
+
+  /**
+   * v80.25 — retient la configuration du Quiz pour la reproposer à l'ouverture.
+   * L'état est sauvegardé et synchronisé : le choix suit l'élève d'un appareil
+   * à l'autre.
+   */
+  const rememberQuizConfig = useCallback((memory: QuizLauncherMemory | null) => {
+    setState((prev) => {
+      if (!memory) return prev.lastQuizConfig ? { ...prev, lastQuizConfig: null } : prev;
+      if (
+        prev.lastQuizConfig &&
+        prev.lastQuizConfig.subjectId === memory.subjectId &&
+        prev.lastQuizConfig.chapterId === memory.chapterId &&
+        prev.lastQuizConfig.mode === memory.mode &&
+        prev.lastQuizConfig.questionCount === memory.questionCount &&
+        prev.lastQuizConfig.difficulty === memory.difficulty
+      ) {
+        return prev;
+      }
+      return { ...prev, lastQuizConfig: memory };
+    });
+  }, []);
 
   const resumeInProgressSession = useCallback(() => {
     if (!state.inProgressSession) return;
@@ -5771,6 +5815,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     removeDownloadedItem,
     clearAllDownloads,
     startPractice,
+    rememberQuizConfig,
     resumeInProgressSession,
     updateInProgressSession,
     discardInProgressSession,

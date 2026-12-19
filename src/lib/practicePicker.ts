@@ -20,6 +20,7 @@ export interface ClassLevelLike {
 export interface ChapterLike {
   id: string;
   title: string;
+  classLevel?: string;
 }
 
 /** Nombre de chapitres proposés d'un coup dans la liste déroulante. */
@@ -88,4 +89,63 @@ export function pickQuestionIds<T extends { id: string }>(
   }
   for (let index = 0; index < pool.length && indexes.size < wanted; index += 1) indexes.add(index);
   return [...indexes].map((index) => pool[index].id);
+}
+
+/**
+ * v80.25 — les chapitres de la classe de l'élève d'abord.
+ *
+ * Une matière compte 1 000 chapitres répartis de la 6e au Master : sans ce
+ * découpage, un élève de Terminale devait faire défiler des chapitres de
+ * Sixième pour trouver les siens. La recherche continue de couvrir les deux
+ * groupes ; seul l'ordre d'affichage change.
+ */
+export function splitChaptersByClass<T extends ChapterLike>(
+  chapters: T[],
+  classLevel?: string | null
+): { ownClass: T[]; otherClasses: T[] } {
+  if (!classLevel) return { ownClass: [], otherClasses: chapters };
+  const ownClass: T[] = [];
+  const otherClasses: T[] = [];
+  for (const chapter of chapters) {
+    (chapter.classLevel === classLevel ? ownClass : otherClasses).push(chapter);
+  }
+  return { ownClass, otherClasses };
+}
+
+/**
+ * v80.25 — restaure la dernière configuration de Quiz, en la validant : une
+ * matière supprimée ou un chapitre renommé ne doit pas bloquer l'écran.
+ */
+export function restoreQuizChoice(
+  memory: {
+    subjectId?: string | null;
+    chapterId?: string | null;
+    mode?: string | null;
+    questionCount?: number | null;
+    difficulty?: string | null;
+  } | null | undefined,
+  subjectIds: readonly string[],
+  chapterIds: readonly string[]
+):
+  | {
+      subjectId: string;
+      chapterId: string;
+      mode: string;
+      questionCount: number;
+      difficulty: string;
+    }
+  | null {
+  if (!memory) return null;
+  const subjectId = memory.subjectId ?? 'all';
+  if (subjectId !== 'all' && !subjectIds.includes(subjectId)) return null;
+  const chapterId = memory.chapterId ?? 'all';
+  const chapterOk = chapterId === 'all' || subjectId === 'all' || chapterIds.includes(chapterId);
+  const questionCount = [5, 10, 20].includes(Number(memory.questionCount)) ? Number(memory.questionCount) : 5;
+  return {
+    subjectId,
+    chapterId: chapterOk ? chapterId : 'all',
+    mode: memory.mode ?? 'rapide',
+    questionCount,
+    difficulty: memory.difficulty ?? 'all',
+  };
 }

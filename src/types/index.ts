@@ -525,6 +525,22 @@ export type TrainingMode =
   | 'erreurs'
   | 'defi_quotidien';
 
+/**
+ * v80.25 — mémoire du lanceur de Quiz : matière, chapitre, mode et nombre de
+ * questions de la dernière session, reproposés à l'ouverture de l'onglet.
+ *
+ * Rangée dans `AppState` (et non dans le composant) pour survivre à la
+ * fermeture de l'application ; l'état étant sauvegardé et synchronisé, le choix
+ * suit l'élève d'un appareil à l'autre.
+ */
+export interface QuizLauncherMemory {
+  subjectId: string;
+  chapterId: string;
+  mode: TrainingMode;
+  questionCount: 5 | 10 | 20;
+  difficulty: 'all' | Difficulty;
+}
+
 export type ActiveMethodMode = 'feynman' | 'cloze' | 'sequencing' | 'essay';
 
 export interface ActiveMethodSessionRecord {
@@ -869,6 +885,8 @@ export interface AppNotification {
 export interface AppState {
   profiles: UserProfile[];
   activeProfileId: string | null;
+  /** v80.25 — dernière configuration de Quiz (facultative : anciens états sans ce champ). */
+  lastQuizConfig?: QuizLauncherMemory | null;
   downloadedItems: Record<string, DownloadedItem>;
   sessions: SessionRecord[];
   inProgressSession: InProgressSession | null;
