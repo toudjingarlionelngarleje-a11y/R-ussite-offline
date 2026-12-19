@@ -38,6 +38,9 @@ import { SubjectDownloadGate } from '../components/SubjectDownloadGate';
 import { ChapterDeepDivePanel } from '../components/ChapterDeepDivePanel';
 import { ChapterDataPanel } from '../components/ChapterDataPanel';
 import { CHAPTERS, COURSES, SUBJECTS, useApp } from '../context/AppContext';
+// v80.22 — accès indexés : le dossier de données faisait un balayage de 250 000
+// chapitres par cours de la matière (jusqu’à plusieurs secondes d’ouverture).
+import { chapterById, courseById } from '../data/catalogueIndex';
 import { generateOfflineCourseSummary } from '../lib/aiHelper';
 import { buildDetailedCourseExperience } from '../lib/courseEnricher';
 import { buildChapterDeepDive, DEEP_DIVE_EXERCISES_PER_CHAPTER } from '../lib/chapterDeepDive';
@@ -132,11 +135,11 @@ export const CourseReaderScreen: React.FC = () => {
   } = useApp();
 
   const course = useMemo(
-    () => COURSES.find((c) => c.id === selectedCourseId) ?? COURSES[0],
+    () => courseById(selectedCourseId) ?? COURSES[0],
     [selectedCourseId]
   );
   const chapter = useMemo(
-    () => CHAPTERS.find((c) => c.id === course.chapterId),
+    () => chapterById(course.chapterId),
     [course.chapterId]
   );
   const subject = useMemo(
@@ -191,8 +194,8 @@ export const CourseReaderScreen: React.FC = () => {
       subjectCourses
         .filter((item) => item.id !== course.id)
         .sort((a, b) => {
-          const orderA = CHAPTERS.find((ch) => ch.id === a.chapterId)?.order ?? 0;
-          const orderB = CHAPTERS.find((ch) => ch.id === b.chapterId)?.order ?? 0;
+          const orderA = chapterById(a.chapterId)?.order ?? 0;
+          const orderB = chapterById(b.chapterId)?.order ?? 0;
           return Math.abs(orderA - (chapter?.order ?? 0)) - Math.abs(orderB - (chapter?.order ?? 0));
         })
         .slice(0, 2),
@@ -222,7 +225,7 @@ export const CourseReaderScreen: React.FC = () => {
     if (!chapter) return null;
     const levelCounts = new Map<string, number>();
     for (const item of subjectCourses) {
-      const level = CHAPTERS.find((ch) => ch.id === item.chapterId)?.classLevel ?? 'non précisé';
+      const level = chapterById(item.chapterId)?.classLevel ?? 'non précisé';
       levelCounts.set(level, (levelCounts.get(level) ?? 0) + 1);
     }
     const chapterAnnales = ANNALES.filter((annale) => annale.chapterIds.includes(chapter.id));
@@ -236,8 +239,8 @@ export const CourseReaderScreen: React.FC = () => {
       neighbors: neighborCourses.map((item) => ({
         id: item.chapterId,
         title: item.title,
-        order: CHAPTERS.find((ch) => ch.id === item.chapterId)?.order ?? 0,
-        classLevel: CHAPTERS.find((ch) => ch.id === item.chapterId)?.classLevel,
+        order: chapterById(item.chapterId)?.order ?? 0,
+        classLevel: chapterById(item.chapterId)?.classLevel,
       })),
       annales: chapterAnnales.map((annale) => ({
         id: annale.id,

@@ -1,7 +1,7 @@
 {
-  "releaseId": "v80.21",
-  "version": "80.21",
-  "code": 129,
+  "releaseId": "v80.22",
+  "version": "80.22",
+  "code": 130,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,6 +15,7 @@
     "languages": 50
   },
   "highlights": [
+    "Fluidité (v80.22) — l’application cesse de reparcourir tout le catalogue à chaque écran. Les listes, compteurs et recherches passent par des index construits une seule fois : l’écran Bibliothèque s’affiche en 24 ms au lieu de 335 ms, la recherche dans les fiches en 38 ms au lieu de 352 ms, l’ouverture d’un cours en 0,5 ms au lieu de 643 ms, et les cartes de révision, favoris, annales et cours retrouvent instantanément leur chapitre, leur fiche ou leur question. Un seul chiffre à retenir : la première ouverture reste le temps de construction du catalogue, les suivantes sont immédiates. Aucun contenu n’a été retiré : les 250 matières, 250 000 chapitres, 150 000 cours, 150 000 fiches, 150 145 questions, 149 075 cartes et 9 570 annales sont intacts.",
     "Mot de passe Cloud du Propriétaire (v80.21) — le compte propriétaire peut enfin corriger un mot de passe Cloud oublié. Dans le Centre de synchronisation, un panneau « Mot de passe Cloud du Propriétaire » remplace le mot de passe sans demander l’ancien (la session ouverte prouve l’identité) : le serveur réécrit bcrypt côté Cloud et PBKDF2 côté base, et l’application aligne l’empreinte de l’appareil pour que la connexion hors ligne accepte le même mot de passe. Pour l’oubli total — plus de session, courriel qui n’arrive pas — une clé de secours de 24 caractères (6 groupes de 4) s’obtient dans le même panneau, s’affiche une seule fois et n’est conservée que sous forme d’empreinte PBKDF2. Elle s’échange contre un nouveau mot de passe depuis l’écran de connexion (« Mot de passe Cloud oublié — compte propriétaire »), ne sert qu’une fois, et se verrouille après cinq essais. Seul le compte de la liste `app_owners` est concerné ; la 2FA reste demandée.",
     "Première page sans catalogue (v80.20) — la première page ne vend plus l’application, elle l’ouvre. L’écran de démarrage annonçait « 250 matières, 115 examens, 250 000 chapitres et 9 570 annales » avant même que l’élève puisse travailler ; ce paragraphe est remplacé par la seule phrase utile — « Ouverture de ton espace · lecture par l’IA disponible » — sous le logo, le titre et la barre de progression, la phrase d’attente et le bloc de téléchargement restant inchangés. Les mêmes compteurs quittent l’écran de connexion (« Ton espace d’apprentissage, même hors connexion ») et le bandeau d’accueil (« Tout le programme dans l’appareil, accessible hors connexion »), avec la pastille « examens » ; la page d’installation du site décrit désormais l’application sans compteurs. Le catalogue, lui, ne bouge pas : il reste entier dans l’application.",
     "Message de mise à jour sobre (v80.19) — le dialogue « Mettre à jour » ne déroule plus les notes de version ni les compteurs ajoutés. Il ne dit que ce qui sert à installer : la version, la taille réelle (3,8 Mo, même unité que la page d’installation) et la garantie que les comptes, la progression et les réglages sont conservés — même application, même signature. Le bandeau d’accueil et l’état de la carte « Version des données » sont alignés : « Mise à jour disponible », sans liste de nouveautés. Les notes détaillées restent publiées ici, pour le site.",
@@ -30,13 +31,13 @@
     "Contrôles (v80.21) — suite complète au vert (351 tests, dont 16 dédiés au mot de passe du propriétaire : forme de la clé, empreinte PBKDF2, droits SQL, verrouillage, consommation, montage de l’interface), typage 0 erreur, build dans les budgets. Récupération prouvée en base sur un compte de test créé puis supprimé : mot de passe bcrypt et PBKDF2 réécrits, ancien refusé, clé consommée, cinq essais ratés bloqués. APK publié : versionCode 129 / versionName 80.21 (3 815 758 octets, signature v2 + v3)."
   ],
   "apk": {
-    "version": "80.21",
-    "versionCode": 129,
-    "bytes": 3815758,
-    "sha256": "2ea430c283fe553d8922a50f5852dd2a98d2e39c292e44e466d3a06bf4577925",
+    "version": "80.22",
+    "versionCode": 130,
+    "bytes": 3754408,
+    "sha256": "cca2319fe559f57b84100aa00cdfd994c37c817c20c112b1003b49b74b659d49",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-129.apk",
-    "sizeLabel": "3,82 Mo"
+    "versionedPath": "/downloads/reussite-offline-130.apk",
+    "sizeLabel": "3,58 Mo"
   },
   "windows": {
     "version": "80.13",

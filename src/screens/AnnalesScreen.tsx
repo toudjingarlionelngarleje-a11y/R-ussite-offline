@@ -25,6 +25,8 @@ import {
 import { downloadExamPaperFile } from '../lib/examPaperDownload';
 import { SubjectDownloadGate } from '../components/SubjectDownloadGate';
 import { ClassLevelId, Difficulty } from '../types';
+// v80.22 — annale et QCM lus par identifiant (plus de balayage de 150 000 QCM).
+import { annaleById, questionById } from '../data/catalogueIndex';
 
 export const AnnalesScreen: React.FC = () => {
   const {
@@ -117,10 +119,10 @@ export const AnnalesScreen: React.FC = () => {
   const displayedAnnales = filtered.slice(0, visibleCount);
 
   const handleDownloadPaper = (annaleId: string, includeCorrection: boolean) => {
-    const annale = ANNALES.find((a) => a.id === annaleId);
+    const annale = annaleById(annaleId) ?? ANNALES.find((a) => a.id === annaleId);
     if (!annale) return;
     const questions = annale.questionIds
-      .map((id) => allQuestions.find((q) => q.id === id))
+      .map((id) => questionById(id) ?? allQuestions.find((q) => q.id === id))
       .filter((q): q is NonNullable<typeof q> => Boolean(q));
     downloadExamPaperFile({
       annale,

@@ -74,6 +74,8 @@ import {
   pushProfilesToTurso,
 } from '../lib/tursoData';
 import { AccountRole, Difficulty, OwnerGlobalSettings, Question } from '../types';
+// v80.22 — premier chapitre d’une matière, sans balayage.
+import { chaptersOfSubject } from '../data/catalogueIndex';
 import { NotificationList } from '../components/NotificationCenter';
 import { formatFcfaShort } from '../lib/notifications';
 
@@ -503,7 +505,7 @@ export const OwnerHubScreen: React.FC = () => {
       return;
     }
     setPublishingQ(true);
-    const matchingChapter = CHAPTERS.find((c) => c.subjectId === qSubjectId);
+    const matchingChapter = chaptersOfSubject(qSubjectId)[0];
     const subjectObj = SUBJECTS.find((s) => s.id === qSubjectId);
     const newQ: Question = {
       id: `q-owner-${Date.now()}`,

@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { CHAPTERS, EXAMS, SUBJECTS, useApp } from '../context/AppContext';
 import { DiagnosticResult, Difficulty, Question } from '../types';
+// v80.22 — accès direct par identifiant (plus de balayage des 250 000 chapitres).
+import { chapterById } from '../data/catalogueIndex';
 
 const TOTAL_DIAG_QUESTIONS = 6;
 
@@ -391,7 +393,7 @@ export const DiagnosticScreen: React.FC = () => {
                   </p>
                 ) : (
                   finishedResult.priorityChapterIds.map((chId) => {
-                    const ch = CHAPTERS.find((c) => c.id === chId);
+                    const ch = chapterById(chId);
                     if (!ch) return null;
                     return (
                       <div key={chId} className="flex items-center justify-between gap-2 rounded-xl bg-amber-50/70 px-3 py-2 text-xs dark:bg-amber-950/30">

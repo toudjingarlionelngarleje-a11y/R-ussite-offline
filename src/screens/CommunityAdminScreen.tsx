@@ -13,6 +13,8 @@ import {
   Users,
 } from 'lucide-react';
 import { ANNALES, COURSES, EXAMS, SUBJECTS, useApp } from '../context/AppContext';
+// v80.22 — compteurs par matière indexés : plus de 250 balayages par tableau affiché.
+import { countBySubject } from '../data/catalogueIndex';
 import { formatBytesFromKb } from '../lib/storage';
 
 export const CommunityAdminScreen: React.FC = () => {
@@ -42,7 +44,12 @@ export const CommunityAdminScreen: React.FC = () => {
   if (screen === 'admin') {
     const pendingReports = state.errorReports.filter((r) => r.status === 'en_attente');
     const totalStorageKb = Object.values(state.downloadedItems).reduce((s, d) => s + d.sizeKb, 0);
-    const officialQuestions = allQuestions.filter((q) => q.isOfficial).length;
+    // v80.22 — un seul passage au lieu de 250 balayages (QCM, annales, fiches).
+    const questionCounts = countBySubject(allQuestions);
+    const annaleCounts = countBySubject(ANNALES);
+    const ficheCounts = countBySubject(allFiches);
+    let officialQuestions = 0;
+    for (const question of allQuestions) if (question.isOfficial) officialQuestions += 1;
 
     const alerts = [
       pendingReports.length > 0 && {
@@ -181,9 +188,9 @@ export const CommunityAdminScreen: React.FC = () => {
                 {SUBJECTS.map((s) => (
                   <tr key={s.id} className="border-b border-slate-100 dark:border-slate-800">
                     <td className="py-2 pr-3 font-bold text-slate-900 dark:text-white">{s.name}</td>
-                    <td className="py-2 pr-3">{allQuestions.filter((q) => q.subjectId === s.id).length}</td>
-                    <td className="py-2 pr-3">{ANNALES.filter((a) => a.subjectId === s.id).length}</td>
-                    <td className="py-2 pr-3">{allFiches.filter((f) => f.subjectId === s.id).length}</td>
+                    <td className="py-2 pr-3">{questionCounts.get(s.id) ?? 0}</td>
+                    <td className="py-2 pr-3">{annaleCounts.get(s.id) ?? 0}</td>
+                    <td className="py-2 pr-3">{ficheCounts.get(s.id) ?? 0}</td>
                     <td className="py-2">{s.sizeKb} Ko</td>
                   </tr>
                 ))}

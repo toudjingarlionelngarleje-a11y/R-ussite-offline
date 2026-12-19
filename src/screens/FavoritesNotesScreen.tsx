@@ -11,6 +11,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import { ANNALES, COURSES, SUBJECTS, useApp } from '../context/AppContext';
+// v80.22 — favoris lus par identifiant (plus de balayage du catalogue).
+import { pickById } from '../data/catalogueIndex';
 
 export const FavoritesNotesScreen: React.FC = () => {
   const {
@@ -38,10 +40,12 @@ export const FavoritesNotesScreen: React.FC = () => {
 
   // Screen 20: Favoris
   if (screen === 'favorites') {
-    const favAnnales = ANNALES.filter((a) => state.favorites.annales.includes(a.id));
-    const favFiches = allFiches.filter((f) => state.favorites.fiches.includes(f.id));
-    const favCourses = COURSES.filter((c) => state.favorites.courses.includes(c.id));
-    const favQuestions = allQuestions.filter((q) => state.favorites.questions.includes(q.id));
+    // v80.22 — on parcourt les identifiants mis en favori (quelques dizaines)
+    // au lieu de balayer 150 000 fiches, cours et QCM à chaque rendu.
+    const favAnnales = pickById(ANNALES, state.favorites.annales);
+    const favFiches = pickById(allFiches, state.favorites.fiches);
+    const favCourses = pickById(COURSES, state.favorites.courses);
+    const favQuestions = pickById(allQuestions, state.favorites.questions);
 
     return (
       <div className="mx-auto max-w-4xl space-y-6">

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ChapterPracticeCard } from '../components/ChapterPracticeCard';
 import { PremiumGate } from '../components/PremiumGate';
 import { SubjectDownloadGate } from '../components/SubjectDownloadGate';
@@ -20,7 +20,15 @@ import {
   VolumeX,
   Zap,
 } from 'lucide-react';
-import { CHAPTERS, SUBJECTS, getClassLevelMeta, useApp } from '../context/AppContext';
+import { SUBJECTS, getClassLevelMeta, useApp } from '../context/AppContext';
+// v80.22 — compteurs et accès directs indexés (fini les 250 balayages du select).
+import {
+  chapterById,
+  countBySubject,
+  ficheSearchText,
+  indexById,
+  normalizedTextsOf,
+} from '../data/catalogueIndex';
 import { isSpeechSupported, speakFrench, stopSpeaking } from '../lib/speech';
 
 type FicheFormat = 'detaillee' | 'express' | 'tableau' | 'cartes' | 'imprimable';
@@ -52,23 +60,33 @@ export const FicheViewerScreen: React.FC = () => {
   const [revealedAuto, setRevealedAuto] = useState<Record<number, boolean>>({});
   const [noteText, setNoteText] = useState('');
 
-  const filteredFiches = allFiches.filter((f) => {
-    // v72.0 — seules les fiches des matières téléchargées sont proposées.
-    if (!isSubjectDownloaded(f.subjectId)) return false;
-    if (subjectFilter !== 'all' && f.subjectId !== subjectFilter) return false;
-    if (
-      searchTerm.trim() &&
-      !`${f.title} ${f.subtitle} ${f.resumeExpress}`
-        .toLowerCase()
-        .includes(searchTerm.trim().toLowerCase())
-    ) {
-      return false;
-    }
-    return true;
-  });
+  // v80.22 — compteurs par matière calculés en un seul passage (cache par tableau).
+  const ficheCounts = countBySubject(allFiches);
+
+  // v80.22 — chercher dans 150 000 fiches coûtait ≈ 320 ms par frappe : le texte
+  // de recherche est normalisé une fois, et la saisie est amortie (180 ms).
+  const ficheTexts = normalizedTextsOf(allFiches, 'fiches', ficheSearchText);
+  const [searchApplied, setSearchApplied] = useState(searchTerm);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearchApplied(searchTerm), 180);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm]);
+  const needle = searchApplied.trim().toLowerCase();
+
+  const filteredFiches = useMemo(
+    () =>
+      allFiches.filter((f, index) => {
+        // v72.0 — seules les fiches des matières téléchargées sont proposées.
+        if (!isSubjectDownloaded(f.subjectId)) return false;
+        if (subjectFilter !== 'all' && f.subjectId !== subjectFilter) return false;
+        if (needle && !ficheTexts[index]?.includes(needle)) return false;
+        return true;
+      }),
+    [allFiches, subjectFilter, needle, ficheTexts, isSubjectDownloaded]
+  );
 
   const fiche =
-    allFiches.find((f) => f.id === selectedFicheId) ?? filteredFiches[0] ?? allFiches[0];
+    indexById(allFiches).get(selectedFicheId) ?? filteredFiches[0] ?? allFiches[0];
   const currentIdx = filteredFiches.findIndex((f) => f.id === fiche.id);
   const prevFiche = currentIdx > 0 ? filteredFiches[currentIdx - 1] : undefined;
   const nextFiche =
@@ -141,7 +159,7 @@ export const FicheViewerScreen: React.FC = () => {
   }
 
   if (fiche.isPremium && !premiumUnlocked) {
-    const chapter = CHAPTERS.find((c) => c.id === fiche.chapterId);
+    const chapter = chapterById(fiche.chapterId);
     return (
       <PremiumGate
         title={fiche.title}
@@ -215,7 +233,8 @@ export const FicheViewerScreen: React.FC = () => {
             >
               <option value="all">Toutes les matières ({allFiches.length})</option>
               {SUBJECTS.map((s) => {
-                const count = allFiches.filter((f) => f.subjectId === s.id).length;
+                // v80.22 — un compteur indexé remplace le balayage des 150 000 fiches.
+                const count = ficheCounts.get(s.id) ?? 0;
                 return (
                   <option key={s.id} value={s.id}>
                     {s.name} ({count})

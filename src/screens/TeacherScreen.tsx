@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { CHAPTERS, SUBJECTS, useApp } from '../context/AppContext';
 import { Difficulty, Fiche, Question, TeacherDraft } from '../types';
+// v80.22 — chapitres d’une matière indexés (plus de balayage des 250 000 chapitres).
+import { chaptersOfSubject } from '../data/catalogueIndex';
 
 export const TeacherScreen: React.FC = () => {
   const {
@@ -104,7 +106,7 @@ export const TeacherScreen: React.FC = () => {
       notify('Indique un titre et un résumé pour la fiche.', 'warning');
       return;
     }
-    const ch = CHAPTERS.find((c) => c.subjectId === fSubject) ?? CHAPTERS[0];
+    const ch = chaptersOfSubject(fSubject)[0] ?? CHAPTERS[0];
     const payload: Fiche = {
       id: `fiche-teach-${Date.now()}`,
       subjectId: fSubject,
@@ -262,7 +264,7 @@ export const TeacherScreen: React.FC = () => {
                 value={qSubject}
                 onChange={(e) => {
                   setQSubject(e.target.value);
-                  const firstCh = CHAPTERS.find((c) => c.subjectId === e.target.value);
+                  const firstCh = chaptersOfSubject(e.target.value)[0];
                   if (firstCh) setQChapter(firstCh.id);
                 }}
                 className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
@@ -281,7 +283,7 @@ export const TeacherScreen: React.FC = () => {
                 onChange={(e) => setQChapter(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
               >
-                {CHAPTERS.filter((c) => c.subjectId === qSubject).map((c) => (
+                {chaptersOfSubject(qSubject).map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.title}
                   </option>
