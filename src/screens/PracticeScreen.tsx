@@ -19,12 +19,19 @@ import {
   XCircle,
   Zap,
 } from 'lucide-react';
-import { ANNALES, CLASS_LEVELS, SUBJECTS, useApp } from '../context/AppContext';
+import { ANNALES, CLASS_LEVELS, SUBJECTS, mapStudyLevelToClassId, useApp } from '../context/AppContext';
 import { Difficulty, QuestionAnswerRecord } from '../types';
 // v80.24 — le Quiz laisse choisir la matière puis le chapitre : les chapitres
 // viennent de l'index de la seule matière choisie, jamais du catalogue entier.
 import { chaptersOfSubject } from '../data/catalogueIndex';
-import { groupSubjectsByClass, pickQuestionIds, searchChapters } from '../lib/practicePicker';
+import {
+  CHAPTER_OPTION_LIMIT,
+  groupSubjectsByClass,
+  pickQuestionIds,
+  restoreQuizChoice,
+  searchChapters,
+  splitChaptersByClass,
+} from '../lib/practicePicker';
 
 function formatTimer(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
@@ -49,6 +56,8 @@ export const PracticeScreen: React.FC = () => {
     notify,
     isSubjectDownloaded,
     downloadSubjectBundle,
+    activeProfile,
+    rememberQuizConfig,
   } = useApp();
 
   // Launcher configuration state (when no active session is running)
@@ -82,10 +91,39 @@ export const PracticeScreen: React.FC = () => {
 
   useEffect(() => {
     if (!session) {
-      setLauncherMode(screen === 'mock-exam' ? 'examen_blanc' : 'rapide');
+      // v80.25 — on retrouve le mode de la dernière session (révision rapide,
+      // entraînement libre, défi) au lieu de revenir toujours à « rapide ».
+      const savedMode = state.lastQuizConfig?.mode;
+      const resumableMode =
+        savedMode === 'rapide' || savedMode === 'libre' || savedMode === 'defi_quotidien' ? savedMode : 'rapide';
+      setLauncherMode(screen === 'mock-exam' ? 'examen_blanc' : resumableMode);
       setFocusLock(screen === 'mock-exam');
     }
-  }, [screen, session]);
+  }, [screen, session, state.lastQuizConfig]);
+
+  /**
+   * v80.25 — reprend la dernière configuration de Quiz, une seule fois, quand
+   * elle arrive (l'état sauvegardé est hydraté après le premier rendu).
+   */
+  const restoredRef = useRef(false);
+  useEffect(() => {
+    if (restoredRef.current || session) return;
+    const memory = state.lastQuizConfig;
+    if (!memory) return;
+    restoredRef.current = true;
+    if (screen === 'mock-exam') return;
+    const choice = restoreQuizChoice(
+      memory,
+      SUBJECTS.map((s) => s.id),
+      memory.subjectId && memory.subjectId !== 'all' ? chaptersOfSubject(memory.subjectId).map((c) => c.id) : []
+    );
+    if (!choice) return;
+    setSelectedSubject(choice.subjectId);
+    setSelectedChapter(choice.chapterId);
+    setLauncherMode(choice.mode as typeof launcherMode);
+    setQuestionCount(choice.questionCount as 5 | 10 | 20);
+    setDifficulty(choice.difficulty as 'all' | Difficulty);
+  }, [state.lastQuizConfig, session, screen]);
 
   // Real offline timer tick (1s) tracking total elapsed + per-question time + alerts (halfway, 10/5/1 min)
   useEffect(() => {
@@ -220,10 +258,29 @@ export const PracticeScreen: React.FC = () => {
     const { groups: subjectGroups, otherSubjects } = groupSubjectsByClass(SUBJECTS, CLASS_LEVELS);
 
     const subjectChapters = selectedSubject === 'all' ? [] : chaptersOfSubject(selectedSubject);
-    const { matching: matchingChapters, visible: visibleChapters } = searchChapters(
-      subjectChapters,
-      chapterQuery
+    const { matching: matchingChapters } = searchChapters(subjectChapters, chapterQuery);
+    // v80.25 — les chapitres de la classe de l'élève passent devant.
+    const learnerClassLevel = mapStudyLevelToClassId(activeProfile?.studyLevel, activeProfile?.examId) ?? null;
+    const { ownClass: ownClassChapters, otherClasses: otherClassChapters } = splitChaptersByClass(
+      matchingChapters,
+      learnerClassLevel
     );
+    const visibleOwnClass = ownClassChapters.slice(0, CHAPTER_OPTION_LIMIT);
+    const visibleOtherClasses = otherClassChapters.slice(0, Math.max(0, CHAPTER_OPTION_LIMIT - visibleOwnClass.length));
+    const lastChoice = state.lastQuizConfig ?? null;
+    const lastSubjectName = lastChoice
+      ? SUBJECTS.find((s) => s.id === lastChoice.subjectId)?.shortName ?? 'Toutes les matières'
+      : null;
+    const lastChapterTitle = lastChoice && lastChoice.chapterId !== 'all'
+      ? chaptersOfSubject(lastChoice.subjectId).find((c) => c.id === lastChoice.chapterId)?.title ?? null
+      : null;
+    const resumeHint = lastSubjectName
+      ? `${lastSubjectName}${lastChapterTitle ? ` · ${lastChapterTitle}` : ''} · ${lastChoice?.questionCount ?? 5} questions`
+      : null;
+    const learnerClassName =
+      CLASS_LEVELS.find((meta) => meta.id === learnerClassLevel)?.shortLabel ??
+      CLASS_LEVELS.find((meta) => meta.id === learnerClassLevel)?.label ??
+      null;
 
     const matchingQuestions = allQuestions.filter((q) => {
       // v80.24 — une matière explicitement choisie est toujours utilisée : elle
@@ -262,6 +319,15 @@ export const PracticeScreen: React.FC = () => {
       alertedMarksRef.current.clear();
       setAlertBanner(null);
       setPaused(false);
+
+      // v80.25 — la configuration est retenue pour être reproposée au retour.
+      rememberQuizConfig({
+        subjectId: selectedSubject,
+        chapterId: selectedChapter,
+        mode: launcherMode,
+        questionCount,
+        difficulty,
+      });
 
       startPractice({
         mode: launcherMode,
@@ -390,6 +456,29 @@ export const PracticeScreen: React.FC = () => {
             Paramètres de la session & du chronomètre
           </h2>
 
+          {resumeHint && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-2 dark:border-blue-900 dark:bg-blue-950/40">
+              <p className="text-xs font-semibold text-blue-900 dark:text-blue-200">
+                Reprise : {resumeHint}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedSubject('all');
+                  setSelectedChapter('all');
+                  setChapterQuery('');
+                  setLauncherMode(screen === 'mock-exam' ? 'examen_blanc' : 'rapide');
+                  setQuestionCount(5);
+                  setDifficulty('all');
+                  rememberQuizConfig(null);
+                }}
+                className="rounded-lg border border-blue-300 bg-white px-2.5 py-1 text-[11px] font-bold text-blue-800 hover:bg-blue-100 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-200"
+              >
+                Choisir autre chose
+              </button>
+            </div>
+          )}
+
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
@@ -473,15 +562,29 @@ export const PracticeScreen: React.FC = () => {
                     <option value="all">
                       Tous les chapitres de {selectedSubjectMeta?.shortName ?? 'la matière'} ({subjectChapters.length})
                     </option>
-                    {visibleChapters.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.title}
-                      </option>
-                    ))}
+                    {visibleOwnClass.length > 0 && (
+                      <optgroup label={`Ta classe${learnerClassName ? ` — ${learnerClassName}` : ''} (${ownClassChapters.length})`}>
+                        {visibleOwnClass.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.title}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {visibleOtherClasses.length > 0 && (
+                      <optgroup label={`Autres classes (${otherClassChapters.length})`}>
+                        {visibleOtherClasses.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.title}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
                   </select>
-                  {matchingChapters.length > visibleChapters.length && (
+                  {matchingChapters.length > visibleOwnClass.length + visibleOtherClasses.length && (
                     <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                      {visibleChapters.length} chapitres affichés sur {matchingChapters.length} — tape pour affiner.
+                      {visibleOwnClass.length + visibleOtherClasses.length} chapitres affichés sur{' '}
+                      {matchingChapters.length} — tape pour affiner.
                     </p>
                   )}
                   {matchingChapters.length === 0 && (
