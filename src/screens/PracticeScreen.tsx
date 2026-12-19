@@ -68,6 +68,8 @@ export const PracticeScreen: React.FC = () => {
   const [selectedChapter, setSelectedChapter] = useState('all');
   // v80.24 — recherche de chapitre (une matière compte 1 000 chapitres).
   const [chapterQuery, setChapterQuery] = useState('');
+  // v80.26 — enchaîner automatiquement sur le chapitre suivant après la session.
+  const [autoChain, setAutoChain] = useState(false);
   const [questionCount, setQuestionCount] = useState<5 | 10 | 20>(5);
   const [difficulty, setDifficulty] = useState<'all' | Difficulty>('all');
   const [timerMode, setTimerMode] = useState<'countdown' | 'progressive'>('countdown');
@@ -123,6 +125,7 @@ export const PracticeScreen: React.FC = () => {
     setLauncherMode(choice.mode as typeof launcherMode);
     setQuestionCount(choice.questionCount as 5 | 10 | 20);
     setDifficulty(choice.difficulty as 'all' | Difficulty);
+    setAutoChain(choice.autoChain);
   }, [state.lastQuizConfig, session, screen]);
 
   // Real offline timer tick (1s) tracking total elapsed + per-question time + alerts (halfway, 10/5/1 min)
@@ -327,6 +330,7 @@ export const PracticeScreen: React.FC = () => {
         mode: launcherMode,
         questionCount,
         difficulty,
+        autoChain,
       });
 
       startPractice({
@@ -470,6 +474,7 @@ export const PracticeScreen: React.FC = () => {
                   setLauncherMode(screen === 'mock-exam' ? 'examen_blanc' : 'rapide');
                   setQuestionCount(5);
                   setDifficulty('all');
+                  setAutoChain(false);
                   rememberQuizConfig(null);
                 }}
                 className="rounded-lg border border-blue-300 bg-white px-2.5 py-1 text-[11px] font-bold text-blue-800 hover:bg-blue-100 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-200"
@@ -612,6 +617,37 @@ export const PracticeScreen: React.FC = () => {
               </select>
             </div>
           </div>
+
+          {/* v80.26 — enchaînement automatique */}
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
+            <input
+              type="checkbox"
+              checked={autoChain}
+              onChange={(e) => {
+                const next = e.target.checked;
+                setAutoChain(next);
+                // Mémorisé tout de suite : le réglage survit même sans lancer de session.
+                rememberQuizConfig({
+                  subjectId: selectedSubject,
+                  chapterId: selectedChapter,
+                  mode: launcherMode,
+                  questionCount,
+                  difficulty,
+                  autoChain: next,
+                });
+              }}
+              className="mt-0.5 h-4 w-4 accent-emerald-600"
+            />
+            <span>
+              <span className="block text-xs font-bold text-emerald-900 dark:text-emerald-100">
+                Enchaîner automatiquement sur le chapitre suivant
+              </span>
+              <span className="mt-0.5 block text-[11px] text-emerald-800/80 dark:text-emerald-300">
+                À la fin d’une session, le chapitre suivant de la même matière démarre tout seul
+                (dix secondes pour l’annuler). Les chapitres de ta classe passent en premier.
+              </span>
+            </span>
+          </label>
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>

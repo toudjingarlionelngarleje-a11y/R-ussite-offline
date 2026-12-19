@@ -123,6 +123,7 @@ export function restoreQuizChoice(
     mode?: string | null;
     questionCount?: number | null;
     difficulty?: string | null;
+    autoChain?: boolean | null;
   } | null | undefined,
   subjectIds: readonly string[],
   chapterIds: readonly string[]
@@ -133,6 +134,7 @@ export function restoreQuizChoice(
       mode: string;
       questionCount: number;
       difficulty: string;
+      autoChain: boolean;
     }
   | null {
   if (!memory) return null;
@@ -147,5 +149,6 @@ export function restoreQuizChoice(
     mode: memory.mode ?? 'rapide',
     questionCount,
     difficulty: memory.difficulty ?? 'all',
+    autoChain: memory.autoChain === true,
   };
 }
