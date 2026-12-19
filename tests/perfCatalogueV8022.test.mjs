@@ -285,15 +285,27 @@ test('favoris, annales et professeur n’ont plus de balayage inutile', () => {
 
 /* ————— 5. version ————— */
 
-test('la version 80.22 / code 130 accompagne les corrections', () => {
+test('la version publiée accompagne les corrections, sans numéro figé', () => {
+  // Contrôle **relatif** : la version, son code, le script de build et le
+  // manifeste Android doivent dire la même chose. Un numéro figé casserait à
+  // chaque livraison, sans rien prouver de plus.
   const version = read('src/lib/appVersion.ts');
-  assert.match(version, /APP_VERSION = '80\.22'/);
-  assert.match(version, /APP_VERSION_CODE = 130/);
-  assert.match(version, /APP_RELEASE_ID = 'v80\.22'/);
+  const versionName = version.match(/APP_VERSION = '(\d+\.\d+)'/)?.[1];
+  const versionCode = Number(version.match(/APP_VERSION_CODE = (\d+)/)?.[1]);
+  assert.ok(versionName, 'APP_VERSION introuvable');
+  assert.ok(Number.isFinite(versionCode), 'APP_VERSION_CODE introuvable');
+  assert.equal(version.includes(`APP_RELEASE_ID = 'v${versionName}'`), true);
+
   const build = read('scripts/build-android-apk.sh');
-  assert.match(build, /VERSION_CODE=130/);
-  assert.match(build, /VERSION_NAME="80\.22"/);
+  assert.equal(build.includes(`VERSION_CODE=${versionCode}`), true, 'code du build désaligné');
+  assert.equal(build.includes(`VERSION_NAME="${versionName}"`), true, 'nom du build désaligné');
+
   const manifest = read('android/app/src/main/AndroidManifest.xml');
-  assert.match(manifest, /android:versionCode="130"/);
-  assert.match(manifest, /android:versionName="80\.22"/);
+  assert.equal(manifest.includes(`android:versionCode="${versionCode}"`), true, 'manifeste désaligné');
+  assert.equal(manifest.includes(`android:versionName="${versionName}"`), true, 'manifeste désaligné');
+
+  const release = JSON.parse(read('app-release.json'));
+  assert.equal(release.version, versionName, 'app-release.json désaligné');
+  assert.equal(release.code, versionCode, 'code d’app-release.json désaligné');
+  assert.equal(release.apk.versionCode, versionCode, 'APK annoncé désaligné');
 });

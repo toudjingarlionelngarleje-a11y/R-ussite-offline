@@ -1,4 +1,5 @@
-import { ClassLevelId, ExamTrack, Subject } from '../types';
+import { ClassLevelId, Course, ExamTrack, Subject } from '../types';
+import { lazyArray } from './lazyArray';
 import { isSubjectInScope, scopeBySubject, scopeSubjects, setSubjectScope } from './scope';
 import { getChapterIllustration } from '../lib/subjectDiagrams';
 import {
@@ -1014,9 +1015,15 @@ for (const subject of SUBJECTS) {
   subject.description = subject.description.replace(/^(\d+)(\s+chapitres?)/, `${total}$2`);
 }
 
-const CHAPTER_CLASS_MAP: Record<string, ClassLevelId> = Object.fromEntries(
-  CHAPTERS.map((ch) => [ch.id, ch.classLevel!])
-);
+/**
+ * v80.23 — tables de correspondance par identifiant de chapitre.
+ *
+ * Elles étaient des objets à 250 000 clés, construits par `Object.fromEntries`
+ * puis par affectations : V8 bascule ces objets en mode dictionnaire, ce qui
+ * coûtait du temps de démarrage et de la mémoire à chaque recherche. Une `Map`
+ * donne le même résultat pour une fraction du coût.
+ */
+const CHAPTER_CLASS_MAP = new Map<string, ClassLevelId>();
 
 /**
  * v28.0 — Chaque chapitre reçoit une illustration pratique : un schéma SVG choisi
@@ -1024,10 +1031,13 @@ const CHAPTER_CLASS_MAP: Record<string, ClassLevelId> = Object.fromEntries(
  * sur la première section du cours et sur la flashcard associée.
  */
 const SUBJECT_BY_ID = new Map(SUBJECTS.map((s) => [s.id, s]));
-const CHAPTER_SUBJECT_ID: Record<string, string> = {};
-for (const ch of CHAPTERS) CHAPTER_SUBJECT_ID[ch.id] = ch.subjectId;
+const CHAPTER_SUBJECT_ID = new Map<string, string>();
+for (const ch of CHAPTERS) {
+  CHAPTER_CLASS_MAP.set(ch.id, ch.classLevel!);
+  CHAPTER_SUBJECT_ID.set(ch.id, ch.subjectId);
+}
 
-const COURSES = [
+const COURSES = lazyArray<Course>(() => [
   ...BASE_COURSES,
   ...EXTRA_COURSES,
   ...MEGA_COURSES,
@@ -1085,16 +1095,17 @@ const COURSES = [
   const chapterDiagram = getChapterIllustration(SUBJECT_BY_ID.get(crs.subjectId), crs.chapterId);
   return {
     ...crs,
-    classLevel: crs.classLevel ?? CHAPTER_CLASS_MAP[crs.chapterId] ?? getSubjectClassLevels(crs.subjectId)[0],
+    classLevel: crs.classLevel ?? CHAPTER_CLASS_MAP.get(crs.chapterId) ?? getSubjectClassLevels(crs.subjectId)[0],
     sections: crs.sections.map((sec, index) =>
       index === 0 ? { ...sec, diagramId: sec.diagramId ?? chapterDiagram } : sec
     ),
     isPremium:
       Boolean(crs.isPremium) ||
       FULLY_PREMIUM_SUBJECT_IDS.has(crs.subjectId) ||
-      isPremiumClassLevel(crs.classLevel ?? CHAPTER_CLASS_MAP[crs.chapterId]),
+      isPremiumClassLevel(crs.classLevel ?? CHAPTER_CLASS_MAP.get(crs.chapterId)),
   };
-});
+}));
+
 
 const FICHES = [
   ...BASE_FICHES,
@@ -1151,7 +1162,7 @@ const FICHES = [
   ...X764_EXTENSION.fiches,
 ].filter((fic) => (fic.subjectId ? isSubjectInScope(fic.subjectId) : true)).map((fic) => {
   const classLevel =
-    fic.classLevel ?? CHAPTER_CLASS_MAP[fic.chapterId] ?? getSubjectClassLevels(fic.subjectId)[0];
+    fic.classLevel ?? CHAPTER_CLASS_MAP.get(fic.chapterId) ?? getSubjectClassLevels(fic.subjectId)[0];
   return {
     ...fic,
     classLevel,
@@ -1227,7 +1238,7 @@ const CHAPTER_COVERAGE_QUESTIONS = buildMissingChapterExercises(
 
 const QUESTIONS = [...CORE_AND_MEGA_QUESTIONS, ...CHAPTER_COVERAGE_QUESTIONS].filter((q) => (q.subjectId ? isSubjectInScope(q.subjectId) : true)).map((q) => {
   const classLevel =
-    q.classLevel ?? CHAPTER_CLASS_MAP[q.chapterId] ?? getSubjectClassLevels(q.subjectId)[0];
+    q.classLevel ?? CHAPTER_CLASS_MAP.get(q.chapterId) ?? getSubjectClassLevels(q.subjectId)[0];
   return {
     ...q,
     classLevel,
@@ -1376,7 +1387,7 @@ const FLASHCARDS = [
   // v76.4 — flashcards du programme de 1ère S (Tchad) : 80 chapitres par matière
   ...X764_EXTENSION.flashcards,
 ].filter((fc) => (fc.subjectId ? isSubjectInScope(fc.subjectId) : true)).map((fc) => {
-  const subjectId = CHAPTER_SUBJECT_ID[fc.chapterId] ?? (fc as { subjectId?: string }).subjectId;
+  const subjectId = CHAPTER_SUBJECT_ID.get(fc.chapterId) ?? (fc as { subjectId?: string }).subjectId;
   const isPremium = Boolean(fc.isPremium) || FULLY_PREMIUM_SUBJECT_IDS.has(subjectId ?? '');
   if (fc.diagramId) return { ...fc, isPremium };
   return {
@@ -1447,7 +1458,7 @@ function ensureLyceeCompanions(subjectId: string): number {
   FLASHCARDS.push(
     ...bundle.flashcards.map((card) => ({
       ...card,
-      isPremium: premiumIfLevel(CHAPTER_CLASS_MAP[card.chapterId], card.subjectId),
+      isPremium: premiumIfLevel(CHAPTER_CLASS_MAP.get(card.chapterId), card.subjectId),
       diagramId: card.diagramId ?? getChapterIllustration(subject, card.chapterId),
     })) as (typeof FLASHCARDS)[number][]
   );
@@ -1479,7 +1490,11 @@ const PREMIUM_SCOPE = {
   subjectCount: SUBJECTS.filter((s) => s.isPremium).length,
   chapterCount: CHAPTERS.filter((ch) => ch.isPremium).length,
   freeChapterCount: CHAPTERS.filter((ch) => !ch.isPremium).length,
-  courseCount: COURSES.filter((c) => c.isPremium).length,
+  /** v80.23 — comptés seulement quand un écran les demande : une propriété
+   * ordinaire aurait forcé la construction des cours au démarrage. */
+  get courseCount() {
+    return COURSES.filter((c) => c.isPremium).length;
+  },
   ficheCount: FICHES.filter((f) => f.isPremium).length,
   questionCount: QUESTIONS.filter((q) => q.isPremium).length,
   annaleCount: ANNALES.filter((a) => a.isPremium).length,
