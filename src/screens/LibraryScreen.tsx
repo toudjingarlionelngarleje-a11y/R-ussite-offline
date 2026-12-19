@@ -31,6 +31,13 @@ import {
   mapStudyLevelToClassId,
   useApp,
 } from '../context/AppContext';
+// v80.22 — compteurs indexés : l’ouverture de la bibliothèque ne balaie plus 8 × 250 000 chapitres.
+import {
+  chapterClassStats,
+  chapterSubjects,
+  chaptersOfSubject,
+  countBySubject,
+} from '../data/catalogueIndex';
 import { ClassLevelId, SchoolCycleId } from '../types';
 import { DEEP_DIVE_EXERCISES_PER_CHAPTER } from '../lib/chapterDeepDive';
 import {
@@ -98,47 +105,43 @@ export const LibraryScreen: React.FC = () => {
 
   // v51.0 — les langues vivantes, matières à part entière
   const languageFilters = useMemo(() => buildLanguageFilters(SUBJECTS), []);
-  const languageChapterCount = useMemo(
-    () => CHAPTERS.filter((c) => isLanguageSubject(c.subjectId)).length,
-    []
-  );
+  const languageChapterCount = useMemo(() => {
+    // v80.22 — compteurs par matière déjà calculés : 250 lectures au lieu d’un
+    // balayage complet des chapitres.
+    let total = 0;
+    for (const [subjectId, count] of chapterSubjects()) {
+      if (isLanguageSubject(subjectId)) total += count;
+    }
+    return total;
+  }, []);
 
-  // Precomputed counts for instant rendering across 60 subjects & 4,320 chapters
+  // v80.22 — compteurs indexés (un passage, mis en cache par tableau).
   const chapterCountBySubject = useMemo(() => {
     const map: Record<string, number> = {};
-    for (const ch of CHAPTERS) map[ch.subjectId] = (map[ch.subjectId] ?? 0) + 1;
+    for (const [subjectId, count] of chapterSubjects()) map[subjectId] = count;
     return map;
   }, []);
 
   const chapterCountBySubjectAndClass = useMemo(() => {
+    const stats = chapterClassStats();
     const map: Record<string, number> = {};
-    for (const cl of CLASS_LEVELS) {
-      for (const ch of CHAPTERS) {
-        if (chapterMatchesLevel(ch.classLevel, cl.id, ch.subjectId)) {
-          const key = `${ch.subjectId}:${cl.id}`;
-          map[key] = (map[key] ?? 0) + 1;
-        }
-      }
-    }
+    for (const [key, count] of stats.bySubjectAndClass) map[key] = count;
     return map;
   }, []);
 
   // v42.0 — périmètre Réussite Plus (Terminale → Master) par matière
   const premiumChapterCountBySubject = useMemo(() => {
     const map: Record<string, number> = {};
-    for (const ch of CHAPTERS) {
-      if (!ch.isPremium) continue;
-      map[ch.subjectId] = (map[ch.subjectId] ?? 0) + 1;
-    }
+    for (const [subjectId, count] of chapterClassStats().premiumBySubject) map[subjectId] = count;
     return map;
   }, []);
 
   const premiumSubjectCount = useMemo(() => SUBJECTS.filter((s) => s.isPremium).length, []);
-  const premiumChapterTotal = useMemo(() => CHAPTERS.filter((ch) => ch.isPremium).length, []);
+  const premiumChapterTotal = useMemo(() => chapterClassStats().premiumTotal, []);
 
   const ficheCountBySubject = useMemo(() => {
     const map: Record<string, number> = {};
-    for (const f of allFiches) map[f.subjectId] = (map[f.subjectId] ?? 0) + 1;
+    for (const [subjectId, count] of countBySubject(allFiches)) map[subjectId] = count;
     return map;
   }, [allFiches]);
 
@@ -147,10 +150,11 @@ export const LibraryScreen: React.FC = () => {
       ClassLevelId,
       { subjects: number; chapters: number }
     >;
+    const stats = chapterClassStats();
     for (const cl of CLASS_LEVELS) {
       res[cl.id] = {
         subjects: SUBJECTS.filter((s) => s.classLevels?.includes(cl.id)).length,
-        chapters: CHAPTERS.filter((c) => chapterMatchesLevel(c.classLevel, cl.id, c.subjectId)).length,
+        chapters: stats.byClass.get(cl.id) ?? 0,
       };
     }
     return res;
@@ -158,12 +162,8 @@ export const LibraryScreen: React.FC = () => {
 
   // Screen 7: Détail d'une matière & Screen 8: Liste des chapitres (organisés par classe 6e → Master)
   if (screen === 'subject-detail' || screen === 'chapters') {
-    const subjChapters = CHAPTERS.filter((c) => c.subjectId === selectedSubject.id).sort((a, b) => {
-      const ca = getClassLevelMeta(a.classLevel).order;
-      const cb = getClassLevelMeta(b.classLevel).order;
-      if (ca !== cb) return ca - cb;
-      return a.order - b.order;
-    });
+    // v80.22 — liste indexée et triée une seule fois par matière.
+    const subjChapters = chaptersOfSubject(selectedSubject.id);
 
     const subjectClasses = CLASS_LEVELS.filter(
       (cl) =>

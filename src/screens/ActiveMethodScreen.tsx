@@ -33,6 +33,8 @@ import {
 } from '../context/AppContext';
 import { saveActiveMethodSessionToCloud } from '../lib/supabaseSync';
 import { ActiveMethodMode, ActiveMethodSessionRecord, ClassLevelId, Fiche } from '../types';
+// v80.22 — listes de chapitres indexées par matière.
+import { chaptersOfSubject } from '../data/catalogueIndex';
 
 const STORAGE_KEY = 'reussite_active_method_history_v16';
 
@@ -187,7 +189,8 @@ export const ActiveMethodScreen: React.FC = () => {
   const [history, setHistory] = useState<ActiveMethodSessionRecord[]>(() => loadHistory());
 
   const subjectChapters = useMemo(() => {
-    const base = CHAPTERS.filter((c) => c.subjectId === subjectId).sort((a, b) => a.order - b.order);
+    // v80.22 — liste indexée par matière, plus de balayage des 250 000 chapitres.
+    const base = chaptersOfSubject(subjectId).slice().sort((a, b) => a.order - b.order);
     if (classFilter === 'all') return base;
     const filtered = base.filter((c) => chapterMatchesLevel(c.classLevel, classFilter, c.subjectId));
     return filtered.length > 0 ? filtered : base;

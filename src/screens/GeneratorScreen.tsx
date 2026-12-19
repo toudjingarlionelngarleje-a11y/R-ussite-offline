@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { CHAPTERS, SUBJECTS, useApp } from '../context/AppContext';
 import { Fiche, Flashcard, Question } from '../types';
+// v80.22 — premier chapitre d’une matière, sans balayage.
+import { chaptersOfSubject } from '../data/catalogueIndex';
 import { scanUploadedFile } from '../lib/securityFirewall';
 
 interface GeneratedBundle {
@@ -87,8 +89,7 @@ export const GeneratorScreen: React.FC = () => {
       .filter((s) => s.length >= 18);
 
     const effectiveTitle = title.trim() || `Synthèse — ${SUBJECTS.find((s) => s.id === subjectId)?.shortName ?? 'Cours'}`;
-    const chapterId =
-      CHAPTERS.find((c) => c.subjectId === subjectId)?.id ?? CHAPTERS[0].id;
+    const chapterId = chaptersOfSubject(subjectId)[0]?.id ?? CHAPTERS[0].id;
 
     // Extract definitions heuristically ("X : Y" or "X est Y")
     const definitions: { terme: string; definition: string }[] = [];

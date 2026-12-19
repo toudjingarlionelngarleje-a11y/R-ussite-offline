@@ -49,10 +49,16 @@ export const FlashcardsScreen: React.FC = () => {
   const progress = current ? state.flashcardProgress[current.id] : undefined;
   const currentSubject = current ? SUBJECTS.find((s) => s.id === current.subjectId) : null;
 
-  const masteredCount = allFlashcards.filter(
-    (c) => (state.flashcardProgress[c.id]?.mastery ?? 0) >= 2
-  ).length;
-  const dueCount = allFlashcards.filter((c) => isCardDue(state.flashcardProgress[c.id])).length;
+  // v80.22 — deux balayages des 149 075 cartes à chaque rendu, désormais
+  // mémoïsés : ils ne changent qu’avec la progression.
+  const masteredCount = useMemo(
+    () => allFlashcards.filter((c) => (state.flashcardProgress[c.id]?.mastery ?? 0) >= 2).length,
+    [allFlashcards, state.flashcardProgress]
+  );
+  const dueCount = useMemo(
+    () => allFlashcards.filter((c) => isCardDue(state.flashcardProgress[c.id])).length,
+    [allFlashcards, state.flashcardProgress]
+  );
 
   const handleRate = (level: MasteryLevel) => {
     if (!current) return;

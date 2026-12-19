@@ -5,6 +5,8 @@ import {
   PracticeGuide,
   wrapPracticeText,
 } from '../lib/chapterPracticeGuide';
+// v80.22 — accès indexés au catalogue (chapitre, cours, fiche).
+import { chapterById, coursesOfChapter, fichesOfChapter } from '../data/catalogueIndex';
 
 interface Props {
   chapterId: string;
@@ -185,9 +187,10 @@ const PracticeSvg: React.FC<{ guide: PracticeGuide; accent: string }> = ({ guide
 export const ChapterPracticeCard: React.FC<Props> = ({ chapterId, compact = false }) => {
   const { allFiches } = useApp();
 
-  const chapter = useMemo(() => CHAPTERS.find((c) => c.id === chapterId), [chapterId]);
-  const course = useMemo(() => COURSES.find((c) => c.chapterId === chapterId), [chapterId]);
-  const fiche = useMemo(() => allFiches.find((f) => f.chapterId === chapterId), [allFiches, chapterId]);
+  // v80.22 — chapitre, cours et fiche lus par identifiant (plus de balayage).
+  const chapter = useMemo(() => chapterById(chapterId), [chapterId]);
+  const course = useMemo(() => coursesOfChapter(chapterId)[0], [chapterId]);
+  const fiche = useMemo(() => fichesOfChapter(chapterId)[0], [chapterId]);
   const guide = useMemo(
     () => buildChapterPracticeGuide(chapter, course, fiche),
     [chapter, course, fiche]

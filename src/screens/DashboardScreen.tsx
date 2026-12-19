@@ -20,6 +20,8 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { CHAPTERS, EXAMS, SUBJECTS, useApp } from '../context/AppContext';
+// v80.22 — accès indexés : plus de balayage du catalogue par matière.
+import { chapterById, countBySubject } from '../data/catalogueIndex';
 import { buildAdaptiveRecommendations } from '../lib/adaptiveEngine';
 import { daysUntil, formatIsoDate } from '../lib/planner';
 import { computeStreak, hasStudiedToday, nextMilestone, STREAK_MILESTONES } from '../lib/notifications';
@@ -46,6 +48,9 @@ export const DashboardScreen: React.FC = () => {
     notificationPermission,
     requestNotificationPermission,
   } = useApp();
+
+  // v80.22 — compteurs de fiches par matière : un seul passage, mis en cache.
+  const ficheCounts = countBySubject(allFiches);
 
   const exam = EXAMS.find((e) => e.id === activeProfile?.examId) ?? EXAMS[0];
   const countdown = activeProfile?.examDate ? daysUntil(activeProfile.examDate) : 45;
@@ -98,7 +103,7 @@ export const DashboardScreen: React.FC = () => {
       }
     });
 
-    const weakChapter = CHAPTERS.find((c) => c.id === weakChapterId) ?? CHAPTERS[0];
+    const weakChapter = (weakChapterId ? chapterById(weakChapterId) : undefined) ?? CHAPTERS[0];
     return { totalSessions, totalMinutes: Math.max(1, Math.round(totalSeconds / 60)), avgRate, weakChapter, lowestRate };
   }, [state.sessions, allQuestions]);
 
@@ -603,7 +608,7 @@ export const DashboardScreen: React.FC = () => {
                   activeProfile.selectedSubjectIds.includes(s.id)
               ).map((subj) => {
                 const isPackDown = Boolean(state.downloadedItems[`subject:${subj.id}`]);
-                const fichesCount = allFiches.filter((f) => f.subjectId === subj.id).length;
+                const fichesCount = ficheCounts.get(subj.id) ?? 0;
                 return (
                   <button
                     key={subj.id}

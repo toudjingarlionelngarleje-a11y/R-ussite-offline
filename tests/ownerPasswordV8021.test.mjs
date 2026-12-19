@@ -237,15 +237,18 @@ test('le changement aligne l’empreinte locale, donc la connexion hors ligne', 
 
 /* ————— 5. version ————— */
 
-test('la version 80.21 / code 129 accompagne la fonctionnalité', async () => {
+test('la version et le build restent d’accord entre eux', () => {
+  // La version avance à chaque livraison : ce test compare les fichiers entre
+  // eux, il ne fige aucun numéro (les tests de version dédiés s’en chargent).
   const version = read('src/lib/appVersion.ts');
-  assert.match(version, /APP_VERSION = '80\.21'/);
-  assert.match(version, /APP_VERSION_CODE = 129/);
-  assert.match(version, /APP_RELEASE_ID = 'v80\.21'/);
+  const name = version.match(/APP_VERSION = '([0-9.]+)'/)?.[1];
+  const code = version.match(/APP_VERSION_CODE = (\d+)/)?.[1];
+  assert.ok(name && code, 'src/lib/appVersion.ts doit publier version et code');
+  assert.match(version, new RegExp(`APP_RELEASE_ID = 'v${name.replace(/\./g, '\\.')}'`));
   const build = read('scripts/build-android-apk.sh');
-  assert.match(build, /VERSION_CODE=129/);
-  assert.match(build, /VERSION_NAME="80\.21"/);
+  assert.ok(build.includes(`VERSION_CODE=${code}`), 'code identique dans le build APK');
+  assert.ok(build.includes(`VERSION_NAME="${name}"`), 'version identique dans le build APK');
   const manifest = read('android/app/src/main/AndroidManifest.xml');
-  assert.match(manifest, /android:versionCode="129"/);
-  assert.match(manifest, /android:versionName="80\.21"/);
+  assert.ok(manifest.includes(`android:versionCode="${code}"`), 'code identique dans le manifeste');
+  assert.ok(manifest.includes(`android:versionName="${name}"`), 'version identique dans le manifeste');
 });
