@@ -20,6 +20,7 @@ import { SyncBadge } from '../components/SyncBadge';
 import { DataVersionCard } from '../components/AppUpdatePrompt';
 import { useApp } from '../context/AppContext';
 import { isOfflineAccountEmail } from '../lib/offlineAccess';
+import { isProvisionedOnly } from '../lib/cloudAccountLedger';
 import { isOwnerProfile } from '../lib/owner';
 // v80.21 — mot de passe Cloud du propriétaire (session ouverte + clé de secours).
 import OwnerCloudPasswordPanel from '../components/OwnerCloudPasswordPanel';
@@ -684,6 +685,27 @@ export const StorageSyncScreen: React.FC = () => {
                 </span>
               </p>
             )}
+            {/* v80.29 — les comptes créés hors ligne partent quand même, sans mot de passe */}
+            {cloudAccounts.provisionedOnly > 0 && (
+              <p
+                className="mt-2 flex items-start gap-1.5 rounded-lg bg-sky-100/70 px-2 py-1.5 text-[11px] font-semibold leading-relaxed text-sky-900 dark:bg-sky-900/40 dark:text-sky-100"
+                data-testid="provisioned-only"
+              >
+                <Cloud className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>
+                  <strong>
+                    {cloudAccounts.provisionedOnly} compte
+                    {cloudAccounts.provisionedOnly > 1 ? 's' : ''} créé
+                    {cloudAccounts.provisionedOnly > 1 ? 's' : ''} hors connexion
+                    {cloudAccounts.provisionedOnly > 1 ? ' sont enregistrés' : ' est enregistré'} dans
+                    Supabase.
+                  </strong>{' '}
+                  La fiche est écrite avec l’empreinte du mot de passe déjà présente sur l’appareil :
+                  aucun mot de passe n’est redemandé ni écrit. L’identité Cloud se crée à la première
+                  connexion de l’élève, et la fiche est alors complétée avec toute la progression.
+                </span>
+              </p>
+            )}
             <p className="mt-1 text-[11px] text-emerald-900/80 dark:text-emerald-200/80">
               {cloudAccounts.lastSavedAt
                 ? `Dernière sauvegarde confirmée : ${new Date(cloudAccounts.lastSavedAt).toLocaleString('fr-FR')}`
@@ -727,6 +749,15 @@ export const StorageSyncScreen: React.FC = () => {
                       {entry?.lastSavedAt && !failed && (
                         <p className="text-[10px] text-slate-400 dark:text-slate-500">
                           Sauvegardé le {new Date(entry.lastSavedAt).toLocaleString('fr-FR')}
+                        </p>
+                      )}
+                      {/* v80.29 — fiche écrite sans session : l'identité Cloud viendra à la connexion */}
+                      {isProvisionedOnly(entry) && (
+                        <p
+                          className="text-[10px] font-semibold text-sky-600 dark:text-sky-400"
+                          data-testid="account-provisioned"
+                        >
+                          Fiche enregistrée dans Supabase · identité Cloud à la première connexion
                         </p>
                       )}
                       {(() => {

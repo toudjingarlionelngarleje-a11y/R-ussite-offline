@@ -181,6 +181,8 @@ import {
   markAccountAttempt,
   markAccountFailure,
   markAccountSaved,
+  isProvisionedOnly,
+  markAccountProvisioned,
   markTursoAttempt,
   markTursoFailure,
   markTursoSaved,
@@ -196,6 +198,12 @@ import {
   mirrorProfilesToTurso,
   profileTursoSignature,
 } from '../lib/tursoAccounts';
+// v80.29 — écrire dans Supabase une fiche de compte créée hors ligne.
+import {
+  describeProvisionError,
+  isProvisionableProfile,
+  provisionLocalProfile,
+} from '../lib/cloudProvision';
 import {
   completeGoogleOAuth,
   effectiveAutoLockMinutes,
@@ -1518,6 +1526,68 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [isOnline, persistCloudLedger, state.streakDays]
   );
 
+  /**
+   * v80.29 — Écrit dans Supabase la fiche d'un compte créé **hors ligne**.
+   *
+   * Le blocage était unique : `user_profiles` refuse l'insertion sans session
+   * (`with check (owner_uid = auth.uid())`), et un compte créé hors connexion
+   * n'a ni session ni identité. Le mot de passe n'est pourtant pas nécessaire :
+   * l'empreinte PBKDF2 est déjà sur l'appareil. La route serveur
+   * `provision_local_profile` écrit donc la fiche à partir de cette empreinte,
+   * en insertion seule (aucun compte existant ne peut être approché) et avec
+   * les privilèges forcés côté serveur.
+   *
+   * Conséquence : même après une fermeture de l'application, même des jours
+   * plus tard, le compte part dans Supabase au premier retour du réseau.
+   * L'identité Cloud, elle, se crée à la première connexion de l'élève
+   * (`login_or_provision`), qui rattache la fiche (`claim_account_rows`).
+   */
+  const provisionPendingAccounts = useCallback(
+    async (profiles: UserProfile[]): Promise<{ attempted: number; saved: number }> => {
+      const targets = profiles.filter(isProvisionableProfile);
+      if (targets.length === 0) return { attempted: 0, saved: 0 };
+      let saved = 0;
+      for (const profile of targets) {
+        if (!isOnline) break;
+        const email = profile.email.trim().toLowerCase();
+        const entry = cloudLedgerRef.current.find((item) => item.email === email);
+        // Déjà écrit (fiche ou sauvegarde complète) : rien à faire.
+        if (entry?.status === 'synced') continue;
+
+        const result = await provisionLocalProfile(profile);
+        if (result.ok) {
+          persistCloudLedger(
+            markAccountProvisioned(cloudLedgerRef.current, email, new Date().toISOString(), result.id)
+          );
+          saved += 1;
+          if (result.state === 'created') {
+            notify(
+              `Compte de ${profile.name} enregistré dans Supabase — l’identité Cloud se crée à la première connexion.`,
+              'success'
+            );
+          }
+          continue;
+        }
+        if (result.state === 'rejected') {
+          // Adresse ou empreinte refusée : inutile d'insister, et le mot de
+          // passe retenu en mémoire ne servira plus à rien.
+          persistCloudLedger(
+            markAccountFailure(
+              cloudLedgerRef.current,
+              email,
+              describeProvisionError(result.error),
+              new Date().toISOString()
+            )
+          );
+          forgetRegistration(email);
+        }
+        // `retry` : la boucle de sauvegarde reprendra d'elle-même.
+      }
+      return { attempted: targets.length, saved };
+    },
+    [isOnline, persistCloudLedger, notify]
+  );
+
   const saveAllAccountsToCloud = useCallback(
     async (options?: { force?: boolean; silent?: boolean }) => {
       const force = options?.force ?? false;
@@ -1565,6 +1635,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (cloudSaveInFlightRef.current) {
         const pending = buildCloudAccountReport(entries, cloudProfiles).pending;
         return { ok: false, saved: 0, failed: 0, pending };
+      }
+
+      // v80.29 — un compte créé hors ligne n'a pas d'identité, donc pas de
+      // session : l'upsert classique ne peut pas écrire sa fiche. La route
+      // serveur dédiée s'en charge à partir de l'empreinte déjà stockée.
+      await provisionPendingAccounts(cloudProfiles);
+      entries = cloudLedgerRef.current;
+
+      // v80.29 — si la session ouverte est celle d'un compte dont la fiche a
+      // été écrite sans session, la fiche est complétée maintenant (progression
+      // comprise) : l'identité vient d'être créée par la connexion.
+      const session = await currentCloudSession();
+      if (session?.email) {
+        const sessionEmail = session.email.trim().toLowerCase();
+        if (cloudLedgerRef.current.some((item) => item.email === sessionEmail && isProvisionedOnly(item))) {
+          entries = persistCloudLedger(
+            cloudLedgerRef.current.map((item) =>
+              item.email === sessionEmail && isProvisionedOnly(item)
+                ? { ...item, status: 'pending', provisionedAt: undefined }
+                : item
+            )
+          );
+        }
       }
 
       const due = selectAccountsToSave(entries, cloudProfiles, new Date().toISOString(), force);
@@ -1673,7 +1766,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       return { ok: failures.length === 0, saved, failed: failures.length, pending: report.pending };
     },
-    [state, isOnline, cloudAccess, notify, persistCloudLedger, mirrorAccountsToTurso]
+    [
+      state,
+      isOnline,
+      cloudAccess,
+      notify,
+      persistCloudLedger,
+      mirrorAccountsToTurso,
+      provisionPendingAccounts,
+    ]
   );
 
   // ——— v77.0 — RÉINSERTION DES ANCIENS COMPTES ————————————————————————
@@ -2022,7 +2123,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             continue;
           }
           const entry = cloudLedgerRef.current.find((item) => item.email === registration.email);
-          if (entry?.status === 'synced') {
+          if (entry?.status === 'synced' && !entry.provisionedAt) {
             // Déjà confirmé entre-temps (autre écran, autre appareil).
             forgetRegistration(registration.email);
             continue;

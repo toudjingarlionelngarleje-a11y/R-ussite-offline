@@ -60,6 +60,12 @@ export interface CloudAccountEntry {
    * faire), `saved` = confirmée, `error` = nouvel essai différé.
    */
   turso?: TursoAccountEntry;
+  /**
+   * v80.29 — fiche écrite dans Supabase **sans session** (compte créé hors
+   * ligne), avant même que l'identité Cloud existe. La fiche sera complétée à
+   * la première connexion de l'élève, qui crée l'identité et rattache la ligne.
+   */
+  provisionedAt?: string;
 }
 
 export interface CloudAccountReport {
@@ -75,6 +81,8 @@ export interface CloudAccountReport {
   savedInTurso: number;
   /** v80.27 — comptes dont la copie Turso reste à faire. */
   tursoPending: number;
+  /** v80.29 — fiches écrites sans session (identité Cloud encore à créer). */
+  provisionedOnly: number;
   lastSavedAt?: string;
   entries: CloudAccountEntry[];
 }
@@ -134,6 +142,7 @@ function sanitizeEntry(raw: unknown): CloudAccountEntry | null {
     nextRetryAt: typeof value.nextRetryAt === 'string' ? value.nextRetryAt : undefined,
     signature: typeof value.signature === 'string' && value.signature ? value.signature : undefined,
     turso: sanitizeTursoState(value.turso),
+    provisionedAt: typeof value.provisionedAt === 'string' ? value.provisionedAt : undefined,
   };
 }
 
@@ -243,6 +252,9 @@ export function markAccountSaved(
           lastSavedAt: now,
           lastError: undefined,
           nextRetryAt: undefined,
+          // v80.29 — une sauvegarde complète signifie que l'identité existe :
+          // le marqueur « fiche seule » n'a plus lieu d'être.
+          provisionedAt: undefined,
         }
       : entry
   );
@@ -330,6 +342,42 @@ export function markTursoFailure(
 }
 
 /**
+ * v80.29 — la fiche vient d'être écrite **sans session** dans Supabase.
+ *
+ * Le compte est donc réellement sauvegardé (il ne reste que l'identité Cloud,
+ * créée à la première connexion de l'élève). On le marque `synced` pour que la
+ * boucle de sauvegarde ne réessaie pas indéfiniment une écriture impossible
+ * sans session, et on garde `provisionedAt` pour le dire honnêtement à l'écran.
+ */
+export function markAccountProvisioned(
+  entries: CloudAccountEntry[],
+  email: string,
+  now: string,
+  cloudId?: string
+): CloudAccountEntry[] {
+  const target = normalizeAccountEmail(email);
+  return entries.map((entry) =>
+    entry.email === target
+      ? {
+          ...entry,
+          status: 'synced' as CloudAccountStatus,
+          cloudId: cloudId ?? entry.cloudId,
+          lastSavedAt: now,
+          lastAttemptAt: now,
+          lastError: undefined,
+          nextRetryAt: undefined,
+          provisionedAt: now,
+        }
+      : entry
+  );
+}
+
+/** Vrai si la fiche a été écrite sans session (identité Cloud à créer). */
+export function isProvisionedOnly(entry: CloudAccountEntry | undefined | null): boolean {
+  return Boolean(entry && entry.provisionedAt && entry.status === 'synced');
+}
+
+/**
  * Comptes dont la copie Turso reste à faire : jamais écrite, contenu changé
  * (empreinte différente) ou dernier essai en échec et délai écoulé.
  * `force` ignore le délai d'attente.
@@ -395,6 +443,7 @@ export function buildCloudAccountReport(
   const failed = scoped.filter((entry) => entry.status === 'error');
   const pending = scoped.filter((entry) => entry.status === 'pending');
   const inTurso = scoped.filter((entry) => entry.turso?.status === 'saved');
+  const provisionedOnly = scoped.filter((entry) => isProvisionedOnly(entry));
   const tursoPending = profiles.filter((profile) => {
     const email = normalizeAccountEmail(profile.email);
     if (!email) return false;
@@ -413,6 +462,7 @@ export function buildCloudAccountReport(
     failed: failed.length,
     savedInTurso: inTurso.length,
     tursoPending: tursoPending.length,
+    provisionedOnly: provisionedOnly.length,
     lastSavedAt,
     entries: scoped,
   };
