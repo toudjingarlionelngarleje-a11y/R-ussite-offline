@@ -72,6 +72,7 @@ export const StorageSyncScreen: React.FC = () => {
     syncNow,
     cloudAccounts,
     cloudAccess,
+    pendingRegistrations,
     saveAllAccountsToCloud,
     restoreOldAccounts,
     archiveOldAccounts,
@@ -665,6 +666,24 @@ export const StorageSyncScreen: React.FC = () => {
                 Un doublon est impossible : la même fiche met simplement sa ligne à jour.
               </span>
             </p>
+            {/* v80.28 — une inscription coupée est reprise seule, sans redemander le mot de passe */}
+            {pendingRegistrations > 0 && (
+              <p
+                className="mt-2 flex items-start gap-1.5 rounded-lg bg-sky-100/70 px-2 py-1.5 text-[11px] font-semibold leading-relaxed text-sky-900 dark:bg-sky-900/40 dark:text-sky-100"
+                data-testid="pending-registrations"
+              >
+                <RefreshCw className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>
+                  <strong>
+                    {pendingRegistrations} inscription
+                    {pendingRegistrations > 1 ? 's' : ''} à confirmer dans Supabase.
+                  </strong>{' '}
+                  Compte créé hors connexion : la reprise rejoue l’identité Cloud, la fiche puis la
+                  relecture de vérification dès que le réseau revient — sans redemander le mot de
+                  passe, et sans rien écrire sur le téléphone (il reste en mémoire vive seulement).
+                </span>
+              </p>
+            )}
             <p className="mt-1 text-[11px] text-emerald-900/80 dark:text-emerald-200/80">
               {cloudAccounts.lastSavedAt
                 ? `Dernière sauvegarde confirmée : ${new Date(cloudAccounts.lastSavedAt).toLocaleString('fr-FR')}`
