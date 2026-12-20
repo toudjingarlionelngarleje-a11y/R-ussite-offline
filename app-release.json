@@ -1,7 +1,7 @@
 {
-  "releaseId": "v80.27",
-  "version": "80.27",
-  "code": 135,
+  "releaseId": "v80.28",
+  "version": "80.28",
+  "code": 136,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,6 +15,7 @@
     "languages": 50
   },
   "highlights": [
+    "Inscription reprise jusqu’à la confirmation (v80.28) — un compte créé hors connexion, ou pendant que Supabase ne répondait pas, n’était jamais enregistré : la création de l’identité Cloud (celle qui ouvre la session sans laquelle la base refuse la fiche) n’avait lieu qu’à l’instant de l’inscription, et la reprise automatique réessayait ensuite une écriture toujours refusée. Désormais la chaîne complète est rejouée seule dès que le réseau revient, tant que l’application reste ouverte : identité Cloud, fiche, relecture de vérification, puis copie Turso. Le mot de passe n’est ni redemandé ni écrit sur le téléphone : il reste en mémoire vive le temps de la confirmation, puis il est effacé ; une entrée est également retirée si le mot de passe est définitivement refusé (compte déjà existant). Le retour du réseau, le retour sur l’application, une boucle de 30 secondes et l’ouverture de l’application déclenchent la reprise, et l’écran de synchronisation affiche « N inscription(s) à confirmer ». Une session ouverte sous un autre compte n’est jamais remplacée : la fiche de ce compte part quand même par la sauvegarde générale.",
     "Sauvegarde automatique de chaque compte sur Supabase ET Turso (v80.27) — un compte créé était bien enregistré dans Supabase, mais Turso ne le recevait que si le Propriétaire ouvrait son panneau et touchait « Copier vers Turso » : un élève inscrit depuis son téléphone pouvait donc rester absent de la seconde base. Désormais chaque nouveau compte est écrit dans les deux bases sans aucune action : Supabase d’abord (identité, fiche, relecture de vérification), puis Turso dans la seconde qui suit. L’écriture est idempotente — la même fiche met simplement sa ligne à jour, un doublon est impossible —, elle ne bloque jamais le bouton « Créer mon compte » (elle part en arrière-plan), et elle est reprise automatiquement quand le réseau, la session ou Turso manquent : le registre des comptes mémorise l’état Turso compte par compte, avec délai croissant, reprise au retour du réseau, à l’ouverture de l’application et toutes les minutes. L’écran de synchronisation affiche l’avancement (« Turso : 3 / 4 ») et, sous chaque compte, « Turso ✓ » ou « reprise automatique ». Les comptes déjà inscrits, y compris ceux des anciennes versions, sont recopiés de la même façon.",
     "Enchaînement automatique des sessions (v80.26) — dans l’onglet Quiz, une case « Enchaîner automatiquement sur le chapitre suivant » prépare la suite toute seule : à la fin d’une session, le chapitre suivant de la même matière démarre après dix secondes, avec un compte à rebours visible et un bouton « Arrêter là ». Les chapitres de la classe de l’élève passent en premier, le parcours est circulaire (après le dernier chapitre on revient au premier) et les questions déjà posées dans la session précédente sont écartées quand le chapitre en propose d’autres. Un chapitre sans question est sauté. L’enchaînement ne s’applique jamais à un examen blanc ni au mode erreurs, et aucune question Réussite Plus n’est glissée dans une session gratuite. Le réglage est mémorisé avec le reste de la configuration et suit le compte.",
     "Quiz qui se souvient (v80.25) — l’onglet Quiz reprend la dernière matière, le dernier chapitre, le mode et le nombre de questions travaillés, avec un rappel « Reprise : … » et un bouton « Choisir autre chose ». Le choix est rangé dans l’état de l’application : il survit à la fermeture et suit le compte d’un appareil à l’autre. Les chapitres de la classe de l’élève (déduite de son niveau) sont désormais proposés en tête de liste, sous « Ta classe », les autres restant accessibles dessous et par la recherche. Correction au passage : choisir une matière dans le Quiz pouvait encore se heurter au message « Télécharge … une fois avec la connexion » ; la vérification lit maintenant l’état du moment, donc la session démarre bien dans le même geste.",
@@ -36,13 +37,13 @@
     "Contrôles (v80.21) — suite complète au vert (351 tests, dont 16 dédiés au mot de passe du propriétaire : forme de la clé, empreinte PBKDF2, droits SQL, verrouillage, consommation, montage de l’interface), typage 0 erreur, build dans les budgets. Récupération prouvée en base sur un compte de test créé puis supprimé : mot de passe bcrypt et PBKDF2 réécrits, ancien refusé, clé consommée, cinq essais ratés bloqués. APK publié : versionCode 129 / versionName 80.21 (3 815 758 octets, signature v2 + v3)."
   ],
   "apk": {
-    "version": "80.27",
-    "versionCode": 135,
-    "bytes": 3762599,
-    "sha256": "b0326d08a26b4b9c259206e9fcca0fdeb1ad4815ce2403afe33a9415d92930cc",
+    "version": "80.28",
+    "versionCode": 136,
+    "bytes": 3762600,
+    "sha256": "ff25d3738b9d1fa688f2daf12bbab7f5e12cee5da2225a9c1a89ff17c52c5eb5",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-135.apk",
-    "sizeLabel": "3,76 Mo"
+    "versionedPath": "/downloads/reussite-offline-136.apk",
+    "sizeLabel": "3,8 Mo"
   },
   "windows": {
     "version": "80.13",

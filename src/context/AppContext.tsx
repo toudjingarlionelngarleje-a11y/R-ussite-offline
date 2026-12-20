@@ -96,12 +96,21 @@ import {
 // v75.0 — l’identité Cloud est vérifiée par le serveur (GoTrue + PBKDF2 en base).
 import {
   createCloudAccount,
+  currentCloudSession,
   establishCloudSession,
   looksLikeCloudAccountData,
   profileFromServerRow,
   updateCloudPassword,
   type CloudSessionResult,
 } from '../lib/cloudAuth';
+import {
+  countPendingRegistrations,
+  forgetRegistration,
+  isUnrecoverableRegistrationError,
+  listPendingRegistrations,
+  noteRegistrationAttempt,
+  rememberRegistration,
+} from '../lib/registrationResume';
 import { evaluateLockout, nextLockoutUntil } from '../lib/loginLockout';
 // v80.21 — mot de passe Cloud du propriétaire (session ouverte + clé de secours).
 import { ownerPasswordFailureMessage, setOwnerCloudPassword } from '../lib/ownerPassword';
@@ -776,6 +785,12 @@ interface AppContextValue {
   refreshPaymentOrders: () => Promise<void>;
   /** v41.0 — état réel de la sauvegarde Cloud de chaque compte de l’appareil. */
   cloudAccounts: CloudAccountReport;
+  /**
+   * v80.28 — inscriptions encore à confirmer dans Supabase (compte créé hors
+   * connexion ou pendant une panne). La reprise se fait seule, sans redemander
+   * le mot de passe, tant que l’application reste ouverte.
+   */
+  pendingRegistrations: number;
   /** v41.0 — sauvegarde (ou reprise) de tous les comptes du registre Cloud. */
   saveAllAccountsToCloud: (options?: { force?: boolean; silent?: boolean }) => Promise<{
     ok: boolean;
@@ -1023,6 +1038,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const cloudSaveInFlightRef = useRef(false);
   /** v80.27 — un seul envoi Turso à la fois : deux envois simultanés écriraient deux fois. */
   const tursoMirrorInFlightRef = useRef(false);
+  /** v80.28 — un seul achèvement d'inscription à la fois. */
+  const registrationResumeInFlightRef = useRef(false);
+  /** v80.28 — nombre d'inscriptions encore à confirmer dans Supabase (affichage). */
+  const [pendingRegistrations, setPendingRegistrations] = useState(() => countPendingRegistrations());
   const [syncFailed, setSyncFailed] = useState(false);
   const [twoFactorVerifiedProfileId, setTwoFactorVerifiedProfileId] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -1960,6 +1979,163 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [state, isOnline, notify]
   );
 
+  /**
+   * v80.28 — Achève une inscription interrompue par une coupure.
+   *
+   * Défaut mesuré en v80.27 : `createCloudAccount` (l'identité Supabase, sans
+   * laquelle la RLS refuse `user_profiles_own_insert`) n'était appelée qu'à
+   * l'instant de l'inscription. Un compte créé hors connexion n'avait donc
+   * jamais d'identité : la reprise réessayait d'écrire la fiche, refusée à
+   * chaque fois. Le compte ne partait jamais dans Supabase.
+   *
+   * Ici, la chaîne complète est rejouée dès le retour du réseau, **tant que
+   * l'application reste ouverte** : mot de passe gardé en mémoire vive
+   * (`registrationResume.ts`), identité Cloud → fiche → relecture de
+   * vérification → Turso. Rien n'est écrit sur le disque.
+   *
+   * Deux garde-fous :
+   *  - on ne remplace pas la session d'un **autre** compte ouverte sur
+   *    l'appareil (sa fiche part quand même par `saveAllAccountsToCloud`) ;
+   *  - un mot de passe définitivement refusé (compte déjà existant, adresse
+   *    non confirmée) retire l'entrée : l'élève se connecte normalement.
+   */
+  const resumePendingRegistrations = useCallback(
+    async (options?: { silent?: boolean }): Promise<{ pending: number; saved: number }> => {
+      const pending = listPendingRegistrations();
+      setPendingRegistrations(pending.length);
+      if (pending.length === 0) return { pending: 0, saved: 0 };
+      if (!isOnline || !isSupabaseConfigured) return { pending: pending.length, saved: 0 };
+      if (registrationResumeInFlightRef.current) return { pending: pending.length, saved: 0 };
+
+      registrationResumeInFlightRef.current = true;
+      let saved = 0;
+      try {
+        const session = await currentCloudSession();
+        const sessionEmail = session?.email ?? null;
+        for (const registration of pending) {
+          if (!isOnline) break;
+          const profile = state.profiles.find(
+            (item) => item.email.trim().toLowerCase() === registration.email
+          );
+          if (!profile) {
+            forgetRegistration(registration.email);
+            continue;
+          }
+          const entry = cloudLedgerRef.current.find((item) => item.email === registration.email);
+          if (entry?.status === 'synced') {
+            // Déjà confirmé entre-temps (autre écran, autre appareil).
+            forgetRegistration(registration.email);
+            continue;
+          }
+          if (sessionEmail && sessionEmail !== registration.email) {
+            // Une autre session est ouverte : on ne la ferme pas de force.
+            continue;
+          }
+
+          noteRegistrationAttempt(registration.email);
+          const identity = await createCloudAccount(registration.email, registration.password);
+          if (!identity.ok) {
+            const reason = identity.message ?? `Identité Cloud non créée (${identity.failure ?? 'erreur'})`;
+            noteRegistrationAttempt(registration.email, reason);
+            persistCloudLedger(
+              markAccountFailure(cloudLedgerRef.current, registration.email, reason, new Date().toISOString())
+            );
+            if (isUnrecoverableRegistrationError(reason) || identity.failure === 'invalid') {
+              forgetRegistration(registration.email);
+            }
+            continue;
+          }
+
+          const target = identity.userId ? { ...profile, id: identity.userId } : profile;
+          const snapshot = buildPortableCloudSnapshot(state);
+          const res = await registerProfileToCloudWithRetry(target, snapshot, 2);
+          if (!res.ok) {
+            persistCloudLedger(
+              markAccountFailure(
+                cloudLedgerRef.current,
+                registration.email,
+                res.error ?? 'Cloud indisponible',
+                new Date().toISOString()
+              )
+            );
+            continue;
+          }
+          const verification = await verifyProfileInCloud(registration.email);
+          if (!verification.present) {
+            persistCloudLedger(
+              markAccountFailure(
+                cloudLedgerRef.current,
+                registration.email,
+                verification.error ?? 'Vérification Cloud négative',
+                new Date().toISOString()
+              )
+            );
+            continue;
+          }
+          const canonicalId = verification.id ?? target.id;
+          persistCloudLedger(
+            markAccountSaved(cloudLedgerRef.current, registration.email, canonicalId, new Date().toISOString())
+          );
+          if (canonicalId && canonicalId !== profile.id) {
+            setState((prev) => {
+              const mapped = applyCanonicalIds(prev.profiles, cloudLedgerRef.current);
+              return {
+                ...prev,
+                profiles: mapped.profiles,
+                activeProfileId:
+                  prev.activeProfileId && mapped.activeIdMap[prev.activeProfileId]
+                    ? mapped.activeIdMap[prev.activeProfileId]
+                    : prev.activeProfileId,
+              };
+            });
+          }
+          forgetRegistration(registration.email);
+          saved += 1;
+          // v80.27 — la même reprise alimente Turso, sans action supplémentaire.
+          await mirrorAccountsToTurso([{ ...target, id: canonicalId }], { force: true });
+        }
+        if (saved > 0) {
+          setState((prev) => ({ ...prev, lastSyncAt: new Date().toISOString() }));
+          if (!options?.silent) {
+            notify(
+              `${saved} compte(s) créé(s) hors connexion viennent d’être enregistrés dans le Cloud.`,
+              'success'
+            );
+          }
+        }
+        return { pending: countPendingRegistrations(), saved };
+      } finally {
+        registrationResumeInFlightRef.current = false;
+        setPendingRegistrations(countPendingRegistrations());
+      }
+    },
+    [state, isOnline, notify, persistCloudLedger, mirrorAccountsToTurso]
+  );
+
+  // v80.28 — reprise des inscriptions interrompues : au démarrage, au retour du
+  // réseau, au retour sur l'application, puis toutes les 30 s tant qu'il reste
+  // un compte à confirmer. Aucun mot de passe n'est jamais écrit sur le disque.
+  const resumePendingRegistrationsRef = useRef(resumePendingRegistrations);
+  useEffect(() => {
+    resumePendingRegistrationsRef.current = resumePendingRegistrations;
+  }, [resumePendingRegistrations]);
+
+  useEffect(() => {
+    if (!hydrated || !isOnline || !isSupabaseConfigured) return undefined;
+    if (pendingRegistrations === 0) return undefined;
+    const first = window.setTimeout(() => {
+      void resumePendingRegistrationsRef.current({ silent: true });
+    }, 2_500);
+    const timer = window.setInterval(() => {
+      if (!isOnline) return;
+      void resumePendingRegistrationsRef.current({ silent: true });
+    }, 30_000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+    };
+  }, [hydrated, isOnline, pendingRegistrations]);
+
   // Reprise automatique : tout compte non confirmé est renvoyé dès que possible.
   const unsavedAccountsSignature = useMemo(
     () =>
@@ -2025,12 +2201,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
     const handleOnline = () => {
-      void saveAllAccountsToCloud({ force: true });
+      // v80.28 — une inscription coupée repart en premier (identité → fiche →
+      // vérification), puis la sauvegarde générale.
+      void resumePendingRegistrationsRef.current({ silent: true }).then(() => {
+        void saveAllAccountsToCloud({ force: true });
+      });
       // v79.8 — les archives laissées en attente repartent au retour du réseau.
       void archiveOldAccountsRef.current({ silent: true });
     };
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
+        void resumePendingRegistrationsRef.current({ silent: true });
         void saveAllAccountsToCloud({ silent: true });
         void archiveOldAccountsRef.current({ silent: true });
       }
@@ -2725,6 +2906,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // (il reste « en attente » tant que le Cloud ne l’a pas relu et confirmé).
       persistCloudLedger(upsertProfilesIntoLedger(cloudLedgerRef.current, [...state.profiles, newProfile]));
 
+      // v80.28 — le mot de passe reste EN MÉMOIRE VIVE le temps que Supabase
+      // confirme le compte : sans lui, l'identité Cloud ne peut plus être créée
+      // après une coupure, et la fiche est refusée par la RLS indéfiniment.
+      // Rien n'est écrit sur le disque (cf. `registrationResume.ts`).
+      rememberRegistration({
+        email: trimmedEmail,
+        password: input.password,
+        profileId: newProfile.id,
+        name: newProfile.name,
+      });
+      setPendingRegistrations(countPendingRegistrations());
+
       // v74.2 — le compte est créé TOUT DE SUITE sur l’appareil. L’envoi au Cloud
       // se fait juste après, en arrière-plan : le bouton ne reste plus bloqué sur
       // « Vérification sécurisée… » quand le réseau est lent ou absent.
@@ -2827,6 +3020,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             [{ ...newProfile, id: verification.id ?? newProfile.id }],
             { force: true }
           );
+          // v80.28 — Supabase a confirmé : le mot de passe n'a plus à rester en mémoire.
+          forgetRegistration(newProfile.email);
+          setPendingRegistrations(countPendingRegistrations());
           notify(
             mirrored.ok
               ? `Compte de ${newProfile.name} enregistré et vérifié dans le Cloud et dans Turso.`
@@ -2836,6 +3032,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         })();
       } else {
         // Créé hors ligne ou pendant une coupure : enregistrement prioritaire au retour du réseau.
+        // v80.28 — la reprise rejouera la chaîne COMPLÈTE (identité → fiche →
+        // vérification) dès que le réseau revient, sans redemander le mot de passe.
         enqueueSync(
           'register_cloud_pending',
           `Enregistrement automatique sur le Cloud : ${newProfile.name}`,
@@ -5910,6 +6108,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     refreshPaymentOrders,
     cloudAccounts,
     saveAllAccountsToCloud,
+    pendingRegistrations,
     restoreOldAccounts,
     archiveOldAccounts,
     registerAccount,
