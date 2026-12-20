@@ -1,7 +1,7 @@
 {
-  "releaseId": "v80.26",
-  "version": "80.26",
-  "code": 134,
+  "releaseId": "v80.27",
+  "version": "80.27",
+  "code": 135,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,6 +15,7 @@
     "languages": 50
   },
   "highlights": [
+    "Sauvegarde automatique de chaque compte sur Supabase ET Turso (v80.27) — un compte créé était bien enregistré dans Supabase, mais Turso ne le recevait que si le Propriétaire ouvrait son panneau et touchait « Copier vers Turso » : un élève inscrit depuis son téléphone pouvait donc rester absent de la seconde base. Désormais chaque nouveau compte est écrit dans les deux bases sans aucune action : Supabase d’abord (identité, fiche, relecture de vérification), puis Turso dans la seconde qui suit. L’écriture est idempotente — la même fiche met simplement sa ligne à jour, un doublon est impossible —, elle ne bloque jamais le bouton « Créer mon compte » (elle part en arrière-plan), et elle est reprise automatiquement quand le réseau, la session ou Turso manquent : le registre des comptes mémorise l’état Turso compte par compte, avec délai croissant, reprise au retour du réseau, à l’ouverture de l’application et toutes les minutes. L’écran de synchronisation affiche l’avancement (« Turso : 3 / 4 ») et, sous chaque compte, « Turso ✓ » ou « reprise automatique ». Les comptes déjà inscrits, y compris ceux des anciennes versions, sont recopiés de la même façon.",
     "Enchaînement automatique des sessions (v80.26) — dans l’onglet Quiz, une case « Enchaîner automatiquement sur le chapitre suivant » prépare la suite toute seule : à la fin d’une session, le chapitre suivant de la même matière démarre après dix secondes, avec un compte à rebours visible et un bouton « Arrêter là ». Les chapitres de la classe de l’élève passent en premier, le parcours est circulaire (après le dernier chapitre on revient au premier) et les questions déjà posées dans la session précédente sont écartées quand le chapitre en propose d’autres. Un chapitre sans question est sauté. L’enchaînement ne s’applique jamais à un examen blanc ni au mode erreurs, et aucune question Réussite Plus n’est glissée dans une session gratuite. Le réglage est mémorisé avec le reste de la configuration et suit le compte.",
     "Quiz qui se souvient (v80.25) — l’onglet Quiz reprend la dernière matière, le dernier chapitre, le mode et le nombre de questions travaillés, avec un rappel « Reprise : … » et un bouton « Choisir autre chose ». Le choix est rangé dans l’état de l’application : il survit à la fermeture et suit le compte d’un appareil à l’autre. Les chapitres de la classe de l’élève (déduite de son niveau) sont désormais proposés en tête de liste, sous « Ta classe », les autres restant accessibles dessous et par la recherche. Correction au passage : choisir une matière dans le Quiz pouvait encore se heurter au message « Télécharge … une fois avec la connexion » ; la vérification lit maintenant l’état du moment, donc la session démarre bien dans le même geste.",
     "Quiz : choisir sa matière et son chapitre (v80.24) — dans l’onglet Quiz, « Toutes les matières » laissait l’élève sans prise : la liste des matières ne contenait que celles déjà marquées disponibles hors ligne (sur une installation neuve, aucune), et le sélecteur de chapitre construisait une option pour chacun des 250 000 chapitres du catalogue. Désormais les 250 matières sont proposées, groupées par classe (6e → Master) ; choisir une matière suffit à la rendre disponible hors ligne, sans réseau, puisque son contenu est déjà embarqué. Le chapitre se choisit dans cette seule matière, avec une recherche qui ignore la casse et les accents, 80 propositions affichées et le total annoncé. Enfin les questions sont tirées au hasard : auparavant, une fois la matière et le chapitre choisis, l’élève retombait toujours sur les mêmes premières questions.",
@@ -35,12 +36,12 @@
     "Contrôles (v80.21) — suite complète au vert (351 tests, dont 16 dédiés au mot de passe du propriétaire : forme de la clé, empreinte PBKDF2, droits SQL, verrouillage, consommation, montage de l’interface), typage 0 erreur, build dans les budgets. Récupération prouvée en base sur un compte de test créé puis supprimé : mot de passe bcrypt et PBKDF2 réécrits, ancien refusé, clé consommée, cinq essais ratés bloqués. APK publié : versionCode 129 / versionName 80.21 (3 815 758 octets, signature v2 + v3)."
   ],
   "apk": {
-    "version": "80.26",
-    "versionCode": 134,
-    "bytes": 3758504,
-    "sha256": "b05b21b9c5b6fc657b4cdb0a239f5708ec3877eb7cae72788352fc5aafcd125e",
+    "version": "80.27",
+    "versionCode": 135,
+    "bytes": 3762599,
+    "sha256": "b0326d08a26b4b9c259206e9fcca0fdeb1ad4815ce2403afe33a9415d92930cc",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-134.apk",
+    "versionedPath": "/downloads/reussite-offline-135.apk",
     "sizeLabel": "3,76 Mo"
   },
   "windows": {

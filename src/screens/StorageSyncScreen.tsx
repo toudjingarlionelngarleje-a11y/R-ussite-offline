@@ -610,6 +610,17 @@ export const StorageSyncScreen: React.FC = () => {
                 <Cloud className="h-4 w-4 text-emerald-600" />
                 Comptes sauvegardés dans le Cloud ({cloudAccounts.savedInCloud} / {cloudAccounts.totalAccounts})
               </p>
+              {/* v80.27 — la copie Turso est automatique, elle s’affiche aussi */}
+              <span
+                className={
+                  cloudAccounts.savedInTurso === cloudAccounts.totalAccounts
+                    ? 'rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200'
+                    : 'rounded-full bg-sky-100 px-2.5 py-0.5 text-[10px] font-bold text-sky-800 dark:bg-sky-900/50 dark:text-sky-200'
+                }
+                data-testid="turso-mirror-badge"
+              >
+                Turso : {cloudAccounts.savedInTurso} / {cloudAccounts.totalAccounts}
+              </span>
               <span
                 className={
                   cloudAccounts.savedInCloud === cloudAccounts.totalAccounts
@@ -649,6 +660,9 @@ export const StorageSyncScreen: React.FC = () => {
                 renvoyé au Cloud puis relu pour vérification — sans aucune action de ta part.
                 Les comptes <strong>déjà inscrits</strong>, y compris ceux créés sans connexion dans
                 les anciennes versions, sont utilisés tels quels et enregistrés de la même façon.
+                Depuis la v80.27, chaque nouveau compte est aussi recopié{' '}
+                <strong>automatiquement dans Turso</strong> — sans passer par le panneau Propriétaire.
+                Un doublon est impossible : la même fiche met simplement sa ligne à jour.
               </span>
             </p>
             <p className="mt-1 text-[11px] text-emerald-900/80 dark:text-emerald-200/80">
@@ -696,6 +710,31 @@ export const StorageSyncScreen: React.FC = () => {
                           Sauvegardé le {new Date(entry.lastSavedAt).toLocaleString('fr-FR')}
                         </p>
                       )}
+                      {(() => {
+                        // v80.27 — état de la copie Turso, compte par compte.
+                        const turso = entry?.turso;
+                        const tursoLabel =
+                          turso?.status === 'saved'
+                            ? 'Turso ✓'
+                            : turso?.status === 'error'
+                              ? 'Turso : reprise automatique'
+                              : 'Turso : en attente';
+                        return (
+                          <p
+                            className={`text-[10px] font-semibold ${
+                              turso?.status === 'saved'
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : turso?.status === 'error'
+                                  ? 'text-amber-600 dark:text-amber-400'
+                                  : 'text-slate-400 dark:text-slate-500'
+                            }`}
+                            data-testid="turso-account-status"
+                          >
+                            {tursoLabel}
+                            {turso?.lastSavedAt ? ` — ${new Date(turso.lastSavedAt).toLocaleString('fr-FR')}` : ''}
+                          </p>
+                        );
+                      })()}
                       {failed && entry?.lastError && (
                         <p className="text-[10px] font-semibold text-rose-600 dark:text-rose-400">
                           {entry.lastError}

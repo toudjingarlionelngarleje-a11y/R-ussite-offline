@@ -18,6 +18,21 @@ const MAX_RETRY_DELAY_MS = 120_000;
 
 export type CloudAccountStatus = 'pending' | 'synced' | 'error';
 
+/** v80.27 — état de la copie du compte dans Turso. */
+export type TursoAccountStatus = 'pending' | 'saved' | 'error';
+
+export interface TursoAccountEntry {
+  status: TursoAccountStatus;
+  attempts: number;
+  /** Empreinte du contenu déjà écrit : identique = rien à renvoyer. */
+  signature?: string;
+  lastAttemptAt?: string;
+  lastSavedAt?: string;
+  lastError?: string;
+  /** Horodatage ISO avant lequel il est inutile de réessayer. */
+  nextRetryAt?: string;
+}
+
 export interface CloudAccountEntry {
   /** Email normalisé (minuscules, sans espaces) : clé unique du registre. */
   email: string;
@@ -40,6 +55,11 @@ export interface CloudAccountEntry {
    * (progression, profil, plan…), le compte repart au Cloud.
    */
   signature?: string;
+  /**
+   * v80.27 — copie du compte dans Turso : `undefined` = jamais tentée (donc à
+   * faire), `saved` = confirmée, `error` = nouvel essai différé.
+   */
+  turso?: TursoAccountEntry;
 }
 
 export interface CloudAccountReport {
@@ -51,6 +71,10 @@ export interface CloudAccountReport {
   pending: number;
   /** Comptes dont la dernière tentative a échoué. */
   failed: number;
+  /** v80.27 — comptes déjà écrits dans Turso. */
+  savedInTurso: number;
+  /** v80.27 — comptes dont la copie Turso reste à faire. */
+  tursoPending: number;
   lastSavedAt?: string;
   entries: CloudAccountEntry[];
 }
@@ -70,6 +94,23 @@ function resolveStorage(storage?: StorageLike | null): StorageLike | null {
   if (storage) return storage;
   if (typeof localStorage !== 'undefined') return localStorage;
   return null;
+}
+
+/** v80.27 — relit l'état Turso d'une entrée sans jamais inventer de valeur. */
+export function sanitizeTursoState(raw: unknown): TursoAccountEntry | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const value = raw as Record<string, unknown>;
+  const status: TursoAccountStatus =
+    value.status === 'saved' || value.status === 'error' ? value.status : 'pending';
+  return {
+    status,
+    attempts: Number.isFinite(Number(value.attempts)) ? Math.max(0, Number(value.attempts)) : 0,
+    signature: typeof value.signature === 'string' && value.signature ? value.signature : undefined,
+    lastAttemptAt: typeof value.lastAttemptAt === 'string' ? value.lastAttemptAt : undefined,
+    lastSavedAt: typeof value.lastSavedAt === 'string' ? value.lastSavedAt : undefined,
+    lastError: typeof value.lastError === 'string' ? value.lastError.slice(0, 200) : undefined,
+    nextRetryAt: typeof value.nextRetryAt === 'string' ? value.nextRetryAt : undefined,
+  };
 }
 
 function sanitizeEntry(raw: unknown): CloudAccountEntry | null {
@@ -92,6 +133,7 @@ function sanitizeEntry(raw: unknown): CloudAccountEntry | null {
     lastError: typeof value.lastError === 'string' ? value.lastError.slice(0, 200) : undefined,
     nextRetryAt: typeof value.nextRetryAt === 'string' ? value.nextRetryAt : undefined,
     signature: typeof value.signature === 'string' && value.signature ? value.signature : undefined,
+    turso: sanitizeTursoState(value.turso),
   };
 }
 
@@ -227,6 +269,96 @@ export function markAccountFailure(
   });
 }
 
+// ——— v80.27 — COPIE AUTOMATIQUE DES COMPTES DANS TURSO ———————————
+
+function withTurso(
+  entries: CloudAccountEntry[],
+  email: string,
+  update: (current: TursoAccountEntry) => TursoAccountEntry
+): CloudAccountEntry[] {
+  const target = normalizeAccountEmail(email);
+  return entries.map((entry) => {
+    if (entry.email !== target) return entry;
+    const current: TursoAccountEntry = entry.turso ?? { status: 'pending', attempts: 0 };
+    return { ...entry, turso: update(current) };
+  });
+}
+
+export function markTursoAttempt(entries: CloudAccountEntry[], email: string, now: string): CloudAccountEntry[] {
+  return withTurso(entries, email, (current) => ({
+    ...current,
+    status: 'pending',
+    attempts: Math.min(MAX_ATTEMPTS_KEPT, current.attempts + 1),
+    lastAttemptAt: now,
+  }));
+}
+
+export function markTursoSaved(
+  entries: CloudAccountEntry[],
+  email: string,
+  now: string,
+  signature?: string
+): CloudAccountEntry[] {
+  return withTurso(entries, email, (current) => ({
+    ...current,
+    status: 'saved',
+    lastSavedAt: now,
+    lastAttemptAt: now,
+    lastError: undefined,
+    nextRetryAt: undefined,
+    ...(signature ? { signature } : {}),
+  }));
+}
+
+export function markTursoFailure(
+  entries: CloudAccountEntry[],
+  email: string,
+  error: string,
+  now: string
+): CloudAccountEntry[] {
+  return withTurso(entries, email, (current) => {
+    const attempts = Math.min(MAX_ATTEMPTS_KEPT, current.attempts + 1);
+    return {
+      ...current,
+      status: 'error',
+      attempts,
+      lastAttemptAt: now,
+      lastError: error.slice(0, 200),
+      nextRetryAt: new Date(new Date(now).getTime() + computeRetryDelayMs(attempts)).toISOString(),
+    };
+  });
+}
+
+/**
+ * Comptes dont la copie Turso reste à faire : jamais écrite, contenu changé
+ * (empreinte différente) ou dernier essai en échec et délai écoulé.
+ * `force` ignore le délai d'attente.
+ */
+export function selectAccountsToMirrorToTurso(
+  entries: CloudAccountEntry[],
+  profiles: UserProfile[],
+  now: string = new Date().toISOString(),
+  force = false,
+  signatures?: Record<string, string>
+): CloudAccountEntry[] {
+  const localEmails = new Set(
+    profiles.map((p) => normalizeAccountEmail(p.email)).filter(Boolean)
+  );
+  const nowMs = new Date(now).getTime();
+  return entries.filter((entry) => {
+    if (!localEmails.has(entry.email)) return false;
+    const signature = signatures?.[entry.email];
+    const state = entry.turso;
+    if (!state) return true;
+    if (signature && signature !== state.signature) return true;
+    if (state.status === 'saved') return false;
+    if (force) return true;
+    if (!state.nextRetryAt) return true;
+    const retryMs = new Date(state.nextRetryAt).getTime();
+    return Number.isNaN(retryMs) || retryMs <= nowMs;
+  });
+}
+
 /**
  * Comptes à (re)envoyer maintenant : présents sur l’appareil, non confirmés dans le Cloud
  * et dont le délai de nouvelle tentative est écoulé (`force` ignore le délai).
@@ -262,6 +394,13 @@ export function buildCloudAccountReport(
   const saved = scoped.filter((entry) => entry.status === 'synced');
   const failed = scoped.filter((entry) => entry.status === 'error');
   const pending = scoped.filter((entry) => entry.status === 'pending');
+  const inTurso = scoped.filter((entry) => entry.turso?.status === 'saved');
+  const tursoPending = profiles.filter((profile) => {
+    const email = normalizeAccountEmail(profile.email);
+    if (!email) return false;
+    const entry = scoped.find((item) => item.email === email);
+    return entry?.turso?.status !== 'saved';
+  });
   const lastSavedAt = saved
     .map((entry) => entry.lastSavedAt)
     .filter((value): value is string => Boolean(value))
@@ -272,6 +411,8 @@ export function buildCloudAccountReport(
     savedInCloud: saved.length,
     pending: pending.length,
     failed: failed.length,
+    savedInTurso: inTurso.length,
+    tursoPending: tursoPending.length,
     lastSavedAt,
     entries: scoped,
   };
