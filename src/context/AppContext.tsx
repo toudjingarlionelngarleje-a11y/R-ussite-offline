@@ -172,11 +172,21 @@ import {
   markAccountAttempt,
   markAccountFailure,
   markAccountSaved,
+  markTursoAttempt,
+  markTursoFailure,
+  markTursoSaved,
   readCloudAccountLedger,
+  selectAccountsToMirrorToTurso,
   selectAccountsToSave,
   upsertProfilesIntoLedger,
   writeCloudAccountLedger,
 } from '../lib/cloudAccountLedger';
+import {
+  describeTursoMirrorError,
+  isMirrorableProfile,
+  mirrorProfilesToTurso,
+  profileTursoSignature,
+} from '../lib/tursoAccounts';
 import {
   completeGoogleOAuth,
   effectiveAutoLockMinutes,
@@ -1011,6 +1021,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [cloudLedger, setCloudLedger] = useState<CloudAccountEntry[]>(() => readCloudAccountLedger());
   const cloudLedgerRef = useRef<CloudAccountEntry[]>(cloudLedger);
   const cloudSaveInFlightRef = useRef(false);
+  /** v80.27 — un seul envoi Turso à la fois : deux envois simultanés écriraient deux fois. */
+  const tursoMirrorInFlightRef = useRef(false);
   const [syncFailed, setSyncFailed] = useState(false);
   const [twoFactorVerifiedProfileId, setTwoFactorVerifiedProfileId] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -1413,6 +1425,80 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return clean;
   }, []);
 
+  /**
+   * v80.27 — Écriture AUTOMATIQUE des comptes dans Turso.
+   *
+   * Avant : Turso ne recevait un profil que par le bouton « Copier vers Turso »
+   * du panneau Propriétaire. Un compte créé par un élève n'y arrivait donc
+   * jamais sans cette action manuelle — c'était l'écart entre « Supabase seul »
+   * et « Supabase + Turso ».
+   *
+   * Maintenant : chaque compte créé, et chaque compte modifié, part vers Turso
+   * tout seul. L'écriture est idempotente côté serveur (`on conflict (kind, id)`),
+   * donc une reprise ne crée jamais de doublon. Sans session Supabase, sans
+   * réseau, ou si Turso refuse, l'échec est mémorisé et repris automatiquement
+   * (l'effet de reprise et la boucle de 60 s rappellent cette fonction).
+   *
+   * Ne bloque jamais l'interface : l'appelant peut l'appeler sans l'attendre.
+   */
+  const mirrorAccountsToTurso = useCallback(
+    async (
+      profiles: UserProfile[],
+      options?: { force?: boolean }
+    ): Promise<{ ok: boolean; saved: number; failed: number; skipped?: boolean }> => {
+      const targets = profiles.filter(isMirrorableProfile);
+      if (targets.length === 0) return { ok: true, saved: 0, failed: 0, skipped: true };
+      // Turso s'écrit avec le jeton de session Supabase : sans session ni réseau,
+      // inutile de marquer un échec — le compte reste simplement « à faire ».
+      if (!isOnline) return { ok: false, saved: 0, failed: 0, skipped: true };
+      if (tursoMirrorInFlightRef.current) return { ok: false, saved: 0, failed: 0, skipped: true };
+
+      const now = new Date().toISOString();
+      const signatures: Record<string, string> = {};
+      targets.forEach((profile) => {
+        signatures[profile.email.trim().toLowerCase()] = profileTursoSignature(profile, state.streakDays);
+      });
+
+      tursoMirrorInFlightRef.current = true;
+      try {
+        // Aucune empreinte passée ici : le registre Supabase ne doit pas être
+        // remis en « à sauvegarder » à cause de la signature Turso (formats
+        // différents). On crée seulement l'entrée manquante.
+        let entries = persistCloudLedger(upsertProfilesIntoLedger(cloudLedgerRef.current, targets, now));
+        const due = selectAccountsToMirrorToTurso(entries, targets, now, options?.force ?? false, signatures);
+        if (due.length === 0) return { ok: true, saved: 0, failed: 0 };
+
+        const dueProfiles = due
+          .map((account) => targets.find((profile) => profile.email.trim().toLowerCase() === account.email))
+          .filter((profile): profile is UserProfile => Boolean(profile));
+
+        entries = due.reduce(
+          (acc, account) => markTursoAttempt(acc, account.email, new Date().toISOString()),
+          entries
+        );
+        entries = persistCloudLedger(entries);
+
+        const result = await mirrorProfilesToTurso(dueProfiles, { streakDays: state.streakDays });
+        const finishedAt = new Date().toISOString();
+        if (!result.ok) {
+          const reason = describeTursoMirrorError(result.error);
+          entries = due.reduce((acc, account) => markTursoFailure(acc, account.email, reason, finishedAt), entries);
+          persistCloudLedger(entries);
+          return { ok: false, saved: result.saved, failed: dueProfiles.length - result.saved };
+        }
+        entries = due.reduce(
+          (acc, account) => markTursoSaved(acc, account.email, finishedAt, signatures[account.email]),
+          entries
+        );
+        persistCloudLedger(entries);
+        return { ok: true, saved: dueProfiles.length, failed: 0 };
+      } finally {
+        tursoMirrorInFlightRef.current = false;
+      }
+    },
+    [isOnline, persistCloudLedger, state.streakDays]
+  );
+
   const saveAllAccountsToCloud = useCallback(
     async (options?: { force?: boolean; silent?: boolean }) => {
       const force = options?.force ?? false;
@@ -1464,8 +1550,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       const due = selectAccountsToSave(entries, cloudProfiles, new Date().toISOString(), force);
       if (due.length === 0) {
+        // v80.27 — Supabase est à jour : on s'assure quand même que chaque
+        // compte existe dans Turso (copie automatique, idempotente).
+        const mirrored = await mirrorAccountsToTurso(cloudProfiles);
         if (!silent) {
-          notify(`Tous les comptes (${cloudProfiles.length}) sont déjà confirmés dans le Cloud.`, 'success');
+          notify(
+            mirrored.ok && mirrored.failed === 0
+              ? `Tous les comptes (${cloudProfiles.length}) sont déjà confirmés dans le Cloud et dans Turso.`
+              : `Tous les comptes (${cloudProfiles.length}) sont déjà confirmés dans le Cloud ; copie Turso en reprise automatique.`,
+            mirrored.ok ? 'success' : 'warning'
+          );
         }
         return { ok: true, saved: 0, failed: 0, pending: 0 };
       }
@@ -1515,6 +1609,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         cloudSaveInFlightRef.current = false;
       }
 
+      // v80.27 — les comptes tout juste confirmés dans Supabase partent
+      // aussitôt dans Turso : les deux bases restent alignées sans action.
+      const mirrored = await mirrorAccountsToTurso(cloudProfiles);
+
       const idEntries = Object.entries(canonicalIdMap);
       if (idEntries.length > 0) {
         setState((prev) => {
@@ -1537,7 +1635,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!silent) {
         if (failures.length === 0) {
           notify(
-            `${saved} compte(s) sauvegardé(s) et vérifié(s) dans le Cloud — ${report.savedInCloud}/${report.totalAccounts} comptes en ligne.`,
+            `${saved} compte(s) sauvegardé(s) et vérifié(s) dans le Cloud${
+              mirrored.ok ? ' et dans Turso' : ''
+            } — ${report.savedInCloud}/${report.totalAccounts} comptes en ligne.`,
             'success'
           );
         } else if (saved > 0) {
@@ -1554,7 +1654,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       return { ok: failures.length === 0, saved, failed: failures.length, pending: report.pending };
     },
-    [state, isOnline, cloudAccess, notify, persistCloudLedger]
+    [state, isOnline, cloudAccess, notify, persistCloudLedger, mirrorAccountsToTurso]
   );
 
   // ——— v77.0 — RÉINSERTION DES ANCIENS COMPTES ————————————————————————
@@ -1864,8 +1964,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const unsavedAccountsSignature = useMemo(
     () =>
       cloudAccounts.entries
-        .filter((entry) => entry.status !== 'synced')
-        .map((entry) => `${entry.email}:${entry.attempts}`)
+        // v80.27 — un compte absent de Turso compte aussi comme « à sauvegarder ».
+        .filter((entry) => entry.status !== 'synced' || entry.turso?.status !== 'saved')
+        .map((entry) => `${entry.email}:${entry.attempts}:${entry.turso?.status ?? 'pending'}`)
         .join('|'),
     [cloudAccounts]
   );
@@ -2719,7 +2820,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }));
           }
           setState((prev) => ({ ...prev, lastSyncAt: new Date().toISOString() }));
-          notify(`Compte de ${newProfile.name} enregistré et vérifié dans le Cloud.`, 'success');
+          // v80.27 — le compte qui vient d'être confirmé dans Supabase est
+          // aussitôt écrit dans Turso, sans aucune action du Propriétaire.
+          // Idempotent : rejouer l'inscription met la même ligne à jour.
+          const mirrored = await mirrorAccountsToTurso(
+            [{ ...newProfile, id: verification.id ?? newProfile.id }],
+            { force: true }
+          );
+          notify(
+            mirrored.ok
+              ? `Compte de ${newProfile.name} enregistré et vérifié dans le Cloud et dans Turso.`
+              : `Compte de ${newProfile.name} enregistré et vérifié dans le Cloud — copie Turso reprise automatiquement.`,
+            mirrored.ok ? 'success' : 'warning'
+          );
         })();
       } else {
         // Créé hors ligne ou pendant une coupure : enregistrement prioritaire au retour du réseau.
@@ -2732,7 +2845,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       return { ok: true };
     },
-    [state, isOnline, cloudAccess, guardInput, logSecurityEvent, enqueueSync, notify, persistCloudLedger]
+    [
+      state,
+      isOnline,
+      cloudAccess,
+      guardInput,
+      logSecurityEvent,
+      enqueueSync,
+      notify,
+      persistCloudLedger,
+      mirrorAccountsToTurso,
+    ]
   );
 
   const loginAccount = useCallback(
