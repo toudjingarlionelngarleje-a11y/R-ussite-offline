@@ -22,6 +22,7 @@ import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inflateRawSync } from 'node:zlib';
+import { checkCloudEnv, readCloudEnv } from './check-cloud-env.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const APK = process.argv[2] ?? join(ROOT, 'public/get/reussite-offline.apk');
@@ -169,6 +170,34 @@ export function verifyApk(options = {}) {
     failures.push(`le bundle embarqué ne contient pas la version ${expectedId}`);
   }
 
+  // 3 ter. v80.30 — l’APK doit embarquer les identifiants Cloud.
+  // Défaut mesuré : les APK v80.24 → v80.29, construits sans `.env` local,
+  // affichaient « Cloud non configuré sur cette installation — la session ne
+  // peut pas s’ouvrir ici », et aucun compte ne pouvait être enregistré.
+  const cloudEnv = readCloudEnv(ROOT);
+  const cloud = checkCloudEnv(cloudEnv);
+  report.cloudUrl = cloud.url || null;
+  if (!cloud.ok) {
+    failures.push(...cloud.problems.map((problem) => `identifiants Cloud : ${problem}`));
+    report.cloudEmbedded = false;
+  } else {
+    const host = cloud.url.replace(/^https:\/\//, '');
+    const anonKey = (cloudEnv.VITE_SUPABASE_ANON_KEY ?? '').trim();
+    const hasUrl = jsBlobs.some((code) => code.includes(host));
+    const hasKey = anonKey.length > 0 && jsBlobs.some((code) => code.includes(anonKey));
+    report.cloudEmbedded = hasUrl && hasKey;
+    if (!hasUrl) {
+      failures.push(
+        `l’APK n’embarque pas l’adresse du projet Cloud (${host}) : il afficherait « Cloud non configuré »`
+      );
+    }
+    if (!hasKey) {
+      failures.push(
+        'l’APK n’embarque pas la clé anon Cloud : il afficherait « Cloud non configuré »'
+      );
+    }
+  }
+
   // 4. ce qui doit rester dehors (décision v50 : ni l’APK ni le SW dans l’APK)
   for (const forbidden of ['assets/www/get/reussite-offline.apk', 'assets/www/sw.js']) {
     if (entries.has(forbidden)) failures.push(`${forbidden} ne doit pas être embarqué`);
@@ -210,6 +239,9 @@ if (process.argv[1] && process.argv[1].endsWith('verify-apk.mjs')) {
   console.log(`  ${report.bytes} octets · SHA-256 ${report.sha256}`);
   console.log(`  Android : versionCode ${report.versionCode} · versionName ${report.versionName} · SDK ${report.minSdk}→${report.targetSdk}`);
   console.log(`  Web embarqué : ${report.webFiles} fichiers · manifeste non embarqué (voulu)`);
+  console.log(
+    `  Cloud : ${report.cloudEmbedded ? 'identifiants embarqués' : 'ABSENTS'}${report.cloudUrl ? ` · ${report.cloudUrl}` : ''}`
+  );
   console.log(`  Signature : ${report.signature}`);
   if (!ok) {
     console.error('\n❌ APK refusé :');
