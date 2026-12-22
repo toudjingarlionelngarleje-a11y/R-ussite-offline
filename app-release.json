@@ -1,7 +1,7 @@
 {
-  "releaseId": "v80.29",
-  "version": "80.29",
-  "code": 137,
+  "releaseId": "v80.30",
+  "version": "80.30",
+  "code": 138,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,6 +15,7 @@
     "languages": 50
   },
   "highlights": [
+    "Cloud de nouveau branché dans l’application installée (v80.30) — l’APK affichait « Cloud non configuré sur cette installation : la session ne peut pas s’ouvrir ici » et refusait Supabase comme Turso. Cause mesurée : les APK des versions 80.24 à 80.29 étaient construits sans fichier d’environnement (`.env` est ignoré par Git), donc le bundle embarqué ne contenait ni l’adresse du projet Supabase ni la clé anon — alors que le site, lui, fonctionnait puisque Vercel fournit ces variables au build. Les deux identifiants publics sont désormais versionnés dans `.env.production` : tout build, sur Vercel comme sur un poste de développement, les embarque. Deux garde-fous empêchent le retour du défaut — un contrôle de build refuse de construire sans identifiants, et la vérification de l’APK refuse un APK qui ne les contient pas (c’est exactement ce contrôle qui manquait). Aucune donnée n’est exposée : la clé anon est publique par conception, chaque table reste protégée par RLS, et le jeton Turso ne quitte jamais le serveur.",
     "Comptes créés hors ligne enregistrés dans Supabase (v80.29) — la v80.28 reprenait l’inscription coupée, mais seulement tant que l’application restait ouverte : le mot de passe était gardé en mémoire vive et disparaissait avec elle. Désormais la fiche d’un compte créé hors connexion est écrite dans Supabase sans session et sans redemander le mot de passe : l’application envoie l’empreinte PBKDF2 déjà présente sur l’appareil, une fonction serveur dédiée écrit la fiche en insertion seule, force le rôle « user », le plan « gratuit » et laisse le propriétaire vide — aucun compte existant ne peut être approché, ni détourné. La reprise se fait au démarrage, au retour du réseau, au retour sur l’application et toutes les minutes : même après avoir fermé le téléphone, même des jours plus tard. L’identité Cloud se crée à la première connexion de l’élève et la fiche est alors complétée avec toute la progression ; l’écran de synchronisation distingue « fiche enregistrée · identité à la première connexion ». Contrôlé sur PostgreSQL 16 : création, refus de doublon, refus d’identité existante, empreinte et adresse invalides, charge utile bornée, plafond de 6 créations par heure.",
     "Inscription reprise jusqu’à la confirmation (v80.28) — un compte créé hors connexion, ou pendant que Supabase ne répondait pas, n’était jamais enregistré : la création de l’identité Cloud (celle qui ouvre la session sans laquelle la base refuse la fiche) n’avait lieu qu’à l’instant de l’inscription, et la reprise automatique réessayait ensuite une écriture toujours refusée. Désormais la chaîne complète est rejouée seule dès que le réseau revient, tant que l’application reste ouverte : identité Cloud, fiche, relecture de vérification, puis copie Turso. Le mot de passe n’est ni redemandé ni écrit sur le téléphone : il reste en mémoire vive le temps de la confirmation, puis il est effacé ; une entrée est également retirée si le mot de passe est définitivement refusé (compte déjà existant). Le retour du réseau, le retour sur l’application, une boucle de 30 secondes et l’ouverture de l’application déclenchent la reprise, et l’écran de synchronisation affiche « N inscription(s) à confirmer ». Une session ouverte sous un autre compte n’est jamais remplacée : la fiche de ce compte part quand même par la sauvegarde générale.",
     "Sauvegarde automatique de chaque compte sur Supabase ET Turso (v80.27) — un compte créé était bien enregistré dans Supabase, mais Turso ne le recevait que si le Propriétaire ouvrait son panneau et touchait « Copier vers Turso » : un élève inscrit depuis son téléphone pouvait donc rester absent de la seconde base. Désormais chaque nouveau compte est écrit dans les deux bases sans aucune action : Supabase d’abord (identité, fiche, relecture de vérification), puis Turso dans la seconde qui suit. L’écriture est idempotente — la même fiche met simplement sa ligne à jour, un doublon est impossible —, elle ne bloque jamais le bouton « Créer mon compte » (elle part en arrière-plan), et elle est reprise automatiquement quand le réseau, la session ou Turso manquent : le registre des comptes mémorise l’état Turso compte par compte, avec délai croissant, reprise au retour du réseau, à l’ouverture de l’application et toutes les minutes. L’écran de synchronisation affiche l’avancement (« Turso : 3 / 4 ») et, sous chaque compte, « Turso ✓ » ou « reprise automatique ». Les comptes déjà inscrits, y compris ceux des anciennes versions, sont recopiés de la même façon.",
@@ -38,12 +39,12 @@
     "Contrôles (v80.21) — suite complète au vert (351 tests, dont 16 dédiés au mot de passe du propriétaire : forme de la clé, empreinte PBKDF2, droits SQL, verrouillage, consommation, montage de l’interface), typage 0 erreur, build dans les budgets. Récupération prouvée en base sur un compte de test créé puis supprimé : mot de passe bcrypt et PBKDF2 réécrits, ancien refusé, clé consommée, cinq essais ratés bloqués. APK publié : versionCode 129 / versionName 80.21 (3 815 758 octets, signature v2 + v3)."
   ],
   "apk": {
-    "version": "80.29",
-    "versionCode": 137,
-    "bytes": 3762599,
-    "sha256": "b513c55a4167750da22e135abab509fe7c9dccf95a9428e0dd68fece4d06e8c3",
+    "version": "80.30",
+    "versionCode": 138,
+    "bytes": 3824034,
+    "sha256": "6cc5b1b7e6b78d3f549613d0f350e7096aabec9844cc776d20f1cf33cf3f443f",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-137.apk",
+    "versionedPath": "/downloads/reussite-offline-138.apk",
     "sizeLabel": "3,8 Mo"
   },
   "windows": {
