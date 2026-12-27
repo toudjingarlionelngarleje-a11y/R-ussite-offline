@@ -40,7 +40,26 @@ jobs:
         run: npx tsc -b
 
       - name: Tests applicatifs et de sécurité
-        run: npm test
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee /tmp/tests.log
+
+      # v80.31 — quand la suite casse en CI mais passe en local, le journal du
+      # job est la seule source de vérité. On le résume ici : chaque test en
+      # échec devient une annotation lisible depuis l'API et l'onglet Checks,
+      # sans dépendre du téléchargement des journaux (parfois indisponible).
+      - name: Détail des tests en échec
+        if: failure()
+        run: |
+          {
+            echo '### Tests en échec'
+            echo '```'
+            grep -nE '^not ok |^# (tests|pass|fail|skipped)|error:|code:|failureType:|location:' /tmp/tests.log | head -80
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^not ok ' /tmp/tests.log | head -20 | while IFS= read -r ligne; do
+            echo "::error title=Test en échec::${ligne#not ok }"
+          done
 
       - name: Inventaire du catalogue à jour
         run: node scripts/data-manifest.mjs --check

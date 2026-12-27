@@ -26,7 +26,8 @@
     "data:v39-snapshot": "node scripts/v39-snapshot.mjs",
     "data:coverage-invariant": "node scripts/coverage-invariant.mjs",
     "google:check": "node scripts/google-check.mjs",
-    "apk:verify": "node scripts/verify-apk.mjs"
+    "apk:verify": "node scripts/verify-apk.mjs",
+    "verify:parity": "node scripts/verify-parity.mjs"
   },
   "dependencies": {
     "@libsql/client": "^0.14.0",
