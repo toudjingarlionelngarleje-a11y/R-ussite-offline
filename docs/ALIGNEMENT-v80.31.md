@@ -71,10 +71,11 @@ rechargement suffit côté web.
 
 ## Contrôles
 
-- 8 nouveaux tests (`tests/alignementV8031.test.mjs`) : grille, gouttières,
+- 9 nouveaux tests (`tests/alignementV8031.test.mjs`) : grille, gouttières,
   en-têtes, fiches, pastille de version, script de parité, cohérence interne du
-  dépôt, site injoignable géré ;
-- `npm test` : **472 tests, 471 réussis, 1 ignoré, 0 échec** ;
+  dépôt, site injoignable géré, et **site local aligné puis décalé** (preuve que
+  l’option `site` pilote réellement les requêtes) ;
+- `npm test` : **473 tests, 472 réussis, 1 ignoré, 0 échec** ;
 - `npx tsc -b` : 0 erreur ; `npm run build` : 101 fichiers précachés ;
 - `node scripts/verify-apk.mjs` : APK 139, « Cloud : identifiants embarqués »,
   signature v2 + v3, « ✅ APK conforme ».
@@ -88,3 +89,25 @@ rechargement suffit côté web.
 
 Aucun contenu retiré : 250 matières, 250 000 chapitres, 150 000 cours,
 150 000 fiches, 150 145 questions, 9 570 annales.
+
+## Correctif de la CI (v80.31)
+
+La première poussée a cassé le job « Application » sur un seul test :
+« un site injoignable est signalé ». Le test était bon, le **script** ne l’était
+pas : `verifyParity({ site })` n’utilisait son option que pour l’affichage et
+interrogeait en réalité le site de production. Hors ligne (bac à sable) l’échec
+réseau rendait le test vert par accident ; sur la CI, où le site répond, les
+comparaisons changeaient et l’assertion tombait.
+
+- `scripts/verify-parity.mjs` : `fetchText(site, path, timeoutMs)` — le site et
+  le délai passés en option pilotent maintenant les deux requêtes ;
+- `tests/alignementV8031.test.mjs` : délai court (1,5 s) sur le cas injoignable
+  et nouveau test avec un **serveur HTTP local** qui sert un manifeste aligné
+  (0 échec attendu) puis une version décalée (« version publiée 0.0.0 ≠ dépôt »),
+  pour que le contrôle ne puisse plus passer pour de mauvaises raisons ;
+- `.github/workflows/ci.yml` : en cas d’échec, les tests fautifs deviennent des
+  annotations lisibles et le détail du journal part dans le résumé du job (les
+  journaux téléchargeables sont parfois indisponibles côté API).
+
+Aucun changement visible côté application : ni `src/`, ni l’APK, ni la version
+ne bougent — `app-release.json` reste 80.31 / code 139.

@@ -28,11 +28,11 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = (process.env.PARITY_SITE ?? 'https://reussite-offline.vercel.app').replace(/\/$/, '');
 const TIMEOUT_MS = Number(process.env.PARITY_TIMEOUT_MS ?? 15_000);
 
-async function fetchText(path) {
+async function fetchText(site, path, timeoutMs = TIMEOUT_MS) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(`${SITE}${path}`, {
+    const response = await fetch(`${site}${path}`, {
       signal: controller.signal,
       headers: { 'cache-control': 'no-cache' },
     });
@@ -60,8 +60,12 @@ export function localRelease(root = ROOT) {
 }
 
 export async function verifyParity(options = {}) {
-  const site = options.site ?? SITE;
+  // v80.31.1 — `site` et `timeoutMs` doivent réellement piloter les requêtes :
+  // sans cela le test « site injoignable » interrogeait la production et ne
+  // prouvait rien (échec en CI, succès trompeur hors ligne).
+  const site = (options.site ?? SITE).replace(/\/$/, '');
   const root = options.root ?? ROOT;
+  const timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
   const failures = [];
   const report = { site };
 
@@ -71,14 +75,14 @@ export async function verifyParity(options = {}) {
 
   let remoteRelease = null;
   try {
-    remoteRelease = JSON.parse(await fetchText('/app-release.json'));
+    remoteRelease = JSON.parse(await fetchText(site, '/app-release.json', timeoutMs));
   } catch (error) {
     failures.push(`manifeste publié illisible (${error.message})`);
   }
 
   let remoteSha = null;
   try {
-    const raw = await fetchText('/get/reussite-offline.apk.sha256');
+    const raw = await fetchText(site, '/get/reussite-offline.apk.sha256', timeoutMs);
     remoteSha = raw.trim().split(/\s+/)[0]?.toLowerCase() ?? null;
   } catch (error) {
     failures.push(`empreinte publiée illisible (${error.message})`);

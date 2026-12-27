@@ -94,8 +94,56 @@ test('le dépôt est cohérent avec lui-même (version, code, APK)', () => {
 });
 
 test('un site injoignable est signalé, sans plantage', async () => {
-  const result = await verifyParity({ site: 'http://127.0.0.1:9', root });
+  // `timeoutMs` court : le test ne doit jamais attendre le réseau en CI.
+  const result = await verifyParity({ site: 'http://127.0.0.1:9', root, timeoutMs: 1500 });
   assert.equal(result.ok, false);
   assert.ok(result.failures.some((f) => /manifeste publié illisible/.test(f)));
+  assert.ok(result.failures.some((f) => /empreinte publiée illisible/.test(f)));
   assert.ok(result.report.local, 'le côté dépôt est toujours décrit');
+  assert.equal(result.report.remote, undefined, 'aucune comparaison inventée sans réponse');
+});
+
+test('l’option `site` pilote réellement les requêtes (site local aligné → 0 échec)', async () => {
+  const { createServer } = await import('node:http');
+  const local = localRelease(root);
+  const apkSha = localApkSha(root);
+  const manifest = JSON.stringify({ version: local.version, code: local.code, apk: { sha256: local.sha256 } });
+
+  const server = createServer((req, res) => {
+    if (req.url === '/app-release.json') {
+      res.writeHead(200, { 'content-type': 'application/json' }).end(manifest);
+      return;
+    }
+    if (req.url === '/get/reussite-offline.apk.sha256') {
+      res.writeHead(200, { 'content-type': 'text/plain' }).end(`${apkSha}  reussite-offline.apk\n`);
+      return;
+    }
+    res.writeHead(404).end('introuvable');
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const site = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const aligned = await verifyParity({ site, root, timeoutMs: 2000 });
+    assert.deepEqual(aligned.failures, [], `site local aligné : ${aligned.failures.join(' | ')}`);
+    assert.equal(aligned.ok, true);
+    assert.equal(aligned.report.site, site, 'le rapport nomme bien le site interrogé');
+    assert.equal(aligned.report.remote.version, local.version);
+
+    // Un site qui annonce une autre version est bien détecté : la comparaison
+    // ne se contente pas de dire « tout va bien ».
+    const decale = JSON.stringify({ version: '0.0.0', code: local.code, apk: { sha256: local.sha256 } });
+    server.removeAllListeners('request');
+    server.on('request', (req, res) => {
+      if (req.url === '/app-release.json') {
+        res.writeHead(200, { 'content-type': 'application/json' }).end(decale);
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'text/plain' }).end(`${apkSha}  reussite-offline.apk\n`);
+    });
+    const gap = await verifyParity({ site, root, timeoutMs: 2000 });
+    assert.equal(gap.ok, false);
+    assert.ok(gap.failures.some((f) => /version publiée 0\.0\.0 ≠ dépôt/.test(f)));
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
 });
