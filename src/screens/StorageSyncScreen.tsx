@@ -21,6 +21,7 @@ import { DataVersionCard } from '../components/AppUpdatePrompt';
 import { useApp } from '../context/AppContext';
 import { isOfflineAccountEmail } from '../lib/offlineAccess';
 import { isProvisionedOnly } from '../lib/cloudAccountLedger';
+import { APP_VERSION } from '../lib/appVersion';
 import { isOwnerProfile } from '../lib/owner';
 // v80.21 — mot de passe Cloud du propriétaire (session ouverte + clé de secours).
 import OwnerCloudPasswordPanel from '../components/OwnerCloudPasswordPanel';
@@ -612,6 +613,15 @@ export const StorageSyncScreen: React.FC = () => {
                 <Cloud className="h-4 w-4 text-emerald-600" />
                 Comptes sauvegardés dans le Cloud ({cloudAccounts.savedInCloud} / {cloudAccounts.totalAccounts})
               </p>
+              {/* v80.31 — la même version doit s’afficher sur le téléphone et sur le web */}
+              <span
+                className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200"
+                data-testid="app-version-chip"
+                title={cloudAccess.host ? `Cloud : ${cloudAccess.host}` : undefined}
+              >
+                Version {APP_VERSION}
+                {cloudAccess.host ? ` · ${cloudAccess.host}` : ''}
+              </span>
               {/* v80.27 — la copie Turso est automatique, elle s’affiche aussi */}
               <span
                 className={

@@ -505,13 +505,18 @@ export const DashboardScreen: React.FC = () => {
         </div>
       </section>
 
-      {/* Main 2-column grid */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      {/* Main 2-column grid — v80.31 : deux colonnes alignées sur la même
+          gouttière (20 px puis 24 px), largeurs `minmax(0, …)` pour qu'un titre
+          long ne puisse plus déformer la colonne et décaler la voisine. */}
+      <div
+        className="grid items-start gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-6"
+        data-testid="dashboard-columns"
+      >
         {/* Left: Daily Challenge + Selected Subjects */}
-        <div className="space-y-5 lg:col-span-7">
+        <div className="min-w-0 space-y-5">
           {/* Daily Challenge */}
           <div className="hc-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50/60 p-5 dark:border-amber-900 dark:bg-amber-950/30">
-            <div>
+            <div className="min-w-0 flex-1">
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-200/80 px-2.5 py-0.5 text-[11px] font-bold text-amber-950 dark:bg-amber-900 dark:text-amber-100">
                 <Target className="h-3 w-3" />
                 Défi quotidien (sans pression)
@@ -546,14 +551,14 @@ export const DashboardScreen: React.FC = () => {
             data-testid="dashboard-languages"
             className="hc-card rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/70 to-white p-5 shadow-sm dark:border-emerald-900/60 dark:from-emerald-950/30 dark:to-slate-900"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Languages className="h-5 w-5 text-emerald-700 dark:text-emerald-400" />
-                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <Languages className="h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                <h2 className="min-w-0 text-base font-bold leading-6 text-slate-900 dark:text-white">
                   Langues à apprendre
                 </h2>
               </div>
-              <span className="rounded-full bg-emerald-700 px-2.5 py-0.5 text-[11px] font-bold text-white">
+              <span className="shrink-0 whitespace-nowrap rounded-full bg-emerald-700 px-2.5 py-0.5 text-[11px] font-bold leading-5 text-white">
                 {LANGUAGE_SUBJECT_COUNT} langues · {NEW_LANGUAGE_COUNT} nouvelles
               </span>
             </div>
@@ -589,14 +594,14 @@ export const DashboardScreen: React.FC = () => {
 
           {/* Mes matières */}
           <div className="hc-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <h2 className="min-w-0 text-base font-bold leading-6 text-slate-900 dark:text-white">
                 Tes matières prioritaires
               </h2>
               <button
                 type="button"
                 onClick={() => navigate('library')}
-                className="text-xs font-bold text-blue-700 hover:underline dark:text-blue-400"
+                className="shrink-0 text-xs font-bold text-blue-700 hover:underline dark:text-blue-400"
               >
                 Tout voir →
               </button>
@@ -617,15 +622,15 @@ export const DashboardScreen: React.FC = () => {
                       setSelectedSubjectId(subj.id);
                       navigate('subject-detail');
                     }}
-                    className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3.5 text-left transition hover:border-blue-400 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/70"
+                    className="flex h-full items-start justify-between gap-3 rounded-xl border border-slate-200 p-3.5 text-left transition hover:border-blue-400 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/70"
                   >
-                    <div>
-                      <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <div className="flex min-w-0 items-center gap-2">
                         <span
-                          className="h-3 w-3 rounded-full"
+                          className="h-3 w-3 shrink-0 rounded-full"
                           style={{ backgroundColor: subj.color }}
                         />
-                        <span className="text-sm font-bold text-slate-900 dark:text-white">
+                        <span className="min-w-0 break-words text-sm font-bold text-slate-900 dark:text-white">
                           {subj.name}
                         </span>
                       </div>
@@ -633,7 +638,7 @@ export const DashboardScreen: React.FC = () => {
                         {fichesCount} fiche(s) · {subj.sizeKb} Ko
                       </p>
                       <span
-                        className={`mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        className={`mt-auto inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                           isPackDown
                             ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
                             : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
@@ -652,18 +657,18 @@ export const DashboardScreen: React.FC = () => {
         </div>
 
         {/* Right: Next Study Plan + Quick Offline Access */}
-        <div className="space-y-5 lg:col-span-5">
+        <div className="min-w-0 space-y-5">
           {/* Next scheduled session */}
           <div className="hc-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
-                <Calendar className="h-4 w-4 text-blue-600" />
-                Prochaine session prévue
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <h2 className="flex min-w-0 items-center gap-2 text-base font-bold leading-6 text-slate-900 dark:text-white">
+                <Calendar className="h-4 w-4 shrink-0 text-blue-600" />
+                <span className="min-w-0">Prochaine session prévue</span>
               </h2>
               <button
                 type="button"
                 onClick={() => navigate('planner')}
-                className="text-xs font-bold text-blue-700 hover:underline dark:text-blue-400"
+                className="shrink-0 text-xs font-bold text-blue-700 hover:underline dark:text-blue-400"
               >
                 Planning →
               </button>
