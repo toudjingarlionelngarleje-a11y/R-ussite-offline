@@ -85,6 +85,8 @@ import {
 } from '../lib/supabaseSync';
 // v80.17 — session Cloud : mémorisation en mémoire pour la rouvrir depuis l’écran des comptes.
 import { forgetCloudLogin, rememberCloudLogin } from '../lib/cloudSessionRepair';
+// v80.34 — le plan du Cloud fait foi : Premium offert par le Propriétaire, paiement validé.
+import { applyAdoptedPlan, planChangeAnnouncement } from '../lib/planMerge';
 // v80.18 — messages de synchronisation : calmes, jamais techniques, jamais répétés.
 import {
   canAttemptSync,
@@ -1453,7 +1455,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setState((prev) => ({
       ...prev,
       profiles: prev.profiles.map((p) =>
-        p.id === activeProfile.id ? { ...p, plan: 'gratuit', premiumUntil: undefined } : p
+        p.id === activeProfile.id
+          ? { ...p, plan: 'gratuit', premiumUntil: undefined, planChangedAt: new Date().toISOString() }
+          : p
       ),
     }));
     notify(
@@ -2784,6 +2788,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           },
         };
       });
+      // v80.34 — le Cloud a peut-être changé le plan (Premium offert par le
+      // Propriétaire, paiement validé, retour au gratuit) : l'appareil l'adopte
+      // et l'élève l'apprend en une phrase calme.
+      if (result.pulledPlan?.adoptedFromCloud) {
+        const previousPlan = activeProfile.plan;
+        const adopted = result.pulledPlan;
+        setState((prev) => ({
+          ...prev,
+          profiles: prev.profiles.map((p) =>
+            p.id === activeProfile.id
+              ? applyAdoptedPlan(p, {
+                  plan: adopted.plan,
+                  premiumUntil: adopted.premiumUntil,
+                  premiumPlan: adopted.premiumPlan,
+                  premiumSince: adopted.premiumSince,
+                  stamp: adopted.stamp,
+                  source: 'cloud',
+                  adoptedFromCloud: true,
+                })
+              : p
+          ),
+        }));
+        const message = planChangeAnnouncement(previousPlan, adopted.plan, adopted.premiumUntil);
+        if (message) notify(message.text, message.tone);
+      }
       setSyncingNow(false);
       syncAttemptsRef.current = { failures: 0, lastFailureAt: null };
       announce(syncOutcomeMessage({ trigger, ok: true }), 'success');
@@ -4060,7 +4089,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setState((prev) => {
         const profiles = prev.profiles.map((p) => {
           if (p.id !== prev.activeProfileId) return p;
-          const next = { ...p, plan };
+          const next = { ...p, plan, planChangedAt: new Date().toISOString() };
           updatedProfile = next;
           return next;
         });
@@ -4103,6 +4132,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }
   }, [state.paymentOrders, isOnline]);
+
+  /**
+   * v80.34 — « Si il achète aussi je dois recevoir une notification. »
+   *
+   * Avant : le Propriétaire ne découvrait une nouvelle demande que s'il ouvrait
+   * l'écran des paiements (la relecture Cloud n'avait lieu qu'au démarrage et au
+   * retour du réseau). Un élève qui payait pendant que le Propriétaire avait
+   * l'application ouverte ne déclenchait donc **aucune** alerte.
+   *
+   * Maintenant : tant que le Propriétaire a l'application ouverte, les demandes
+   * sont relues toutes les 60 s, au retour sur l'onglet et à la reprise de la
+   * connexion. Chaque nouvelle demande devient une notification (cloche +
+   * bandeau) via `buildOwnerPaymentNotifications`, sans action supplémentaire.
+   */
+  const paymentWatchRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    if (!hydrated || !isOwner || !isOnline || !isSupabaseConfigured) return undefined;
+    if (typeof window === 'undefined') return undefined;
+    const pull = () => {
+      paymentWatchRef.current();
+    };
+    paymentWatchRef.current = () => {
+      void refreshPaymentOrders();
+    };
+    pull();
+    const timer = window.setInterval(pull, 60_000);
+    const onVisible = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') pull();
+    };
+    window.addEventListener('focus', pull);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', pull);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, isOwner, isOnline]);
 
   /** v43.0 — Création d’une demande de paiement Mobile Money / espèces. */
   const createPaymentOrder = useCallback(
@@ -4177,6 +4245,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     premiumUntil,
                     premiumPlan: order.planId,
                     premiumSince: p.premiumUntil && new Date(p.premiumUntil).getTime() > Date.now() ? p.premiumSince ?? reviewedAt : reviewedAt,
+                    planChangedAt: reviewedAt,
                   }
                 : p
             ),

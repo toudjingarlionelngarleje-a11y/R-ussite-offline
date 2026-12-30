@@ -1,4 +1,6 @@
-import {
+// v80.34 — `import type` : ces symboles sont uniquement des types (l'import est
+// retiré du JavaScript produit, et le module reste testable en isolation).
+import type {
   AppNotification,
   NotificationAction,
   NotificationAudience,

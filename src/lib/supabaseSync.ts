@@ -16,6 +16,8 @@ import {
   UserProfile,
 } from '../types';
 import { applyOwnerEntitlements, isOwnerProfile } from './owner';
+// v80.34 — le plan du Cloud fait foi ; l'appareil ne l'écrase plus.
+import { mergePlan, planFromCloudRow, cloudPlanStamp } from './planMerge';
 // v76.0 — toutes les requêtes Cloud passent par le reverse proxy filtrant.
 import { directFallbackUrl, proxyFallbackUrl, resolveSupabaseProxyBase, shouldBypassProxy } from './proxyEndpoint';
 // v80.11 — une lecture Cloud refusée doit laisser une trace lisible côté serveur.
@@ -164,6 +166,18 @@ export interface CloudSyncResult {
   pulledQuestions: Question[];
   pulledFiches: Fiche[];
   pulledOwnerSettings?: OwnerGlobalSettings;
+  /**
+   * v80.34 — plan retenu par la fiche Cloud quand elle a changé après l'appareil
+   * (Premium offert par le Propriétaire, paiement validé, retour au gratuit).
+   */
+  pulledPlan?: {
+    plan: 'gratuit' | 'premium';
+    premiumUntil: string | null;
+    premiumPlan: string | null;
+    premiumSince: string | null;
+    stamp: string | null;
+    adoptedFromCloud: boolean;
+  };
   blockedCloudThreats: SecurityEvent[];
   errorMessage?: string;
 }
@@ -273,6 +287,28 @@ function isUsablePasswordHash(hash?: string | null): boolean {
   return trimmed.length >= 16 && trimmed !== 'demo_hashed_local';
 }
 
+/**
+ * v80.34 — « J'offre Premium, le plan doit passer de gratuit à premium. »
+ *
+ * Le client poussait `plan` depuis son profil local : l'appareil de l'élève
+ * remettait donc `gratuit` par-dessus l'offre du Propriétaire. On demande
+ * maintenant à `mergePlan` qui gagne — le Cloud s'il a changé après la dernière
+ * modification locale — et on envoie ces valeurs-là.
+ */
+function planRowFields(
+  profile: UserProfile,
+  existingCloudRow: Record<string, unknown> | null,
+  ownerFlag: boolean
+): Record<string, unknown> {
+  const merged = mergePlan({ local: profile, cloud: existingCloudRow, isOwner: ownerFlag });
+  return {
+    plan: merged.plan,
+    premium_until: merged.premiumUntil,
+    premium_plan: merged.premiumPlan,
+    premium_since: merged.premiumSince,
+  };
+}
+
 function buildSafeProfileUpsertRow(
   profile: UserProfile,
   existingCloudRow: Record<string, unknown> | null,
@@ -315,14 +351,7 @@ function buildSafeProfileUpsertRow(
     daily_minutes: normalizedProfile.dailyMinutes,
     rest_days: normalizedProfile.restDays,
     target_score: normalizedProfile.targetScore,
-    plan: ownerFlag ? 'premium' : normalizedProfile.plan,
-    premium_until: ownerFlag
-      ? null
-      : normalizedProfile.premiumUntil ?? (existingCloudRow?.premium_until as string | null | undefined) ?? null,
-    premium_plan: ownerFlag
-      ? null
-      : normalizedProfile.premiumPlan ?? (existingCloudRow?.premium_plan as string | null | undefined) ?? null,
-    premium_since: normalizedProfile.premiumSince ?? (existingCloudRow?.premium_since as string | null | undefined) ?? null,
+    ...planRowFields(normalizedProfile, existingCloudRow, ownerFlag),
     streak_days: Math.max(
       1,
       Number(streakDaysOverride ?? existingCloudRow?.streak_days ?? 1)
@@ -379,7 +408,7 @@ async function findExistingCloudRowByEmail(
   const { data, error } = await sb
     .from('user_profiles')
     .select(
-      'id, email, name, role, category, country, study_level, exam_id, selected_subject_ids, exam_date, current_level, daily_minutes, rest_days, target_score, plan, streak_days, password_hash, onboarding_completed, cloud_connected, cloud_migrated_at, cloud_state_json, created_at, updated_at, mfa_required, mfa_enabled, mfa_method, mfa_webauthn_credential_id, mfa_webauthn_device_label, mfa_pin_hash, mfa_recovery_hashes, mfa_configured_at, mfa_last_verified_at, auth_provider'
+      'id, email, name, role, category, country, study_level, exam_id, selected_subject_ids, exam_date, current_level, daily_minutes, rest_days, target_score, plan, premium_until, premium_plan, premium_since, streak_days, password_hash, onboarding_completed, cloud_connected, cloud_migrated_at, cloud_state_json, created_at, updated_at, mfa_required, mfa_enabled, mfa_method, mfa_webauthn_credential_id, mfa_webauthn_device_label, mfa_pin_hash, mfa_recovery_hashes, mfa_configured_at, mfa_last_verified_at, auth_provider'
     )
     .ilike('email', cleanEmail)
     .order('updated_at', { ascending: false })
@@ -417,6 +446,23 @@ async function syncStateWithSupabaseOnce(
   try {
     // 1. Canonicalize & upsert user profile + full portable cloud snapshot (preserves Owner entitlements & Cloud MFA)
     const existingCloud = await findExistingCloudRowByEmail(sb, activeProfile.email);
+    // v80.34 — ce que le Cloud impose (Premium offert, paiement validé, retour au
+    // gratuit) est renvoyé à l'application pour qu'elle l'adopte localement.
+    const planDecision = mergePlan({
+      local: activeProfile,
+      cloud: existingCloud,
+      isOwner: isOwnerProfile(activeProfile),
+    });
+    const pulledPlan = planDecision.adoptedFromCloud
+      ? {
+          plan: planDecision.plan,
+          premiumUntil: planDecision.premiumUntil,
+          premiumPlan: planDecision.premiumPlan,
+          premiumSince: planDecision.premiumSince,
+          stamp: planDecision.stamp,
+          adoptedFromCloud: true,
+        }
+      : undefined;
     const portableSnapshot = buildPortableCloudSnapshot(state);
     const profileRow = buildSafeProfileUpsertRow(
       activeProfile,
@@ -656,6 +702,7 @@ async function syncStateWithSupabaseOnce(
       pulledQuestions,
       pulledFiches,
       pulledOwnerSettings,
+      pulledPlan,
       blockedCloudThreats,
     };
   } catch (err) {
