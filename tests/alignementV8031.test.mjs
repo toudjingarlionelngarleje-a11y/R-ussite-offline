@@ -33,14 +33,17 @@ test('les deux colonnes partagent la même grille, sans largeur imposée par le 
     'largeurs `minmax(0, …)` : un titre long ne peut plus décaler la colonne voisine'
   );
   assert.match(dashboard, /data-testid="dashboard-columns"/);
-  assert.match(dashboard, /grid items-start gap-5 lg:grid-cols-/, 'alignement en haut et gouttière commune');
+  assert.match(dashboard, /grid gap-5 lg:grid-cols-/, 'gouttière commune et colonnes explicites');
   assert.ok(!/lg:col-span-\d/.test(dashboard), 'plus de col-span : les deux colonnes sont explicites');
 });
 
-test('les deux colonnes ont la même gouttière interne', () => {
-  const columns = dashboard.match(/<div className="min-w-0 space-y-5">/g) ?? [];
-  assert.equal(columns.length, 2, 'les deux colonnes utilisent le même espacement vertical');
-  assert.match(dashboard, /lg:gap-6/, 'la gouttière entre colonnes suit la même échelle');
+test('les deux colonnes partagent les mêmes rangées (v80.32)', () => {
+  const columns = dashboard.match(/grid min-w-0 gap-5 lg:row-span-2 lg:grid-rows-subgrid lg:gap-6/g) ?? [];
+  assert.equal(columns.length, 2, 'les deux colonnes sont des sous-grilles des mêmes rangées');
+  assert.match(dashboard, /lg:grid-rows-\[auto_1fr\]/, 'rangée 1 ajustée, rangée 2 étirée à la même hauteur');
+  assert.ok(!/grid items-start/.test(dashboard), 'plus d’`items-start` sur la grille : les colonnes s’étirent ensemble');
+  assert.match(dashboard, /data-testid="dashboard-column-left"/);
+  assert.match(dashboard, /data-testid="dashboard-column-right"/);
 });
 
 test('les en-têtes ne peuvent plus se chevaucher', () => {
