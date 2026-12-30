@@ -132,6 +132,101 @@ export const EXAMS: ExamTrack[] = [
     isPremium: true,
     badgeColor: '#D97706',
   },
+  /*
+   * v80.35 — « Vérifier que les cours, QCM et annales annoncés existent. »
+   *
+   * L'audit du catalogue a trouvé 880 QCM dont un `examId` ne correspondait à
+   * aucun examen déclaré (`bts-info`, `bts-commerce`, `concours-enam`,
+   * `bac-a5-langues`, `bac-b-economie`, `bac-e-maths-techniques`,
+   * `concours-administratif`). Concrètement : ces questions existaient, mais
+   * aucune session filtrée par examen ne pouvait les atteindre. Les sept
+   * parcours réels correspondants sont donc déclarés ici, avec leur niveau.
+   */
+  {
+    id: 'bts-info',
+    name: 'BTS Informatique — Développement & Réseaux',
+    shortName: 'BTS Informatique',
+    category: 'Enseignement Supérieur',
+    description:
+      'Algorithmique, bases de données, réseaux, cybersécurité et maintenance : les épreuves professionnelles et générales du BTS informatique.',
+    level: 'Bac+1 à Bac+2',
+    subjectIds: ['informatique', 'reseaux_telecoms', 'bases_donnees_bigdata', 'maths'],
+    classLevels: ['l1', 'l2'],
+    badgeColor: '#0EA5E9',
+  },
+  {
+    id: 'bts-commerce',
+    name: 'BTS Commerce — Vente, Gestion & Communication',
+    shortName: 'BTS Commerce',
+    category: 'Enseignement Supérieur',
+    description:
+      'Négociation, gestion commerciale, droit du travail, comptabilité et communication professionnelle du BTS commerce.',
+    level: 'Bac+1 à Bac+2',
+    subjectIds: ['negociation_commerce_b2b', 'comptabilite', 'droit_ohada', 'grh_travail'],
+    classLevels: ['l1', 'l2'],
+    badgeColor: '#14B8A6',
+  },
+  {
+    id: 'concours-enam',
+    name: 'Concours ENAM — École Nationale d’Administration et de Magistrature',
+    shortName: 'Concours ENAM',
+    category: 'Concours administratif',
+    description:
+      'Droit public, économie, finances publiques, culture générale et épreuves rédactionnelles du concours d’entrée à l’ENAM.',
+    level: 'Licence / Master',
+    subjectIds: ['droit', 'finances_publiques', 'economie', 'culture_gen'],
+    classLevels: ['l3', 'master'],
+    isPremium: true,
+    badgeColor: '#7C3AED',
+  },
+  {
+    id: 'bac-a5-langues',
+    name: 'Baccalauréat A5 — Langues Vivantes',
+    shortName: 'Bac A5',
+    category: 'Secondaire',
+    description:
+      'Série A5 : langues vivantes (anglais, espagnol, allemand), littérature, philosophie et méthodologie des épreuves écrites et orales.',
+    level: 'Première – Terminale A5',
+    subjectIds: ['anglais', 'espagnol', 'allemand', 'francais', 'philo'],
+    classLevels: ['1ere', 'terminale'],
+    badgeColor: '#DB2777',
+  },
+  {
+    id: 'bac-b-economie',
+    name: 'Baccalauréat B — Économie et Sciences Sociales',
+    shortName: 'Bac B',
+    category: 'Secondaire',
+    description:
+      'Série B : économie générale, mathématiques appliquées, histoire-géographie, philosophie et méthodologie de la dissertation.',
+    level: 'Première – Terminale B',
+    subjectIds: ['economie', 'maths', 'histoire_geo', 'philo'],
+    classLevels: ['1ere', 'terminale'],
+    badgeColor: '#CA8A04',
+  },
+  {
+    id: 'bac-e-maths-techniques',
+    name: 'Baccalauréat E — Mathématiques et Techniques',
+    shortName: 'Bac E',
+    category: 'Lycée Technique',
+    description:
+      'Série E : mathématiques renforcées, électronique, mécanique, dessin technique et sciences physiques appliquées.',
+    level: 'Première – Terminale E',
+    subjectIds: ['maths', 'physique', 'genie_mecanique', 'electronique_electrotech'],
+    classLevels: ['1ere', 'terminale'],
+    badgeColor: '#DC2626',
+  },
+  {
+    id: 'concours-administratif',
+    name: 'Concours Administratif — Catégories A, B et C',
+    shortName: 'Concours administratif',
+    category: 'Concours',
+    description:
+      'Épreuves communes des concours de la fonction publique : culture générale, droit administratif, organisation de l’État, note de synthèse et entretien.',
+    level: 'Bac à Master',
+    subjectIds: ['droit', 'culture_gen', 'methodo_redaction', 'sciences_politiques'],
+    classLevels: ['terminale', 'l3', 'master'],
+    badgeColor: '#059669',
+  },
 ];
 
 export const SUBJECTS: Subject[] = [

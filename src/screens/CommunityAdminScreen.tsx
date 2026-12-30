@@ -16,11 +16,15 @@ import { ANNALES, COURSES, EXAMS, SUBJECTS, useApp } from '../context/AppContext
 // v80.22 — compteurs par matière indexés : plus de 250 balayages par tableau affiché.
 import { countBySubject } from '../data/catalogueIndex';
 import { formatBytesFromKb } from '../lib/storage';
+import { capabilitiesFor } from '../lib/accessRoles';
+import { StaffGate } from '../components/StaffGate';
 
 export const CommunityAdminScreen: React.FC = () => {
   const {
     state,
     screen,
+    activeProfile,
+    isOwner,
     allQuestions,
     allFiches,
     allFlashcards,
@@ -41,6 +45,12 @@ export const CommunityAdminScreen: React.FC = () => {
   const [newDesc, setNewDesc] = useState('');
 
   // ==================== SCREEN: ADMIN DASHBOARD ====================
+  // v80.35 — « Admin & Qualité » est un espace de supervision : un compte élève
+  // ne doit pas pouvoir l'ouvrir, même en appelant l'écran directement.
+  if (screen === 'admin' && !capabilitiesFor(activeProfile, isOwner).adminSpace) {
+    return <StaffGate screen="admin" />;
+  }
+
   if (screen === 'admin') {
     const pendingReports = state.errorReports.filter((r) => r.status === 'en_attente');
     const totalStorageKb = Object.values(state.downloadedItems).reduce((s, d) => s + d.sizeKb, 0);

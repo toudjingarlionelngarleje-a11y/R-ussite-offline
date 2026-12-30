@@ -431,6 +431,93 @@ export const QUESTIONS: Question[] = [
     estimatedSeconds: 60,
   },
 
+  {
+    id: 'q-ph-3',
+    subjectId: 'philo',
+    chapterId: 'ch-philo-liberte',
+    examIds: ['bac-scientifique', 'bac-litteraire', 'bac-a5-langues'],
+    prompt:
+      'Quelle thèse Spinoza défend-il à propos de la liberté humaine dans l’Éthique ?',
+    options: [
+      'Les hommes se croient libres parce qu’ils ignorent les causes qui les déterminent',
+      'La liberté consiste à suivre sans réfléchir toutes ses passions',
+      'La liberté est un privilège accordé par la loi civile',
+      'L’homme est libre parce qu’il peut suspendre le temps',
+    ],
+    correctIndex: 0,
+    explanation:
+      'Spinoza est déterministe : tout effet a une cause. L’illusion de liberté vient de la conscience que nous avons de nos désirs, sans connaître les causes qui les produisent. La vraie liberté est la connaissance de cette nécessité.',
+    steps: [
+      'Distinguer « libre arbitre » (pouvoir de choisir sans cause) et « liberté » (comprendre et assumer la nécessité).',
+      'Spinoza : « Les hommes se croient libres parce qu’ils sont conscients de leurs volitions et ignorants des causes qui les déterminent. »',
+      'Conséquence : la libération passe par la connaissance, pas par l’absence de contrainte.',
+    ],
+    notion: 'Déterminisme et liberté chez Spinoza',
+    difficulty: 'difficile',
+    ficheId: 'fiche-philo-liberte',
+    source: 'Spinoza, Éthique (1677)',
+    isOfficial: true,
+    disputable: true,
+    disputableNote:
+      'Le déterminisme spinoziste s’oppose au libre arbitre cartésien et à la liberté sartrienne : en dissertation, situe chaque auteur avant de conclure.',
+    estimatedSeconds: 70,
+  },
+  {
+    id: 'q-ph-4',
+    subjectId: 'philo',
+    chapterId: 'ch-philo-liberte',
+    examIds: ['bac-scientifique', 'bac-litteraire', 'bac-a5-langues'],
+    prompt:
+      'Dans la philosophie de Bergson, quel est le propre de la conscience selon la durée vécue ?',
+    options: [
+      'Elle est une continuité hétérogène que la science ne peut pas découper sans la dénaturer',
+      'Elle est une somme d’états identiques mesurables comme des objets physiques',
+      'Elle est un mécanisme biologique entièrement réductible aux neurones',
+      'Elle est une illusion produite par le langage',
+    ],
+    correctIndex: 0,
+    explanation:
+      'Pour Bergson, la durée (temps vécu) est qualitative, hétérogène et continue : l’intelligence spatialise le temps pour le mesurer, mais cette découpe manque le mouvement de la conscience.',
+    steps: [
+      'Temps de la science = temps spatialisé (horloge) ; durée = temps vécu.',
+      'La conscience n’est pas une juxtaposition d’états mais un devenir indivisible.',
+      'Conséquence méthodologique : l’introspection et l’intuition complètent l’analyse scientifique.',
+    ],
+    notion: 'Durée et conscience chez Bergson',
+    difficulty: 'difficile',
+    ficheId: 'fiche-philo-liberte',
+    source: 'Bergson, Essai sur les données immédiates de la conscience (1889)',
+    isOfficial: true,
+    estimatedSeconds: 70,
+  },
+  {
+    id: 'q-ph-5',
+    subjectId: 'philo',
+    chapterId: 'ch-philo-liberte',
+    examIds: ['bac-scientifique', 'bac-litteraire', 'bac-a5-langues', 'bac-b-economie'],
+    prompt: 'Comment Descartes justifie-t-il la liberté de la volonté dans le Discours de la méthode ?',
+    options: [
+      'La volonté est infinie en l’homme et rien ne la contraint à juger quand l’entendement est confus',
+      'La volonté est déterminée par les passions et par le corps',
+      'La volonté n’existe pas : seuls les instincts décident',
+      'La volonté est une construction sociale imposée par l’État',
+    ],
+    correctIndex: 0,
+    explanation:
+      'Descartes distingue l’entendement (fini, qui connaît) et la volonté (infinie, qui choisit). L’erreur vient du jugement précipité : on assertit quand on ne comprend pas, ce qui prouve l’ampleur de la volonté.',
+    steps: [
+      'Entendement = faculté de connaître, limitée ; volonté = faculté de juger, illimitée.',
+      'L’erreur n’est pas dans la volonté mais dans le mauvais usage du jugement.',
+      'La liberté devient donc responsabilité : ne juger que ce qui est clairement connu.',
+    ],
+    notion: 'Libre arbitre et jugement chez Descartes',
+    difficulty: 'moyen',
+    ficheId: 'fiche-philo-liberte',
+    source: 'Descartes, Discours de la méthode (1637), 4e partie',
+    isOfficial: true,
+    estimatedSeconds: 60,
+  },
+
   // ==================== DROIT CONSTITUTIONNEL & ADMINISTRATIF ====================
   {
     id: 'q-d-1',
@@ -827,7 +914,7 @@ export const ANNALES: Annale[] = [
     year: 2024,
     difficulty: 'moyen',
     durationMinutes: 10,
-    questionIds: ['q-ph-1', 'q-ph-2'],
+    questionIds: ['q-ph-1', 'q-ph-2', 'q-ph-3', 'q-ph-4', 'q-ph-5'],
     examType: 'Contrôle notionnel',
     language: 'Français',
     responseFormat: 'QCM',

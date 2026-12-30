@@ -11,7 +11,7 @@ import type {
 } from '../types';
 
 /**
- * v48.0 — Centre de notifications « façon Duolingo ».
+ * v48.0 — Centre de notifications : rappels de série, alertes Propriétaire.
  *
  * Deux publics distincts :
  *  • l’élève reçoit des rappels de **série de travail** (streak) : démarrage de
@@ -150,7 +150,7 @@ export function buildStreakNotifications(params: {
     profileId,
     emoji: '🚀',
     title: 'Lance ta première série de la journée',
-    body: 'Dix minutes de QCM ou une flashcard suffisent pour démarrer une série. Les séries se construisent jour après jour, comme sur Duolingo.',
+    body: 'Dix minutes de QCM ou une flashcard suffisent pour démarrer une série. Les séries se construisent jour après jour, sans pression.',
     createdAt,
     readAt: null,
     action: { screen: 'training', label: 'Commencer 10 min' },

@@ -888,7 +888,8 @@ export const EXTRA_ANNALES: Annale[] = [
     title: 'Concours Santé 2023 — Biologie Cellulaire, Génétique & Biochimie',
     examId: 'concours-medecine',
     subjectId: 'svt',
-    chapterIds: ['ch-svt-genetique', 'ch-bio-enzymes'],
+    // v80.35 — `ch-svt-genetique` n'existait pas : la fiche était orpheline dans le catalogue.
+    chapterIds: ['ch-svt-mitose', 'ch-bio-enzymes'],
     year: 2023,
     difficulty: 'difficile',
     durationMinutes: 20,

@@ -18,6 +18,7 @@ import {
 import { applyOwnerEntitlements, isOwnerProfile } from './owner';
 // v80.34 — le plan du Cloud fait foi ; l'appareil ne l'écrase plus.
 import { mergePlan, planFromCloudRow, cloudPlanStamp } from './planMerge';
+import type { PlanMergeResult } from './planMerge';
 // v76.0 — toutes les requêtes Cloud passent par le reverse proxy filtrant.
 import { directFallbackUrl, proxyFallbackUrl, resolveSupabaseProxyBase, shouldBypassProxy } from './proxyEndpoint';
 // v80.11 — une lecture Cloud refusée doit laisser une trace lisible côté serveur.
@@ -170,14 +171,7 @@ export interface CloudSyncResult {
    * v80.34 — plan retenu par la fiche Cloud quand elle a changé après l'appareil
    * (Premium offert par le Propriétaire, paiement validé, retour au gratuit).
    */
-  pulledPlan?: {
-    plan: 'gratuit' | 'premium';
-    premiumUntil: string | null;
-    premiumPlan: string | null;
-    premiumSince: string | null;
-    stamp: string | null;
-    adoptedFromCloud: boolean;
-  };
+  pulledPlan?: PlanMergeResult;
   blockedCloudThreats: SecurityEvent[];
   errorMessage?: string;
 }
@@ -306,6 +300,9 @@ function planRowFields(
     premium_until: merged.premiumUntil,
     premium_plan: merged.premiumPlan,
     premium_since: merged.premiumSince,
+    // v80.35 — même règle pour le rôle : l'appareil ne peut plus rendre « élève »
+    // un compte que le Propriétaire vient de nommer enseignant ou administrateur.
+    role: merged.role,
   };
 }
 
@@ -340,7 +337,6 @@ function buildSafeProfileUpsertRow(
     id: canonicalId,
     email: normalizedProfile.email.trim().toLowerCase(),
     name: normalizedProfile.name,
-    role: ownerFlag ? 'owner' : normalizedProfile.role ?? 'user',
     category: normalizedProfile.category,
     country: normalizedProfile.country,
     study_level: normalizedProfile.studyLevel,
@@ -453,16 +449,10 @@ async function syncStateWithSupabaseOnce(
       cloud: existingCloud,
       isOwner: isOwnerProfile(activeProfile),
     });
-    const pulledPlan = planDecision.adoptedFromCloud
-      ? {
-          plan: planDecision.plan,
-          premiumUntil: planDecision.premiumUntil,
-          premiumPlan: planDecision.premiumPlan,
-          premiumSince: planDecision.premiumSince,
-          stamp: planDecision.stamp,
-          adoptedFromCloud: true,
-        }
-      : undefined;
+    // v80.35 — la même fiche peut porter le rôle : on renvoie l'arbitrage complet
+    // à l'application, qui l'adopte une fois pour toutes.
+    const pulledPlan =
+      planDecision.adoptedFromCloud || planDecision.roleAdoptedFromCloud ? planDecision : undefined;
     const portableSnapshot = buildPortableCloudSnapshot(state);
     const profileRow = buildSafeProfileUpsertRow(
       activeProfile,

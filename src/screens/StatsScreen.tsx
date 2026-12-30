@@ -17,6 +17,8 @@ import {
   buildCompetencyMap,
   buildHealthyBadges,
 } from '../lib/adaptiveEngine';
+// v80.35 — aucune mesure affichée à « 0 » : une invitation à commencer à la place.
+import { metricOrInvitation, targetScoreLabel } from '../lib/emptyStates';
 
 export const StatsScreen: React.FC = () => {
   const {
@@ -125,26 +127,80 @@ export const StatsScreen: React.FC = () => {
         </p>
       </div>
 
-      {/* Top KPI Grid */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      {/* Top KPI Grid — v80.35 : une invitation remplace le « 0 » nu, et les
+          cinq cartes partagent la même hauteur (valeur sur deux lignes max). */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5" data-testid="stats-kpis">
         {[
-          { label: 'Sessions réalisées', value: analytics.totalSessions, icon: BarChart3 },
-          { label: 'Temps total', value: `${analytics.totalMinutes} min`, icon: Clock },
-          { label: 'Réussite globale', value: `${analytics.overallRate} %`, icon: TrendingUp },
-          { label: 'Examens blancs', value: analytics.mockExamsCompleted, icon: GraduationCap },
-          { label: 'Série active', value: `${state.streakDays} j.`, icon: Flame },
+          {
+            label: 'Sessions réalisées',
+            ...metricOrInvitation({
+              key: 'sessions',
+              realValue: `${analytics.totalSessions}`,
+              realSub: 'Séances terminées',
+              isEmpty: analytics.totalSessions === 0,
+            }),
+            icon: BarChart3,
+          },
+          {
+            label: 'Temps total',
+            ...metricOrInvitation({
+              key: 'time',
+              realValue: `${analytics.totalMinutes} min`,
+              realSub: 'Temps de révision cumulé',
+              isEmpty: analytics.totalSessions === 0,
+            }),
+            icon: Clock,
+          },
+          {
+            label: 'Réussite globale',
+            ...metricOrInvitation({
+              key: 'rate',
+              realValue: `${analytics.overallRate} %`,
+              realSub: 'Sur toutes tes réponses',
+              isEmpty: analytics.totalSessions === 0,
+            }),
+            icon: TrendingUp,
+          },
+          {
+            label: 'Examens blancs',
+            ...metricOrInvitation({
+              key: 'mockExams',
+              realValue: `${analytics.mockExamsCompleted}`,
+              realSub: 'Simulations complètes',
+              isEmpty: analytics.mockExamsCompleted === 0,
+            }),
+            icon: GraduationCap,
+          },
+          {
+            label: 'Série active',
+            ...metricOrInvitation({
+              key: 'streak',
+              realValue: `${state.streakDays} j.`,
+              realSub: 'Jours consécutifs',
+              isEmpty: state.streakDays === 0,
+            }),
+            icon: Flame,
+          },
         ].map((k) => {
           const Icon = k.icon;
           return (
             <div
               key={k.label}
-              className="hc-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+              className="hc-card flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+              data-empty={k.empty ? 'true' : 'false'}
             >
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-                <span>{k.label}</span>
-                <Icon className="h-4 w-4 text-blue-600" />
+              <div className="flex items-start justify-between gap-2 text-xs font-semibold text-slate-500">
+                <span className="min-w-0 leading-snug">{k.label}</span>
+                <Icon className="h-4 w-4 shrink-0 text-blue-600" />
               </div>
-              <p className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white">{k.value}</p>
+              <p
+                className={`mt-2 min-h-[2.1rem] text-[19px] font-extrabold leading-tight ${
+                  k.empty ? 'text-slate-700 dark:text-slate-200' : 'text-slate-900 dark:text-white'
+                }`}
+              >
+                {k.value}
+              </p>
+              <p className="mt-auto text-[11px] leading-snug text-slate-500 dark:text-slate-400">{k.sub}</p>
             </div>
           );
         })}
@@ -173,8 +229,11 @@ export const StatsScreen: React.FC = () => {
               <span className="text-4xl font-extrabold text-blue-700 dark:text-blue-400">
                 {analytics.readiness} %
               </span>
-              <span className="pb-1 text-xs font-semibold text-slate-500">
-                (Objectif : {activeProfile?.targetScore ?? 75} %)
+              <span
+                className="pb-1 text-xs font-semibold text-slate-500"
+                data-testid="stats-target-score"
+              >
+                ({targetScoreLabel(activeProfile?.targetScore)})
               </span>
             </div>
             <div className="mt-2 h-3 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">

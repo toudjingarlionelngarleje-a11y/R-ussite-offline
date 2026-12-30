@@ -70,8 +70,9 @@ export const ScoreLineChart: React.FC<{
         strokeDasharray="4 4"
         strokeWidth="1.5"
       />
-      <text x={width - padR - 72} y={targetY - 5} fontSize="10" fill="#D97706" fontWeight="bold">
-        Objectif {targetScore}%
+      {/* v80.35 — « Préciser « Objectif : 95 % » » : la ligne dit ce qu'elle est. */}
+      <text x={width - padR - 96} y={targetY - 5} fontSize="10" fill="#D97706" fontWeight="bold">
+        Objectif {targetScore} %
       </text>
 
       {coords.length > 1 && (

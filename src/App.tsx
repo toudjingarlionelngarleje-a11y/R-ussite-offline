@@ -3,6 +3,10 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { LoadingScreen } from './components/LoadingScreen';
 import { AppProvider, useApp } from './context/AppContext';
+// v80.35 — les espaces enseignant, admin et la console Propriétaire ne sont
+// plus rendus sans contrôle : le routeur vérifie le rôle du compte.
+import { StaffGate } from './components/StaffGate';
+import { canOpenScreen, ROLE_GATED_SCREENS } from './lib/accessRoles';
 
 // v57.0 — écrans chargés à la demande : l’ouverture ne télécharge plus tout le catalogue.
 const lazyScreen = (loader: () => Promise<any>, name: string) =>
@@ -60,7 +64,7 @@ const policyPathRequested = (): boolean => {
 };
 
 const ScreenRouter: React.FC = () => {
-  const { screen, hydrated, requiresTwoFactorGate, activeProfile, adminLockdownUntil, navigate } = useApp();
+  const { screen, hydrated, requiresTwoFactorGate, activeProfile, isOwner, adminLockdownUntil, navigate } = useApp();
 
   useEffect(() => {
     if (hydrated && policyPathRequested()) navigate('privacy-policy');
@@ -105,7 +109,14 @@ const ScreenRouter: React.FC = () => {
     return withConsentBanner(<TwoFactorGateScreen />);
   }
 
+  // v80.35 — un écran réservé (enseignant, admin, sécurité, console Propriétaire)
+  // n’est rendu que si le rôle du compte l’autorise. Le refus est une carte
+  // explicative : aucune erreur, aucune donnée touchée.
+  const roleBlocked =
+    ROLE_GATED_SCREENS.includes(screen) && !canOpenScreen(screen, activeProfile, isOwner);
+
   const renderScreen = () => {
+    if (roleBlocked) return <StaffGate screen={screen} />;
     switch (screen) {
       case 'welcome':
         return <WelcomeScreen />;

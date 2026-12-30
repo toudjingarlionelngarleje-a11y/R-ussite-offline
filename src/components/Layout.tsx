@@ -54,6 +54,9 @@ import {
   markPermissionsAsked,
 } from '../lib/permissions';
 import { openInstallApp } from '../lib/pwaInstall';
+// v80.35 — « Vérifier que les élèves n'ont pas accès aux espaces admin et
+// enseignant » : le menu ne propose que ce que le rôle du compte autorise.
+import { capabilitiesFor } from '../lib/accessRoles';
 
 interface NavGroup {
   label: string;
@@ -92,15 +95,26 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     return () => window.removeEventListener(PERMISSIONS_DIALOG_EVENT, handler);
   }, []);
 
-  // v50.0 — première proposition, une seule fois par appareil, après connexion.
+  const isFocusLocked =
+    (screen === 'mock-exam' || screen === 'training') &&
+    Boolean(state.inProgressSession?.focusLock);
+
+  // v80.35 — « Demander l'autorisation des rappels après la première session. »
+  //
+  // La fenêtre s'ouvrait 1,8 s après la connexion, donc avant tout usage : on
+  // demandait une permission à une personne qui n'avait encore rien fait. Elle
+  // attend désormais la **première session terminée**, s'ouvre une seule fois par
+  // appareil, et jamais pendant un examen en mode verrouillé.
+  const firstSessionDone = state.sessions.length > 0;
   useEffect(() => {
     if (permissionsAutoShown || !activeProfile || hasAskedPermissions()) return;
+    if (!firstSessionDone || isFocusLocked) return;
     const timer = window.setTimeout(() => {
       setPermissionsAutoShown(true);
       setPermissionsOpen(true);
-    }, 1800);
+    }, 1200);
     return () => window.clearTimeout(timer);
-  }, [activeProfile, permissionsAutoShown]);
+  }, [activeProfile, firstSessionDone, isFocusLocked, permissionsAutoShown]);
 
   const isAuthOrWelcome =
     screen === 'welcome' ||
@@ -111,14 +125,36 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     // accessible même sans compte (c’est le premier geste d’un nouvel arrivant).
     screen === 'install-app';
 
-  const isFocusLocked =
-    (screen === 'mock-exam' || screen === 'training') &&
-    Boolean(state.inProgressSession?.focusLock);
-
   const mistakeCount = getMistakeQuestionIds().length;
   const pendingCount = state.syncQueue.length;
   const countdown = activeProfile?.examDate ? daysUntil(activeProfile.examDate) : null;
 
+  // v80.35 — ce que ce compte peut ouvrir (le Propriétaire voit tout).
+  const access = capabilitiesFor(activeProfile, isOwner);
+
+  // Espaces réservés : n'apparaissent que pour les comptes désignés.
+  const staffItems: { id: ScreenId; label: string; icon: React.FC<{ className?: string }> }[] = [];
+  if (access.teacherSpace) staffItems.push({ id: 'teacher', label: 'Espace enseignant', icon: PenTool });
+  if (access.adminSpace) staffItems.push({ id: 'admin', label: 'Admin & Qualité', icon: ShieldCheck });
+  if (access.securityCenter) {
+    staffItems.push({
+      id: 'security',
+      label: 'Centre de sécurité',
+      icon: ShieldCheck,
+    });
+  }
+
+  /*
+   * v80.35 — « Supprimer les doublons du menu. »
+   *
+   * Trois doublons mesurés :
+   *   • « Favoris » et « Notes personnelles » ouvraient le même écran (deux
+   *     onglets du même écran) → une seule entrée « Favoris & Notes » ;
+   *   • « Stockage appareil » et « Synchronisation » ouvraient le même écran
+   *     « Stockage & synchronisation » → une seule entrée ;
+   *   • « Espace enseignant », « Admin & Qualité » et « Pare-feu & Antivirus »
+   *     étaient proposés à tous, alors qu'ils sont réservés au personnel.
+   */
   const navGroups: NavGroup[] = [
     {
       label: 'Coach & Révision',
@@ -150,29 +186,20 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         { id: 'install-app', label: 'Installer l’app (APK)', icon: Smartphone },
         { id: 'downloads', label: 'Téléchargements', icon: Download },
         { id: 'generator', label: 'Générateur de fiches', icon: Wand2 },
-        { id: 'favorites', label: 'Favoris', icon: Heart },
-        { id: 'notes', label: 'Notes personnelles', icon: StickyNote },
-        { id: 'storage', label: 'Stockage appareil', icon: HardDrive },
-        { id: 'sync', label: 'Synchronisation', icon: RefreshCw, badge: pendingCount },
+        { id: 'favorites', label: 'Favoris & Notes', icon: Heart },
+        { id: 'storage', label: 'Stockage & synchronisation', icon: HardDrive, badge: pendingCount },
+        { id: 'privacy', label: 'Confidentialité & Accès', icon: Shield },
         { id: 'privacy-policy', label: 'Politique de confidentialité & cookies', icon: Shield },
         { id: 'premium-payment', label: 'Abonnement Premium', icon: Crown },
       ],
     },
     {
-      label: 'Communauté, Studio & Admin',
-      items: [
-        { id: 'community', label: 'Groupes d’étude', icon: Users },
-        { id: 'teacher', label: 'Espace enseignant', icon: PenTool },
-        { id: 'admin', label: 'Admin & Qualité', icon: ShieldCheck },
-        {
-          id: 'security',
-          label: 'Pare-feu & Antivirus',
-          icon: ShieldCheck,
-          badge: state.security?.blockedCount ? state.security.blockedCount : undefined,
-        },
-        { id: 'privacy', label: 'Confidentialité & Accès', icon: Shield },
-      ],
+      label: 'Communauté',
+      items: [{ id: 'community', label: 'Groupes d’étude', icon: Users }],
     },
+    ...(staffItems.length > 0
+      ? [{ label: 'Réservé au personnel', items: staffItems }]
+      : []),
     ...(isOwner
       ? [
           {
@@ -257,6 +284,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 </button>
               )}
 
+              {access.securityCenter && (
               <button
                 type="button"
                 onClick={() => handleNav('security')}
@@ -266,6 +294,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>Bouclier {FIREWALL_SYSTEMS.length} feux</span>
               </button>
+              )}
 
               <span className="hidden md:inline-flex">
                 <SyncBadge
@@ -477,8 +506,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           aria-label="Contenu de l’écran"
           className={`min-w-0 flex-1 px-3 py-5 sm:px-6 ${!isFocusLocked ? 'pb-28 lg:pb-10' : 'pb-8'}`}
         >
-          {!isFocusLocked && <AppUpdatePrompt />}
-          {!isFocusLocked && <MobileDownloadBanner />}
+          {/* v80.35 — « Réduire les bannières d'installation et de mise à jour. »
+              Elles ne s'affichent plus sur chaque écran : seulement sur le
+              tableau de bord, là où l'élève commence sa journée. */}
+          {!isFocusLocked && screen === 'dashboard' && <AppUpdatePrompt />}
+          {!isFocusLocked && screen === 'dashboard' && <MobileDownloadBanner />}
           {children}
         </main>
       </div>
@@ -595,24 +627,14 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               ))}
             </div>
 
-            {/* Réglages rapides — mêmes actions que le bandeau, accessibles sur mobile */}
+            {/* Réglages rapides — uniquement ce qui n'est pas déjà dans le menu :
+                « Installer l'app » et « Stockage & synchronisation » y figurent
+                une seule fois (v80.35, doublons supprimés). */}
             <div className="mt-6 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
               <p className="mb-2 px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                 Réglages rapides
               </p>
               <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    openInstallApp();
-                  }}
-                  className="flex min-h-[44px] items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200"
-                  data-testid="drawer-download"
-                >
-                  <Download className="h-4 w-4 shrink-0" />
-                  Télécharger l’app
-                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -624,18 +646,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 >
                   <ShieldCheck className="h-4 w-4 shrink-0" />
                   Autorisations
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    handleNav('sync');
-                  }}
-                  className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                  data-testid="drawer-sync"
-                >
-                  <RefreshCw className="h-4 w-4 shrink-0" />
-                  Synchronisation
                 </button>
                 <button
                   type="button"

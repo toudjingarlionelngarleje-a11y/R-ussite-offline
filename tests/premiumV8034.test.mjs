@@ -30,7 +30,7 @@ import {
   mergePlan,
   planChangeAnnouncement,
   planFromCloudRow,
-} from '../src/lib/planMerge.ts';
+} from '../src/lib/accessRoles.ts'; // v80.35 — plan et rôle partagent un seul module autonome
 import { buildOwnerPaymentNotifications } from '../src/lib/notifications.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
