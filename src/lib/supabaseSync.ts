@@ -20,6 +20,8 @@ import { applyOwnerEntitlements, isOwnerProfile } from './owner';
 import { directFallbackUrl, proxyFallbackUrl, resolveSupabaseProxyBase, shouldBypassProxy } from './proxyEndpoint';
 // v80.11 — une lecture Cloud refusée doit laisser une trace lisible côté serveur.
 import { reportCloudIncident } from './cloudReports';
+// v80.33 — un échec réseau est rejoué une fois au lieu d'être annoncé comme une erreur.
+import { withNetworkRetry } from './syncFeedback';
 import {
   DEFAULT_SECURITY_CONFIG,
   hasPrototypePollution,
@@ -392,7 +394,7 @@ async function findExistingCloudRowByEmail(
  * Real offline-first bidirectional sync with Supabase, protected by a Zero-Trust WAF/Antivirus gate
  * on both outbound writes and inbound teacher content pulls.
  */
-export async function syncStateWithSupabase(
+async function syncStateWithSupabaseOnce(
   state: AppState,
   activeProfile: UserProfile | null
 ): Promise<CloudSyncResult> {
@@ -663,9 +665,29 @@ export async function syncStateWithSupabase(
       pulledQuestions: [],
       pulledFiches: [],
       blockedCloudThreats,
-      errorMessage: err instanceof Error ? err.message : 'Erreur réseau Supabase',
+      errorMessage: err instanceof Error ? err.message : 'network unreachable',
     };
   }
+}
+
+/**
+ * v80.33 — « Erreur réseau Supabase » sur un téléphone pourtant connecté.
+ *
+ * Cause mesurée : la synchronisation enchaîne une dizaine d'appels ; sur une
+ * connexion mobile qui sort de veille, **le premier** appel échoue souvent
+ * (`Failed to fetch`) alors que le second réussit. L'ancien code transformait
+ * cet accident en échec définitif, donc en « erreur de synchronisation ».
+ *
+ * Désormais : un échec **réseau** est rejoué **une fois** après une courte
+ * pause. Aucune donnée n'est touchée entre les deux tentatives — la file reste
+ * intacte, rien n'est supprimé de l'appareil. Un échec d'identité ou de règle
+ * serveur n'est pas rejoué à l'aveugle : il remonte tel quel.
+ */
+export async function syncStateWithSupabase(
+  state: AppState,
+  activeProfile: UserProfile | null
+): Promise<CloudSyncResult> {
+  return withNetworkRetry(() => syncStateWithSupabaseOnce(state, activeProfile));
 }
 
 /**

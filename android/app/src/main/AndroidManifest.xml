@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.reussiteoffline.app"
-    android:versionCode="140"
-    android:versionName="80.32">
+    android:versionCode="141"
+    android:versionName="80.33">
 
     <!-- Réseau : uniquement pour la synchronisation Cloud optionnelle et les mises à jour.
          L’application s’ouvre et fonctionne sans aucune connexion (assets embarqués). -->

@@ -1,7 +1,7 @@
 {
-  "releaseId": "v80.32",
-  "version": "80.32",
-  "code": 140,
+  "releaseId": "v80.33",
+  "version": "80.33",
+  "code": 141,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
@@ -15,6 +15,7 @@
     "languages": 50
   },
   "highlights": [
+    "Plus aucun bandeau d’erreur technique pendant la synchronisation (v80.33) — la capture de l’application installée montrait deux bandeaux rouges empilés : « Erreur de synchronisation Supabase : Erreur réseau Supabase. Tes données restent sauvegardées sur cet appareil. » Cette phrase n’existe plus dans le code depuis la v80.18 : elle ne peut sortir que d’une version installée plus ancienne ou d’un ancien paquet encore en cache. Trois verrous sont désormais posés. Un filtre à l’entrée du système de bandeaux remplace tout texte technique (nom de service, « Failed to fetch », « JWT », « RLS »…) par une phrase calme qui dit que rien n’est perdu ; la comparaison des doublons ignore casse, accents, espaces et ponctuation, donc deux échecs successifs ne font qu’un seul bandeau. Enfin la cause du déclencheur est traitée : un échec réseau n’est plus compté comme une erreur — la pastille reste « Synchronisation en attente », rien ne s’affiche — et la synchronisation est rejouée une fois, car un téléphone qui sort de veille rate souvent son premier appel. Un refus d’identité ou une vraie panne serveur restent signalés calmement. Aucune donnée n’est touchée : la file de synchronisation n’est jamais vidée par un échec, et les cours, notes et progrès restent sur l’appareil.",
     "Tableau de bord réellement aligné (v80.32) — la v80.31 avait corrigé les largeurs et les en-têtes, mais les deux colonnes restaient deux piles indépendantes : trois cartes à gauche contre deux à droite, donc la colonne de droite s’arrêtait bien avant la gauche et laissait un grand vide sous « Accès rapides ». Désormais les deux colonnes sont des sous-grilles des mêmes rangées (`grid-rows-subgrid`) : le défi quotidien et la prochaine session partagent la première rangée, « Langues à apprendre » et « Accès rapides » la seconde, et cette seconde rangée s’étire (`1fr`) pour que les deux cartes finissent exactement sur la même ligne — les quatre raccourcis grandissent avec elle au lieu de laisser du blanc. « Tes matières prioritaires » devient une bande pleine largeur sous les deux colonnes, avec quatre fiches par rangée au lieu de deux, ses bords tombant sur les bords extérieurs de la grille. Une seule échelle d’espacement (20 px sur mobile, 24 px sur desktop) et des tests qui verrouillent la structure (deux cartes par colonne, sous-grilles, bande hors colonnes) pour que le défaut ne puisse pas revenir.",
     "Page d’accueil alignée, web et application vérifiés identiques (v80.31) — les deux colonnes du tableau de bord partagent désormais une seule grille : largeurs `minmax(0, …)` (un titre long ne peut plus déformer une colonne et décaler la voisine), gouttière commune de 20 px puis 24 px, cartes de matières de même hauteur avec leur badge aligné en bas, et en-têtes qui ne se chevauchent plus (le badge « 50 langues · 12 nouvelles » ne recouvre plus le titre « Langues à apprendre »). Côté versions : une commande compare le dépôt et le site en production (version, code, empreinte de l’APK servi), et l’écran de synchronisation affiche la même pastille « Version 80.31 · cloud » sur le téléphone comme sur le web — les deux ne peuvent plus diverger sans que ce soit visible.",
     "Cloud de nouveau branché dans l’application installée (v80.30) — l’APK affichait « Cloud non configuré sur cette installation : la session ne peut pas s’ouvrir ici » et refusait Supabase comme Turso. Cause mesurée : les APK des versions 80.24 à 80.29 étaient construits sans fichier d’environnement (`.env` est ignoré par Git), donc le bundle embarqué ne contenait ni l’adresse du projet Supabase ni la clé anon — alors que le site, lui, fonctionnait puisque Vercel fournit ces variables au build. Les deux identifiants publics sont désormais versionnés dans `.env.production` : tout build, sur Vercel comme sur un poste de développement, les embarque. Deux garde-fous empêchent le retour du défaut — un contrôle de build refuse de construire sans identifiants, et la vérification de l’APK refuse un APK qui ne les contient pas (c’est exactement ce contrôle qui manquait). Aucune donnée n’est exposée : la clé anon est publique par conception, chaque table reste protégée par RLS, et le jeton Turso ne quitte jamais le serveur.",
@@ -41,12 +42,12 @@
     "Contrôles (v80.21) — suite complète au vert (351 tests, dont 16 dédiés au mot de passe du propriétaire : forme de la clé, empreinte PBKDF2, droits SQL, verrouillage, consommation, montage de l’interface), typage 0 erreur, build dans les budgets. Récupération prouvée en base sur un compte de test créé puis supprimé : mot de passe bcrypt et PBKDF2 réécrits, ancien refusé, clé consommée, cinq essais ratés bloqués. APK publié : versionCode 129 / versionName 80.21 (3 815 758 octets, signature v2 + v3)."
   ],
   "apk": {
-    "version": "80.32",
-    "versionCode": 140,
+    "version": "80.33",
+    "versionCode": 141,
     "bytes": 3828135,
-    "sha256": "70404eadc08051d3acddc3b05e9b9afc2df3ef9a9c07d2dfcb878f4058be5939",
+    "sha256": "6c2f685248b19fe4ec8dae51eeff487e51559a4a7919204d6a8ae869bb5c1728",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-140.apk",
+    "versionedPath": "/downloads/reussite-offline-141.apk",
     "sizeLabel": "3,8 Mo"
   },
   "windows": {

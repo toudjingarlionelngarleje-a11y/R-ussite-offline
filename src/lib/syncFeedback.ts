@@ -22,6 +22,21 @@
  *     nom de service ni message d'erreur ;
  *   • les reprises sont espacées (30 s → 10 min) au lieu de boucler ;
  *   • le détail technique reste disponible pour le diagnostic, jamais à l'écran.
+ *
+ * v80.33 — « Arranges ce problème, pourquoi le message s'affiche, trouve la cause
+ * et élimines là sans supprimer les données sauvegardées. » (capture du
+ * 30 décembre 2026, application installée : deux bandeaux rouges identiques
+ * « Erreur de synchronisation Supabase : Erreur réseau Supabase… »)
+ *
+ * Mesure : cette phrase n'existe plus dans le code depuis la v80.18 — elle ne
+ * peut donc sortir que d'une **version installée plus ancienne** (ou d'un
+ * ancien paquet encore en cache). Deux garde-fous sont ajoutés ici pour que le
+ * défaut ne puisse plus revenir, quelle que soit la version :
+ *   • `safeToastText` : **aucun** message technique ne peut atteindre l'écran,
+ *     même si un futur code le demande explicitement ;
+ *   • `classifySyncFailure` : un échec **réseau** n'est plus une « erreur »
+ *     (l'appareil est simplement en mauvaise connexion) — il redevient calme,
+ *     silencieux et réessayé, tandis qu'un vrai refus serveur reste signalé.
  */
 
 /** Déclencheur de la synchronisation : automatique ou demandée par l'élève. */
@@ -83,8 +98,13 @@ export const TECHNICAL_SYNC_TERMS = [
   'failed to fetch',
   'typeerror',
   'networkerror',
+  'network request failed',
+  'net::err',
+  'err_internet',
+  'err_name_not_resolved',
   'erreur réseau',
   'erreur reseau',
+  'erreur cloud',
   'fetch',
   'http 5',
   'http 4',
@@ -92,6 +112,8 @@ export const TECHNICAL_SYNC_TERMS = [
   'jwt',
   'rls',
   'row-level',
+  'service key',
+  'anon key',
 ];
 
 /**
@@ -107,4 +129,114 @@ export function containsTechnicalDetail(text: string): boolean {
 export function safeSyncMessage(text: string | null): string | null {
   if (!text) return null;
   return containsTechnicalDetail(text) ? SYNC_FAILURE_MESSAGE : text;
+}
+
+/**
+ * v80.33 — Phrase de remplacement pour **tout** bandeau qui contiendrait un
+ * détail technique, y compris hors synchronisation. Elle rassure sur le seul
+ * point qui compte : rien n'est perdu.
+ */
+export const TOAST_GUARD_MESSAGE =
+  'Action impossible pour le moment. Tes données restent enregistrées sur cet appareil : un nouvel essai se fera automatiquement.';
+
+/**
+ * v80.33 — Dernier filtre avant l'écran. `notify` passe **tous** ses textes par
+ * ici : un message technique est remplacé par une phrase calme, jamais affiché.
+ * La phrase d'origine reste disponible pour le diagnostic (journal), pas pour
+ * l'élève.
+ */
+export function safeToastText(text: string): string {
+  const value = (text ?? '').trim();
+  if (!value) return value;
+  return containsTechnicalDetail(value) ? TOAST_GUARD_MESSAGE : value;
+}
+
+/** Forme comparable d'un message : deux bandeaux identiques n'en font qu'un. */
+export function toastDedupeKey(text: string): string {
+  return (text ?? '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.!…!?]+$/g, '')
+    .trim();
+}
+
+/**
+ * v80.33 — Nature d'un échec de synchronisation.
+ *
+ * `network` : l'appareil n'a pas pu joindre le serveur (connexion faible,
+ * onglet suspendu, reprise du téléphone). Ce n'est **pas** une erreur de
+ * l'application : rien à signaler à l'élève, les données restent sur l'appareil
+ * et la tentative repart plus tard.
+ * `auth` : refus d'identité (jeton absent, expiré, droits) — à réessayer après
+ * rafraîchissement, sans alerter non plus.
+ * `other` : le reste (contrainte, quota, panne serveur) — signalé calmement.
+ */
+export type SyncFailureKind = 'network' | 'auth' | 'other';
+
+const NETWORK_MARKERS = [
+  'failed to fetch',
+  'networkerror',
+  'network request failed',
+  'net::err',
+  'err_internet',
+  'err_name_not_resolved',
+  'erreur réseau',
+  'erreur reseau',
+  'network error',
+  'network unreachable',
+  'load failed',
+  'timeout',
+  'timed out',
+  'aborted',
+  'abort',
+  'offline',
+];
+
+const AUTH_MARKERS = ['jwt', 'token', 'permission denied', 'row-level security', '42501', '401', '403'];
+
+export function classifySyncFailure(message: string | null | undefined): SyncFailureKind {
+  const value = (message ?? '').toLowerCase();
+  if (!value) return 'network';
+  if (NETWORK_MARKERS.some((marker) => value.includes(marker))) return 'network';
+  if (AUTH_MARKERS.some((marker) => value.includes(marker))) return 'auth';
+  return 'other';
+}
+
+/** Vrai si l'échec est purement réseau : il ne doit ni alarmer, ni bloquer. */
+export function isNetworkFailure(message: string | null | undefined): boolean {
+  return classifySyncFailure(message) === 'network';
+}
+
+/**
+ * v80.33 — Un échec réseau mérite-t-il un nouvel essai immédiat ?
+ * Oui, une fois : un téléphone qui sort de veille échoue souvent au premier
+ * appel puis réussit au second. Au-delà, on laisse la reprise espacée faire son
+ * travail (30 s → 10 min) sans marteler le réseau.
+ */
+export function shouldRetrySyncNow(kind: SyncFailureKind, attempt: number): boolean {
+  return kind === 'network' && attempt < 1;
+}
+
+/**
+ * v80.33 — Rejoue **une fois** une opération qui a échoué pour une raison
+ * réseau, puis rend le dernier résultat tel quel. Aucune écriture n'est
+ * annulée entre les deux essais : c'est l'appelant qui décide de ce qu'il
+ * garde (ici, la file de synchronisation reste intacte).
+ */
+export async function withNetworkRetry<T extends { ok: boolean; errorMessage?: string }>(
+  run: () => Promise<T>,
+  options?: { delayMs?: number }
+): Promise<T> {
+  const delayMs = options?.delayMs ?? 900;
+  let attempt = 0;
+  let result = await run();
+  while (!result.ok && shouldRetrySyncNow(classifySyncFailure(result.errorMessage), attempt)) {
+    attempt += 1;
+    if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
+    result = await run();
+  }
+  return result;
 }

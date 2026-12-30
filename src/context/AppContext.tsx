@@ -88,9 +88,14 @@ import { forgetCloudLogin, rememberCloudLogin } from '../lib/cloudSessionRepair'
 // v80.18 — messages de synchronisation : calmes, jamais techniques, jamais répétés.
 import {
   canAttemptSync,
+  classifySyncFailure,
+  isNetworkFailure,
   nextSyncDelayMs,
   safeSyncMessage,
+  safeToastText,
+  SYNC_OFFLINE_MESSAGE,
   syncOutcomeMessage,
+  toastDedupeKey,
   type SyncTrigger,
 } from '../lib/syncFeedback';
 // v75.0 — l’identité Cloud est vérifiée par le serveur (GoTrue + PBKDF2 en base).
@@ -1063,12 +1068,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
    */
   const lastToastRef = useRef<{ text: string; at: number }>({ text: '', at: 0 });
 
+  /**
+   * v80.33 — « Pourquoi le message s'affiche, trouve la cause et élimine-la. »
+   *
+   * Dernier verrou avant l'écran : **aucun** texte contenant un détail technique
+   * (nom de service, « Failed to fetch », « erreur réseau »…) ne peut devenir un
+   * bandeau, quel que soit l'appelant. Le texte d'origine part au journal de
+   * diagnostic, l'élève lit une phrase calme qui dit que rien n'est perdu.
+   *
+   * L'anti-doublon compare désormais une forme normalisée (casse, accents,
+   * espaces, ponctuation finale) : deux échecs successifs qui ne diffèrent que
+   * par le détail technique produisent un seul bandeau, pas deux empilés.
+   */
   const notify = useCallback((text: string, tone: ToastMessage['tone'] = 'info') => {
     const now = Date.now();
-    if (lastToastRef.current.text === text && now - lastToastRef.current.at < 8000) return;
-    lastToastRef.current = { text, at: now };
+    const safeText = safeToastText(text);
+    if (safeText !== text) {
+      // Détail conservé pour le diagnostic, jamais affiché.
+      console.warn('[nova] message technique masqué à l’écran :', text);
+    }
+    const key = toastDedupeKey(safeText);
+    if (lastToastRef.current.text === key && now - lastToastRef.current.at < 8000) return;
+    lastToastRef.current = { text: key, at: now };
     const id = `toast-${now}-${Math.random().toString(36).slice(2, 6)}`;
-    setToasts((prev) => [...prev.slice(-3), { id, text, tone }]);
+    setToasts((prev) => [...prev.filter((t) => toastDedupeKey(t.text) !== key).slice(-3), { id, text: safeText, tone }]);
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 4200);
@@ -2714,7 +2737,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const result = await syncStateWithSupabase(state, activeProfile);
       if (!result.ok) {
         setSyncingNow(false);
-        setSyncFailed(true);
+        const kind = classifySyncFailure(result.errorMessage);
+        // v80.33 — une coupure réseau n'est pas une erreur de l'application :
+        // la pastille reste « en attente » (calme) et rien ne s'affiche.
+        setSyncFailed(kind !== 'network');
         // Reprise espacée : plus de boucle toutes les 1,5 s.
         syncAttemptsRef.current = {
           failures: syncAttemptsRef.current.failures + 1,
@@ -2724,8 +2750,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         void reportCloudIncident({
           stage: 'sync',
           code: (result.errorMessage ?? 'réseau indisponible').slice(0, 180),
-          detail: { trigger, failures: syncAttemptsRef.current.failures },
+          detail: { trigger, failures: syncAttemptsRef.current.failures, kind },
         });
+        if (isNetworkFailure(result.errorMessage)) {
+          // Rien n'est perdu : la file reste intacte, la reprise est programmée.
+          if (trigger === 'manual') announce(SYNC_OFFLINE_MESSAGE, 'warning');
+          return;
+        }
         announce(syncOutcomeMessage({ trigger, ok: false }), 'warning');
         return;
       }

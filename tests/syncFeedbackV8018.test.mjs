@@ -154,7 +154,11 @@ test('la reprise automatique est silencieuse et espacée', () => {
 
 test('deux bandeaux identiques ne peuvent plus s’empiler', () => {
   assert.match(context, /lastToastRef/);
-  assert.match(context, /lastToastRef\.current\.text === text && now - lastToastRef\.current\.at < 8000/);
+  // v80.33 — la comparaison passe par une forme normalisée : deux textes qui ne
+  // diffèrent que par la casse, les accents, les espaces ou la ponctuation
+  // finale sont reconnus comme le même bandeau.
+  assert.match(context, /const key = toastDedupeKey\(safeText\)/);
+  assert.match(context, /lastToastRef\.current\.text === key && now - lastToastRef\.current\.at < 8000/);
 });
 
 test('aucun écran ne réaffiche un message de synchronisation technique', () => {
