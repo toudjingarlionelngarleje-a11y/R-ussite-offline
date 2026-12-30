@@ -250,6 +250,25 @@
     }
   }
 
+  /**
+   * v80.33 — dans l'application installée, le manifeste de version n'est pas
+   * embarqué (c'est voulu : sinon l'application se comparerait à elle-même).
+   * Sans manifeste, l'empreinte écrite en dur dans cette page ne décrit pas
+   * l'APK de l'appareil : on la masque plutôt que d'afficher un chiffre faux.
+   * Sur le site, le manifeste répond et l'empreinte reste exacte.
+   */
+  function hideStaleFingerprint() {
+    var sha = document.getElementById('sha-line');
+    var version = document.getElementById('apk-version-line');
+    var localApp =
+      location.protocol === 'file:' ||
+      location.hostname === '127.0.0.1' ||
+      location.hostname.indexOf('appassets') >= 0;
+    if (!localApp) return;
+    if (sha) sha.textContent = 'empreinte publiée sur le site (voir /get/reussite-offline.apk.sha256)';
+    if (version) version.textContent = 'Application installée';
+  }
+
   function expectedSha() {
     var line = document.getElementById('sha-line');
     if (!line) return '';
@@ -457,7 +476,9 @@
     setupInPageDownload();
     // Les adresses de téléchargement et l’empreinte viennent du manifeste ; la
     // page reste utilisable si le réseau est absent (valeurs statiques).
-    loadReleaseManifest();
+    loadReleaseManifest().then((manifest) => {
+      if (!manifest) hideStaleFingerprint();
+    });
     renderDiagnostics();
     setupInstallButton();
   }
