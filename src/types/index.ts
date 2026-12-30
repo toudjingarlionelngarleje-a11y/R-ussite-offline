@@ -218,6 +218,12 @@ export interface UserProfile {
   premiumUntil?: string;
   premiumPlan?: PremiumPlanId;
   premiumSince?: string;
+  /**
+   * v80.34 — dernière modification **locale** du plan (ISO). Sert d'arbitre face
+   * à `updated_at` de la fiche Cloud : le Cloud gagne s'il a changé après cette
+   * date, sinon l'appareil garde son activation (paiement déclaré hors ligne).
+   */
+  planChangedAt?: string;
   createdAt: string;
   onboardingCompleted: boolean;
   /**

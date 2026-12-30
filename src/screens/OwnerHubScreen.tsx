@@ -373,8 +373,12 @@ export const OwnerHubScreen: React.FC = () => {
     plan: 'gratuit' | 'premium';
     streak_days: number;
   }> =
-    tursoRows.length > 0
-      ? tursoRows.map((row) => ({
+    // v80.34 — « J'offre Premium et la ligne reste sur Gratuit. » La table lisait
+    // d'abord Turso, qui est un **miroir** : le plan modifié dans Supabase par la
+    // console n'y apparaissait qu'après une nouvelle copie. La fiche Supabase fait
+    // donc foi ; Turso ne sert que de secours quand elle est illisible.
+    consoleRows.length > 0
+      ? consoleRows.map((row) => ({
           id: row.id,
           email: row.email,
           name: row.name,
@@ -382,8 +386,8 @@ export const OwnerHubScreen: React.FC = () => {
           plan: row.plan,
           streak_days: row.streakDays,
         }))
-      : consoleRows.length > 0
-      ? consoleRows.map((row) => ({
+      : tursoRows.length > 0
+      ? tursoRows.map((row) => ({
           id: row.id,
           email: row.email,
           name: row.name,
@@ -467,10 +471,26 @@ export const OwnerHubScreen: React.FC = () => {
     }
   };
 
+  /**
+   * v80.34 — « Lorsque je l'offre à quelqu'un le plan doit passer de gratuit à
+   * premium. »
+   *
+   * Trois choses sont désormais faites à chaque changement, au lieu d'une :
+   *   1. le serveur écrit le plan (`owner_update_user`, ou la mise à jour directe
+   *      en secours) ;
+   *   2. la ligne affichée est **remplacée par la réponse du serveur**, puis la
+      liste est relue — la table ne peut plus rester sur l'ancien plan ;
+   *   3. l'appareil du Propriétaire, s'il détient aussi ce compte, l'apprend à sa
+   *      prochaine synchronisation : la fiche Cloud fait foi (v80.34, `mergePlan`).
+   *
+   * Le message dit explicitement le passage gratuit → premium (ou l'inverse).
+   */
   const handleUpdateCloudUser = async (
     userId: string,
     patch: { role?: AccountRole; plan?: 'gratuit' | 'premium' }
   ) => {
+    const target = managedUsers.find((user) => user.id === userId);
+    const name = target?.name || target?.email || 'ce compte';
     // v80.12 — le serveur applique le changement avec la session du Propriétaire.
     const res = await runOwnerUpdateUser(userId, patch);
     if (!res.ok) {
@@ -479,12 +499,30 @@ export const OwnerHubScreen: React.FC = () => {
         notify(`Erreur mise à jour utilisateur : ${describeOwnerConsoleError(res.error)}`, 'error');
         return;
       }
-      notify('👑 Compte utilisateur mis à jour dans Supabase !', 'success');
+      notify(
+        patch.plan === 'premium'
+          ? `⭐ Premium offert à ${name} : son plan passe de gratuit à premium.`
+          : patch.plan === 'gratuit'
+          ? `${name} repasse au plan gratuit.`
+          : `👑 Compte de ${name} mis à jour dans Supabase.`,
+        'success'
+      );
       void refreshCloudSnapshot();
+      void refreshOwnerUsers();
       return;
     }
+    // La réponse du serveur contient déjà la liste à jour : elle remplace l'affichage.
     setConsoleResult(res);
-    notify('👑 Compte utilisateur mis à jour dans le Cloud.', 'success');
+    notify(
+      patch.plan === 'premium'
+        ? `⭐ Premium offert à ${name} : son plan passe de gratuit à premium, dans le Cloud comme dans l’application.`
+        : patch.plan === 'gratuit'
+        ? `${name} repasse au plan gratuit (ses cours et sa progression sont conservés).`
+        : `👑 Compte de ${name} mis à jour dans le Cloud.`,
+      'success'
+    );
+    // Relecture complète : la liste ne dépend plus d'une copie Turso plus ancienne.
+    void refreshOwnerUsers();
   };
 
   const handleDeleteCloudContent = async (id: string) => {
