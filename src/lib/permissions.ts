@@ -1,5 +1,5 @@
 /**
- * v56.0 — Autorisations de l’application, dans l’esprit de Duolingo.
+ * v56.0 — Autorisations de l’application : notifications, micro, stockage.
  *
  * Trois demandes, chacune expliquée avant d’être déclenchée :
  *  • **Notifications** — rappels de série et alertes du propriétaire ;

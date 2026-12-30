@@ -29,11 +29,18 @@ const TONE: Record<PermissionStatus, string> = {
 };
 
 /**
- * v50.0 — Fenêtre d’autorisations « comme Duolingo ».
+ * v50.0 — Fenêtre d’autorisations de l’application.
+ * v80.35 — « Demander l’autorisation des rappels après la première session,
+ * sans citer d’autre application. »
  *
  * Trois demandes expliquées, chacune activable séparément, avec un refus
- * toujours possible. Elle s’ouvre une seule fois après la création du compte,
- * puis reste accessible depuis le bouton « Autorisations » et le panneau APK.
+ * toujours possible. Elle ne s’ouvre plus à la connexion : elle attend que
+ * l’élève ait **terminé sa première session** (le résultat est plus juste : on
+ * sait alors ce que les rappels apportent), une seule fois par appareil. Elle
+ * reste accessible depuis le bouton « Autorisations » et le panneau APK.
+ *
+ * Le texte ne compare plus l’application à un autre produit : il dit seulement
+ * ce que chaque autorisation apporte ici.
  */
 export const PermissionsDialog: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
   const { notify } = useApp();
@@ -175,8 +182,8 @@ export const PermissionsDialog: React.FC<{ open: boolean; onClose: () => void }>
         </div>
 
         <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
-          Comme sur Duolingo, ces autorisations rendent l’application plus utile — mais aucune n’est obligatoire.
-          Tu gardes le contrôle, et rien n’est demandé sans ton accord.
+          Ta première session est terminée : c’est le bon moment pour choisir. Ces autorisations rendent
+          l’application plus utile — mais aucune n’est obligatoire, et un refus ne bloque rien.
         </p>
 
         <div className="mt-3 space-y-2.5">

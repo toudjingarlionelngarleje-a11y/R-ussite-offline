@@ -11,13 +11,13 @@ famille par famille. Ne pas modifier à la main : relancer le script.
 | --- | --- |
 | Familles de contenu | **57** |
 | Modules importés par `index.ts` | **59** |
-| Code de données compilé (minifié) | **7,60 Mo** |
-| Objets instanciés au démarrage | **57 640** |
+| Code de données compilé (minifié) | **7,61 Mo** |
+| Objets instanciés au démarrage | **57 650** |
 | Matières distinctes couvertes (union des familles) | **161** |
 | Poids compilé de l’**agrégat** `index.ts` | **6,48 Mo** |
-| Objets instanciés par l’**agrégat** | **859 736** |
-| Évaluation de l’agrégat (poste de mesure) | **4 950 ms** |
-| Mémoire vive de l’agrégat | **1 433 Mo** |
+| Objets instanciés par l’**agrégat** | **859 746** |
+| Évaluation de l’agrégat (poste de mesure) | **5 306 ms** |
+| Mémoire vive de l’agrégat | **1 436 Mo** |
 
 ## Les 25 familles les plus lourdes
 
@@ -67,7 +67,7 @@ dans `app-release.json` et dans le README (à une version de décalage près) :
 | Tableau agrégé | Éléments |
 | --- | --- |
 | `CHAPTERS` | 250 000 |
-| `QUESTIONS` | 150 145 |
+| `QUESTIONS` | 150 148 |
 | `COURSES` | 150 000 |
 | `FICHES` | 150 000 |
 | `FLASHCARDS` | 149 075 |
@@ -75,7 +75,7 @@ dans `app-release.json` et dans le README (à une version de décalage près) :
 | `REVISION_EXPRESS_PATHS` | 250 |
 | `REVISION_PATHS` | 250 |
 | `SUBJECTS` | 250 |
-| `EXAMS` | 115 |
+| `EXAMS` | 122 |
 
 ## Ce que cela implique pour le découpage (lot B)
 

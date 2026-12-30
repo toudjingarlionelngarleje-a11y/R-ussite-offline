@@ -1,20 +1,21 @@
 {
-  "releaseId": "v80.34",
-  "version": "80.34",
-  "code": 142,
+  "releaseId": "v80.35",
+  "version": "80.35",
+  "code": 143,
   "releasedAt": "2026-11-22",
   "counts": {
     "subjects": 250,
     "chapters": 250000,
     "courses": 150000,
     "fiches": 150000,
-    "questions": 150145,
+    "questions": 150148,
     "flashcards": 149075,
     "annales": 9570,
-    "exams": 115,
+    "exams": 122,
     "languages": 50
   },
   "highlights": [
+    "Élèves hors des espaces réservés, contenu vérifié, écran allégé (v80.35) — le routeur rendait « Espace enseignant », « Admin & Qualité » et la console Propriétaire sans aucun contrôle, et le menu proposait ces entrées à tous les comptes : un élève pouvait ouvrir l’atelier enseignant (créer et publier des questions), le tableau de bord Administrateur et le centre de sécurité. Le rôle est désormais arbitré en un seul endroit, comme le plan : la fiche Cloud fait foi, un rôle « owner » ne peut jamais venir d’une fiche, et trois verrous s’appliquent (menu, routeur, écran) avec une carte « accès réservé » qui ne touche à aucune donnée. Le catalogue a été audité par un script : 250 matières, 250 000 chapitres, 150 000 cours, 150 000 fiches, 150 148 QCM, 9 570 annales, 122 examens — les 7 parcours d’examen cités par 880 QCM sont maintenant déclarés, l’annale de SVT ne pointe plus vers un chapitre inexistant, l’annale de philosophie est complétée, et plus aucune question n’est posée deux fois dans une même matière. Le menu perd ses doublons (Favoris & Notes, Stockage & synchronisation), « Pare-feu & Antivirus » n’est plus proposé aux élèves, les bannières d’installation et de mise à jour tiennent sur une ligne et ne s’affichent que sur le tableau de bord, les autorisations sont demandées après la première session (sans citer d’autre application), les « 0 » deviennent des invitations à commencer, et l’objectif de score est écrit noir sur blanc : « Objectif de score : 95 % (19/20) ».",
     "Premium offert qui tient vraiment, et alerte à chaque achat (v80.34) — offrir Premium depuis la console ne changeait pas durablement le plan : le serveur écrivait bien `plan = 'premium'`, mais l’appareil de l’élève poussait son profil local complet à la synchronisation suivante — plan gratuit compris — et la fiche redevenait gratuite. En plus, la table du Propriétaire lisait d’abord Turso, un miroir, donc la ligne continuait d’afficher « Gratuit ». Désormais le plan est arbitré en un seul endroit : la fiche Cloud fait foi dès qu’elle a changé après la dernière modification locale, l’appareil l’adopte et l’élève lit « Ton accès Réussite Plus vient d’être activé » ; une activation locale plus récente (paiement déclaré hors connexion) n’est jamais écrasée, et le retour au gratuit décidé par le Propriétaire est respecté. La console affiche la fiche Supabase avant le miroir Turso, relit la liste après chaque changement et annonce « Premium offert à … : son plan passe de gratuit à premium ». Côté achats : tant que le Propriétaire a l’application ouverte, les demandes de paiement sont relues toutes les 60 s, au retour sur l’onglet et à la reprise du réseau — chaque nouvelle demande devient une notification (cloche + bandeau) avec le montant, la méthode et la référence. Aucune donnée n’est supprimée : cours, notes et progression restent intacts.",
     "Plus aucun bandeau d’erreur technique pendant la synchronisation (v80.33) — la capture de l’application installée montrait deux bandeaux rouges empilés : « Erreur de synchronisation Supabase : Erreur réseau Supabase. Tes données restent sauvegardées sur cet appareil. » Cette phrase n’existe plus dans le code depuis la v80.18 : elle ne peut sortir que d’une version installée plus ancienne ou d’un ancien paquet encore en cache. Trois verrous sont désormais posés. Un filtre à l’entrée du système de bandeaux remplace tout texte technique (nom de service, « Failed to fetch », « JWT », « RLS »…) par une phrase calme qui dit que rien n’est perdu ; la comparaison des doublons ignore casse, accents, espaces et ponctuation, donc deux échecs successifs ne font qu’un seul bandeau. Enfin la cause du déclencheur est traitée : un échec réseau n’est plus compté comme une erreur — la pastille reste « Synchronisation en attente », rien ne s’affiche — et la synchronisation est rejouée une fois, car un téléphone qui sort de veille rate souvent son premier appel. Un refus d’identité ou une vraie panne serveur restent signalés calmement. Aucune donnée n’est touchée : la file de synchronisation n’est jamais vidée par un échec, et les cours, notes et progrès restent sur l’appareil.",
     "Tableau de bord réellement aligné (v80.32) — la v80.31 avait corrigé les largeurs et les en-têtes, mais les deux colonnes restaient deux piles indépendantes : trois cartes à gauche contre deux à droite, donc la colonne de droite s’arrêtait bien avant la gauche et laissait un grand vide sous « Accès rapides ». Désormais les deux colonnes sont des sous-grilles des mêmes rangées (`grid-rows-subgrid`) : le défi quotidien et la prochaine session partagent la première rangée, « Langues à apprendre » et « Accès rapides » la seconde, et cette seconde rangée s’étire (`1fr`) pour que les deux cartes finissent exactement sur la même ligne — les quatre raccourcis grandissent avec elle au lieu de laisser du blanc. « Tes matières prioritaires » devient une bande pleine largeur sous les deux colonnes, avec quatre fiches par rangée au lieu de deux, ses bords tombant sur les bords extérieurs de la grille. Une seule échelle d’espacement (20 px sur mobile, 24 px sur desktop) et des tests qui verrouillent la structure (deux cartes par colonne, sous-grilles, bande hors colonnes) pour que le défaut ne puisse pas revenir.",
@@ -43,12 +44,12 @@
     "Contrôles (v80.21) — suite complète au vert (351 tests, dont 16 dédiés au mot de passe du propriétaire : forme de la clé, empreinte PBKDF2, droits SQL, verrouillage, consommation, montage de l’interface), typage 0 erreur, build dans les budgets. Récupération prouvée en base sur un compte de test créé puis supprimé : mot de passe bcrypt et PBKDF2 réécrits, ancien refusé, clé consommée, cinq essais ratés bloqués. APK publié : versionCode 129 / versionName 80.21 (3 815 758 octets, signature v2 + v3)."
   ],
   "apk": {
-    "version": "80.34",
-    "versionCode": 142,
-    "bytes": 3828136,
-    "sha256": "f14d39cd2a5ff8e6cdecc698f20dbb06a043a33ab7bdf6ccd593dc7d3f0d9817",
+    "version": "80.35",
+    "versionCode": 143,
+    "bytes": 3836324,
+    "sha256": "542b7aa5e659f884a9c0d7624f80af6daf77d0996a437f3ee126b62db2e6037f",
     "path": "/get/reussite-offline.apk",
-    "versionedPath": "/downloads/reussite-offline-142.apk",
+    "versionedPath": "/downloads/reussite-offline-143.apk",
     "sizeLabel": "3,8 Mo"
   },
   "windows": {

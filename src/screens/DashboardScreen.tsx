@@ -24,6 +24,13 @@ import { CHAPTERS, EXAMS, SUBJECTS, useApp } from '../context/AppContext';
 import { chapterById, countBySubject } from '../data/catalogueIndex';
 import { buildAdaptiveRecommendations } from '../lib/adaptiveEngine';
 import { daysUntil, formatIsoDate } from '../lib/planner';
+// v80.35 — « Remplacer les « 0 » par une invitation à commencer » et
+// « Préciser « Objectif : 95 % » ».
+import {
+  metricOrInvitation,
+  notesLabel,
+  targetScoreLabel,
+} from '../lib/emptyStates';
 import { computeStreak, hasStudiedToday, nextMilestone, STREAK_MILESTONES } from '../lib/notifications';
 import { isCardDue } from '../lib/sm2';
 import { FLASHCARDS, REVISION_EXPRESS_PATHS, REVISION_PATHS } from '../data';
@@ -57,7 +64,7 @@ export const DashboardScreen: React.FC = () => {
   const mistakeIds = getMistakeQuestionIds();
   const todayIso = formatIsoDate(new Date());
   const dailyDone = state.dailyChallengeCompletedDate === todayIso;
-  // v48.0 — série de travail (streak) affichée comme chez Duolingo.
+  // v48.0 — série de travail (streak) : régularité, pas compétition.
   const streakDays = useMemo(() => computeStreak(state.sessions), [state.sessions]);
   const workedToday = useMemo(() => hasStudiedToday(state.sessions), [state.sessions]);
   const target = nextMilestone(streakDays);
@@ -147,8 +154,13 @@ export const DashboardScreen: React.FC = () => {
             <h1 className="mt-2.5 text-2xl font-extrabold sm:text-3xl">
               Bonjour {activeProfile?.name.split(' ')[0] ?? 'Étudiant'} 👋
             </h1>
-            <p className="mt-1 text-sm text-blue-100">
-              Objectif : {activeProfile?.targetScore ?? 75} % · {downloadedCount} packs/contenus prêts
+            <p className="mt-1 text-sm font-semibold text-blue-50" data-testid="dashboard-target-score">
+              {targetScoreLabel(activeProfile?.targetScore)}
+            </p>
+            <p className="mt-0.5 text-xs text-blue-100">
+              {downloadedCount > 0
+                ? `${downloadedCount} contenu${downloadedCount > 1 ? 's' : ''} prêt${downloadedCount > 1 ? 's' : ''} hors connexion`
+                : 'Télécharge ta première matière pour réviser sans réseau'}
             </p>
           </div>
           <div className="flex items-center gap-3 rounded-2xl bg-white/15 px-4 py-3 backdrop-blur">
@@ -157,12 +169,14 @@ export const DashboardScreen: React.FC = () => {
               <p className="mt-1 text-[11px] font-medium text-blue-100">avant l’épreuve</p>
             </div>
             <div className="h-9 w-px bg-white/25" />
-            <div className="text-center">
+            <div className="min-w-[78px] text-center">
               <p className="flex items-center justify-center gap-1 text-2xl font-extrabold leading-none text-amber-300">
-                <Flame className="h-5 w-5" />
-                {state.streakDays}
+                <Flame className="h-5 w-5 shrink-0" />
+                {streakDays > 0 ? streakDays : '—'}
               </p>
-              <p className="mt-1 text-[11px] font-medium text-blue-100">jours réguliers</p>
+              <p className="mt-1 text-[11px] font-medium text-blue-100">
+                {streakDays > 0 ? 'jours réguliers' : 'lance ta série'}
+              </p>
             </div>
           </div>
         </div>
@@ -188,7 +202,7 @@ export const DashboardScreen: React.FC = () => {
       </section>
 
 
-      {/* v48.0 — Carte « Ma série » (rappels façon Duolingo) */}
+      {/* v48.0 — Carte « Ma série » : un rappel doux, jamais culpabilisant */}
       <section className={`hc-card rounded-2xl border p-5 shadow-sm ${streakTone}`}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
@@ -341,45 +355,68 @@ export const DashboardScreen: React.FC = () => {
         </div>
       </section>
 
-      {/* KPI Cards */}
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      {/* KPI Cards — v80.35 : plus de « 0 » nu, et des cartes de même hauteur.
+          Chaque mesure sans donnée affiche une invitation courte ; la ligne
+          d'explication occupe une hauteur fixe, donc les cinq cartes restent
+          alignées même quand une valeur passe sur deux lignes. */}
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-5" data-testid="dashboard-kpis">
         {[
           {
             label: 'Taux de réussite',
-            value: `${stats.avgRate} %`,
-            sub: `${stats.totalSessions} session(s) réalisée(s)`,
+            ...metricOrInvitation({
+              key: 'rate',
+              realValue: `${stats.avgRate} %`,
+              realSub: `${stats.totalSessions} session${stats.totalSessions > 1 ? 's' : ''} réalisée${stats.totalSessions > 1 ? 's' : ''}`,
+              isEmpty: stats.totalSessions === 0,
+            }),
             icon: TrendingUp,
             tone: 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300',
             onClick: () => navigate('stats'),
           },
           {
             label: 'Temps de révision',
-            value: `${stats.totalMinutes} min`,
-            sub: `Objectif : ${activeProfile?.dailyMinutes ?? 45} min/jour`,
+            ...metricOrInvitation({
+              key: 'time',
+              realValue: `${stats.totalMinutes} min`,
+              realSub: `Objectif : ${activeProfile?.dailyMinutes ?? 45} min/jour`,
+              isEmpty: stats.totalSessions === 0,
+            }),
             icon: Clock,
             tone: 'text-blue-700 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-300',
             onClick: () => navigate('stats'),
           },
           {
             label: 'Questions à revoir',
-            value: `${mistakeIds.length}`,
-            sub: 'Erreurs & marquées difficiles',
+            ...metricOrInvitation({
+              key: 'mistakes',
+              realValue: `${mistakeIds.length}`,
+              realSub: 'Erreurs & marquées difficiles',
+              isEmpty: mistakeIds.length === 0,
+            }),
             icon: AlertCircle,
             tone: 'text-amber-700 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-300',
             onClick: () => navigate('mistakes'),
           },
           {
             label: 'Flashcards du jour',
-            value: `${dueFlashcardsCount}`,
-            sub: 'Répétition espacée',
+            ...metricOrInvitation({
+              key: 'cards',
+              realValue: `${dueFlashcardsCount}`,
+              realSub: 'Répétition espacée',
+              isEmpty: dueFlashcardsCount === 0,
+            }),
             icon: Layers,
             tone: 'text-purple-700 bg-purple-50 dark:bg-purple-950/60 dark:text-purple-300',
             onClick: () => navigate('flashcards'),
           },
           {
             label: 'Parcours guidés',
-            value: `${startedPathCount}/${REVISION_PATHS.length + REVISION_EXPRESS_PATHS.length}`,
-            sub: 'Complet 7 j ou express 3 j',
+            ...metricOrInvitation({
+              key: 'paths',
+              realValue: `${startedPathCount}/${REVISION_PATHS.length + REVISION_EXPRESS_PATHS.length}`,
+              realSub: 'Complet 7 j ou express 3 j',
+              isEmpty: startedPathCount === 0,
+            }),
             icon: Compass,
             tone: 'text-indigo-700 bg-indigo-50 dark:bg-indigo-950/60 dark:text-indigo-300',
             onClick: () => navigate('revision-paths'),
@@ -391,20 +428,25 @@ export const DashboardScreen: React.FC = () => {
               key={kpi.label}
               type="button"
               onClick={kpi.onClick}
-              className="hc-card rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900"
+              data-empty={kpi.empty ? 'true' : 'false'}
+              className="hc-card flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <div className="flex items-start justify-between gap-2">
+                <span className="min-w-0 text-xs font-semibold leading-snug text-slate-500 dark:text-slate-400">
                   {kpi.label}
                 </span>
-                <span className={`rounded-lg p-1.5 ${kpi.tone}`}>
+                <span className={`shrink-0 rounded-lg p-1.5 ${kpi.tone}`}>
                   <Icon className="h-4 w-4" />
                 </span>
               </div>
-              <p className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white">
+              <p
+                className={`mt-2 min-h-[2.1rem] text-[19px] font-extrabold leading-tight ${
+                  kpi.empty ? 'text-slate-700 dark:text-slate-200' : 'text-slate-900 dark:text-white'
+                }`}
+              >
                 {kpi.value}
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{kpi.sub}</p>
+              <p className="mt-auto text-[11px] leading-snug text-slate-500 dark:text-slate-400">{kpi.sub}</p>
             </button>
           );
         })}
@@ -658,8 +700,8 @@ export const DashboardScreen: React.FC = () => {
               {[
                 { label: 'Examen blanc', sub: 'Chrono réel', screen: 'mock-exam' as const },
                 { label: 'Annales', sub: 'Banque filtrable', screen: 'annales' as const },
-                { label: 'Téléchargements', sub: `${downloadedCount} prêts`, screen: 'downloads' as const },
-                { label: 'Mes notes', sub: `${state.notes.length} note(s)`, screen: 'notes' as const },
+                { label: 'Téléchargements', sub: downloadedCount > 0 ? `${downloadedCount} prêt${downloadedCount > 1 ? 's' : ''}` : 'À télécharger', screen: 'downloads' as const },
+                { label: 'Mes notes', sub: notesLabel(state.notes.length), screen: 'notes' as const },
               ].map((qa) => (
                 <button
                   key={qa.label}
@@ -716,12 +758,12 @@ export const DashboardScreen: React.FC = () => {
                 className="flex h-full items-start justify-between gap-3 rounded-xl border border-slate-200 p-3.5 text-left transition hover:border-blue-400 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/70"
               >
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex min-w-0 items-start gap-2">
                     <span
-                      className="h-3 w-3 shrink-0 rounded-full"
+                      className="mt-1.5 h-3 w-3 shrink-0 rounded-full"
                       style={{ backgroundColor: subj.color }}
                     />
-                    <span className="min-w-0 break-words text-sm font-bold text-slate-900 dark:text-white">
+                    <span className="line-clamp-2 min-h-[2.5rem] min-w-0 break-words text-sm font-bold leading-5 text-slate-900 dark:text-white">
                       {subj.name}
                     </span>
                   </div>

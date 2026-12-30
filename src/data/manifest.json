@@ -3,19 +3,19 @@
   "source": "src/data/index.ts",
   "aggregate": {
     "module": "index.ts",
-    "exportBytes": 6790246,
-    "items": 859736,
+    "exportBytes": 6798015,
+    "items": 859746,
     "arrays": {
       "ANNALES": 9570,
       "CHAPTERS": 250000,
       "CLASS_LEVELS": 17,
       "COUNTRIES": 21,
       "COURSES": 150000,
-      "EXAMS": 115,
+      "EXAMS": 122,
       "FICHES": 150000,
       "FLASHCARDS": 149075,
       "PREMIERE_STREAM_LEVELS": 2,
-      "QUESTIONS": 150145,
+      "QUESTIONS": 150148,
       "REVISION_EXPRESS_PATHS": 250,
       "REVISION_PATHS": 250,
       "SCHOOL_CYCLES": 3,
@@ -29,9 +29,9 @@
   "totals": {
     "families": 57,
     "modules": 59,
-    "exportBytes": 7966670,
-    "sourceBytes": 995858,
-    "items": 57640,
+    "exportBytes": 7974443,
+    "sourceBytes": 1004374,
+    "items": 57650,
     "subjects": 161
   },
   "families": [
@@ -1072,8 +1072,8 @@
       "modules": [
         "extendedContent.ts"
       ],
-      "sourceBytes": 77670,
-      "exportBytes": 72043,
+      "sourceBytes": 77763,
+      "exportBytes": 72040,
       "items": 74,
       "subjectCount": 8,
       "subjects": [
@@ -1193,12 +1193,38 @@
         "extensionV44/index.ts"
       ],
       "sourceBytes": 367,
-      "exportBytes": 44382,
+      "exportBytes": 44673,
       "items": 16,
       "subjectCount": 0,
       "subjects": [],
       "arrays": {
         "V44_TREATMENTS": 16
+      },
+      "errors": []
+    },
+    {
+      "family": "questions",
+      "modules": [
+        "questions.ts"
+      ],
+      "sourceBytes": 41708,
+      "exportBytes": 38978,
+      "items": 44,
+      "subjectCount": 9,
+      "subjects": [
+        "culture_gen",
+        "cybersecurite",
+        "droit",
+        "economie",
+        "gestion_projet",
+        "maths",
+        "philo",
+        "physique",
+        "svt"
+      ],
+      "arrays": {
+        "ANNALES": 10,
+        "QUESTIONS": 34
       },
       "errors": []
     },
@@ -1229,32 +1255,6 @@
       "errors": []
     },
     {
-      "family": "questions",
-      "modules": [
-        "questions.ts"
-      ],
-      "sourceBytes": 37284,
-      "exportBytes": 34690,
-      "items": 41,
-      "subjectCount": 9,
-      "subjects": [
-        "culture_gen",
-        "cybersecurite",
-        "droit",
-        "economie",
-        "gestion_projet",
-        "maths",
-        "philo",
-        "physique",
-        "svt"
-      ],
-      "arrays": {
-        "ANNALES": 10,
-        "QUESTIONS": 31
-      },
-      "errors": []
-    },
-    {
       "family": "newSubjectsV36",
       "modules": [
         "newSubjectsV36/subjects.ts"
@@ -1281,6 +1281,54 @@
       "subjects": [],
       "arrays": {
         "LYCEE_VAGUE_LEVELS": 9
+      },
+      "errors": []
+    },
+    {
+      "family": "metadata",
+      "modules": [
+        "metadata.ts"
+      ],
+      "sourceBytes": 31258,
+      "exportBytes": 28087,
+      "items": 85,
+      "subjectCount": 26,
+      "subjects": [
+        "allemand",
+        "anglais",
+        "bases_donnees_bigdata",
+        "comptabilite",
+        "culture_gen",
+        "cybersecurite",
+        "droit",
+        "droit_ohada",
+        "economie",
+        "electronique_electrotech",
+        "espagnol",
+        "finances_publiques",
+        "francais",
+        "genie_mecanique",
+        "gestion_projet",
+        "grh_travail",
+        "histoire_geo",
+        "informatique",
+        "maths",
+        "methodo_redaction",
+        "negociation_commerce_b2b",
+        "philo",
+        "physique",
+        "reseaux_telecoms",
+        "sciences_politiques",
+        "svt"
+      ],
+      "arrays": {
+        "CHAPTERS": 12,
+        "COUNTRIES": 21,
+        "COURSES": 12,
+        "EXAMS": 11,
+        "STUDY_LEVELS": 12,
+        "SUBJECTS": 9,
+        "USER_CATEGORIES": 8
       },
       "errors": []
     },
@@ -1342,37 +1390,6 @@
         "EXTRA_COURSES": 12,
         "EXTRA_EXAMS": 4,
         "EXTRA_SUBJECTS": 6
-      },
-      "errors": []
-    },
-    {
-      "family": "metadata",
-      "modules": [
-        "metadata.ts"
-      ],
-      "sourceBytes": 27259,
-      "exportBytes": 24890,
-      "items": 78,
-      "subjectCount": 9,
-      "subjects": [
-        "culture_gen",
-        "cybersecurite",
-        "droit",
-        "economie",
-        "gestion_projet",
-        "maths",
-        "philo",
-        "physique",
-        "svt"
-      ],
-      "arrays": {
-        "CHAPTERS": 12,
-        "COUNTRIES": 21,
-        "COURSES": 12,
-        "EXAMS": 4,
-        "STUDY_LEVELS": 12,
-        "SUBJECTS": 9,
-        "USER_CATEGORIES": 8
       },
       "errors": []
     },

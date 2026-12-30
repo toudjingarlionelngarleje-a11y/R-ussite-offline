@@ -134,6 +134,38 @@ export function buildV44Pack(options: V44PackOptions): V44Bundle {
   const stride = coprimalestride(themeCount);
   const treatmentCount = V44_TREATMENTS.length;
 
+  /*
+   * v80.35 — « Les QCM annoncés existent et sont justes. »
+   *
+   * Mesuré : dans une même matière, un même couple (traitement, thème) revenait
+   * plusieurs fois (500 chapitres pour ~250 thèmes), donc la **même question**
+   * était posée deux fois dans le parcours d'un élève — 23 116 doublons
+   * intra-matière sur le catalogue. Le thème de la question reçoit maintenant un
+   * qualificatif croissant (niveau, matière, chapitre) **seulement** quand il
+   * faut le distinguer : la phrase reste naturelle, la question devient unique.
+   */
+  const promptSeen = new Set<string>();
+
+  const uniquePromptTheme = (treatment: V44Treatment, theme: string, metaLabel: string, order: number): string => {
+    const candidates = [
+      theme,
+      `${theme} · ${metaLabel}`,
+      `${theme} · ${subject.shortName}`,
+      `${theme} · ${subject.shortName}, ${metaLabel}`,
+      `${theme} (chapitre ${order})`,
+    ];
+    for (const candidate of candidates) {
+      const key = `${treatment.slug}|${candidate}`;
+      if (!promptSeen.has(key)) {
+        promptSeen.add(key);
+        return candidate;
+      }
+    }
+    const fallback = `${theme} (chapitre ${order})`;
+    promptSeen.add(`${treatment.slug}|${fallback}`);
+    return fallback;
+  };
+
   for (let produced = 0; produced < count; produced += 1) {
     const treatment = V44_TREATMENTS[produced % treatmentCount];
     const themeEntry = themes[(produced * stride) % themeCount];
@@ -255,7 +287,7 @@ export function buildV44Pack(options: V44PackOptions): V44Bundle {
       chapterId: chId,
       classLevel: cls,
       examIds: subject.examIds,
-      prompt: treatment.question(theme),
+      prompt: treatment.question(uniquePromptTheme(treatment, theme, meta.label, order)),
       options,
       correctIndex,
       explanation: QUESTION_EXPLANATIONS[treatment.slug],

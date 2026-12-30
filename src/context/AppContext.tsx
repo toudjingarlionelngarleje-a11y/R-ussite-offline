@@ -87,6 +87,8 @@ import {
 import { forgetCloudLogin, rememberCloudLogin } from '../lib/cloudSessionRepair';
 // v80.34 — le plan du Cloud fait foi : Premium offert par le Propriétaire, paiement validé.
 import { applyAdoptedPlan, planChangeAnnouncement } from '../lib/planMerge';
+// v80.35 — ouverture / fermeture d'un espace réservé, décidée par le Propriétaire.
+import { accessChangeAnnouncement, capabilitiesFor } from '../lib/accessRoles';
 // v80.18 — messages de synchronisation : calmes, jamais techniques, jamais répétés.
 import {
   canAttemptSync,
@@ -2791,27 +2793,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // v80.34 — le Cloud a peut-être changé le plan (Premium offert par le
       // Propriétaire, paiement validé, retour au gratuit) : l'appareil l'adopte
       // et l'élève l'apprend en une phrase calme.
-      if (result.pulledPlan?.adoptedFromCloud) {
+      if (result.pulledPlan?.adoptedFromCloud || result.pulledPlan?.roleAdoptedFromCloud) {
         const previousPlan = activeProfile.plan;
+        const previousRole = activeProfile.role ?? 'user';
         const adopted = result.pulledPlan;
         setState((prev) => ({
           ...prev,
           profiles: prev.profiles.map((p) =>
             p.id === activeProfile.id
-              ? applyAdoptedPlan(p, {
-                  plan: adopted.plan,
-                  premiumUntil: adopted.premiumUntil,
-                  premiumPlan: adopted.premiumPlan,
-                  premiumSince: adopted.premiumSince,
-                  stamp: adopted.stamp,
-                  source: 'cloud',
-                  adoptedFromCloud: true,
-                })
+              ? applyAdoptedPlan(p, adopted)
               : p
           ),
         }));
         const message = planChangeAnnouncement(previousPlan, adopted.plan, adopted.premiumUntil);
         if (message) notify(message.text, message.tone);
+        // v80.35 — un rôle accordé depuis la console s'annonce aussi (une fois).
+        const accessMessage = accessChangeAnnouncement(previousRole, adopted.role);
+        if (accessMessage) notify(accessMessage.text, accessMessage.tone);
       }
       setSyncingNow(false);
       syncAttemptsRef.current = { failures: 0, lastFailureAt: null };

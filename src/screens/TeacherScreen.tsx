@@ -14,16 +14,24 @@ import { CHAPTERS, SUBJECTS, useApp } from '../context/AppContext';
 import { Difficulty, Fiche, Question, TeacherDraft } from '../types';
 // v80.22 — chapitres d’une matière indexés (plus de balayage des 250 000 chapitres).
 import { chaptersOfSubject } from '../data/catalogueIndex';
+import { capabilitiesFor } from '../lib/accessRoles';
+import { StaffGate } from '../components/StaffGate';
 
 export const TeacherScreen: React.FC = () => {
   const {
     state,
+    activeProfile,
+    isOwner,
     allQuestions,
     saveTeacherDraft,
     publishTeacherDraft,
     deleteTeacherDraft,
     notify,
   } = useApp();
+
+  // v80.35 — deuxième verrou (le premier est dans le routeur) : même si l'écran
+  // était appelé directement, un compte élève ne peut pas ouvrir l'atelier.
+  const canTeach = capabilitiesFor(activeProfile, isOwner).teacherSpace;
 
   const [tab, setTab] = useState<'create-q' | 'create-f' | 'validation' | 'analytics'>('create-q');
 
@@ -198,6 +206,8 @@ export const TeacherScreen: React.FC = () => {
     });
     setTab('validation');
   };
+
+  if (!canTeach) return <StaffGate screen="teacher" />;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">

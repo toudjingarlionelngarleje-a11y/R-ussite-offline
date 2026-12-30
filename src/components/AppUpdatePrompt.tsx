@@ -134,54 +134,48 @@ export const AppUpdatePrompt: React.FC<{ autoCheck?: boolean }> = ({ autoCheck =
         <section
           data-testid="app-update-banner"
           aria-label="Mise à jour des données disponible"
-          className="no-print mb-4 rounded-2xl border border-amber-300 bg-gradient-to-br from-amber-50 via-white to-emerald-50 p-3 shadow-sm dark:border-amber-800/70 dark:from-amber-950/40 dark:via-slate-900 dark:to-emerald-950/20"
+          title={
+            onApk
+              ? 'Une nouvelle version est disponible : tes comptes et ta progression sont conservés.'
+              : 'Une nouvelle version est disponible : recharge simplement l’application.'
+          }
+          className="no-print mb-3 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50/90 px-2.5 py-2 shadow-sm dark:border-amber-800/70 dark:bg-amber-950/40"
         >
-          <div className="flex items-start gap-2.5">
-            <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300">
-              <Sparkles className="h-5 w-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p
-                className="text-[13px] font-extrabold leading-tight text-slate-900 dark:text-white"
-                data-testid="app-update-title"
-              >
-                Mise à jour disponible — {remote.releaseId}
-              </p>
-              <p className="mt-0.5 text-[11px] font-semibold leading-snug text-slate-600 dark:text-slate-300">
-                {onApk
-                  ? 'Une nouvelle version est disponible : tes comptes et ta progression sont conservés.'
-                  : 'Une nouvelle version est disponible : recharge simplement l’application.'}
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  data-testid="app-update-open"
-                  onClick={() => setOpen(true)}
-                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-amber-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-amber-700"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Mettre à jour
-                </button>
-                <button
-                  type="button"
-                  data-testid="app-update-later-banner"
-                  onClick={() => dismissAppUpdate('later')}
-                  className="inline-flex min-h-[34px] items-center rounded-xl bg-white px-3 py-1.5 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700"
-                >
-                  Plus tard
-                </button>
-              </div>
-            </div>
-            <button
-              type="button"
-              data-testid="app-update-close-banner"
-              aria-label="Masquer la proposition de mise à jour"
-              onClick={() => dismissAppUpdate('later')}
-              className="-mr-1 -mt-1 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
+          {/* v80.35 — « Réduire les bannières d'installation et de mise à jour. »
+              Une ligne : la version, le bouton, la sortie. Le détail (taille,
+              conservation des comptes) est dans la fenêtre ouverte par le bouton. */}
+          <Sparkles className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+          <p
+            className="min-w-0 flex-1 truncate text-[12px] font-extrabold leading-tight text-slate-900 dark:text-white"
+            data-testid="app-update-title"
+          >
+            Mise à jour disponible — {remote.releaseId}
+          </p>
+          <button
+            type="button"
+            data-testid="app-update-open"
+            onClick={() => setOpen(true)}
+            className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg bg-amber-600 px-2.5 text-[11px] font-extrabold text-white hover:bg-amber-700"
+          >
+            <Download className="h-3.5 w-3.5" /> Mettre à jour
+          </button>
+          <button
+            type="button"
+            data-testid="app-update-later-banner"
+            onClick={() => dismissAppUpdate('later')}
+            className="inline-flex min-h-[32px] shrink-0 items-center rounded-lg bg-white px-2.5 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700"
+          >
+            Plus tard
+          </button>
+          <button
+            type="button"
+            data-testid="app-update-close-banner"
+            aria-label="Masquer la proposition de mise à jour"
+            onClick={() => dismissAppUpdate('later')}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-white/70 dark:text-slate-400 dark:hover:bg-slate-800"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </section>
       )}
 
