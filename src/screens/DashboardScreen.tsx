@@ -505,15 +505,24 @@ export const DashboardScreen: React.FC = () => {
         </div>
       </section>
 
-      {/* Main 2-column grid — v80.31 : deux colonnes alignées sur la même
-          gouttière (20 px puis 24 px), largeurs `minmax(0, …)` pour qu'un titre
-          long ne puisse plus déformer la colonne et décaler la voisine. */}
+      {/* Tableau de bord — v80.32 : « il faut que les 2 soient bien alignés ».
+          Les deux colonnes ne sont plus deux piles indépendantes posées côte à
+          côte : elles partagent les MÊMES rangées (`grid-rows-subgrid`). La
+          rangée 1 (défi / prochaine session) a une seule hauteur pour les deux,
+          la rangée 2 (langues / accès rapides) aussi, et son `1fr` étire la
+          dernière carte de chaque colonne : les deux colonnes commencent et
+          finissent donc exactement sur les mêmes lignes. « Tes matières
+          prioritaires » quitte la colonne de gauche pour une bande pleine
+          largeur sous les deux colonnes (4 fiches par rangée au lieu de 2). */}
       <div
-        className="grid items-start gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-6"
+        className="grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:grid-rows-[auto_1fr] lg:gap-6"
         data-testid="dashboard-columns"
       >
-        {/* Left: Daily Challenge + Selected Subjects */}
-        <div className="min-w-0 space-y-5">
+        {/* Colonne de gauche : défi quotidien + langues */}
+        <div
+          className="grid min-w-0 gap-5 lg:row-span-2 lg:grid-rows-subgrid lg:gap-6"
+          data-testid="dashboard-column-left"
+        >
           {/* Daily Challenge */}
           <div className="hc-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50/60 p-5 dark:border-amber-900 dark:bg-amber-950/30">
             <div className="min-w-0 flex-1">
@@ -549,7 +558,7 @@ export const DashboardScreen: React.FC = () => {
           {/* v51.0 — Langues à apprendre */}
           <div
             data-testid="dashboard-languages"
-            className="hc-card rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/70 to-white p-5 shadow-sm dark:border-emerald-900/60 dark:from-emerald-950/30 dark:to-slate-900"
+            className="hc-card flex h-full flex-col rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/70 to-white p-5 shadow-sm dark:border-emerald-900/60 dark:from-emerald-950/30 dark:to-slate-900"
           >
             <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
               <div className="flex min-w-0 items-center gap-2">
@@ -567,7 +576,7 @@ export const DashboardScreen: React.FC = () => {
               chaque langue est une matière complète de 520 chapitres, du collège à la Première,
               gratuite et disponible.
             </p>
-            <div className="mt-3 flex flex-wrap gap-1.5">
+            <div className="mb-3 mt-3 flex flex-wrap gap-1.5">
               {LANGUAGE_CATALOG.map((lang) => (
                 <span
                   key={lang.subjectId}
@@ -586,78 +595,18 @@ export const DashboardScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('library')}
-              className="mt-3 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800"
+              className="mt-auto inline-flex min-h-[40px] w-fit items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800"
             >
               Explorer les {LANGUAGE_SUBJECT_COUNT} langues <ArrowRight className="h-4 w-4" />
             </button>
           </div>
-
-          {/* Mes matières */}
-          <div className="hc-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <h2 className="min-w-0 text-base font-bold leading-6 text-slate-900 dark:text-white">
-                Tes matières prioritaires
-              </h2>
-              <button
-                type="button"
-                onClick={() => navigate('library')}
-                className="shrink-0 text-xs font-bold text-blue-700 hover:underline dark:text-blue-400"
-              >
-                Tout voir →
-              </button>
-            </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {SUBJECTS.filter(
-                (s) =>
-                  !activeProfile?.selectedSubjectIds.length ||
-                  activeProfile.selectedSubjectIds.includes(s.id)
-              ).map((subj) => {
-                const isPackDown = Boolean(state.downloadedItems[`subject:${subj.id}`]);
-                const fichesCount = ficheCounts.get(subj.id) ?? 0;
-                return (
-                  <button
-                    key={subj.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedSubjectId(subj.id);
-                      navigate('subject-detail');
-                    }}
-                    className="flex h-full items-start justify-between gap-3 rounded-xl border border-slate-200 p-3.5 text-left transition hover:border-blue-400 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/70"
-                  >
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span
-                          className="h-3 w-3 shrink-0 rounded-full"
-                          style={{ backgroundColor: subj.color }}
-                        />
-                        <span className="min-w-0 break-words text-sm font-bold text-slate-900 dark:text-white">
-                          {subj.name}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                        {fichesCount} fiche(s) · {subj.sizeKb} Ko
-                      </p>
-                      <span
-                        className={`mt-auto inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          isPackDown
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
-                            : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                        }`}
-                      >
-                        <DownloadCloud className="h-3 w-3" />
-                        {isPackDown ? 'Disponible' : 'Téléchargeable'}
-                      </span>
-                    </div>
-                    <ArrowRight className="mt-1 h-4 w-4 text-slate-400" />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
         </div>
 
-        {/* Right: Next Study Plan + Quick Offline Access */}
-        <div className="min-w-0 space-y-5">
+        {/* Colonne de droite : prochaine session + accès rapides */}
+        <div
+          className="grid min-w-0 gap-5 lg:row-span-2 lg:grid-rows-subgrid lg:gap-6"
+          data-testid="dashboard-column-right"
+        >
           {/* Next scheduled session */}
           <div className="hc-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -699,12 +648,13 @@ export const DashboardScreen: React.FC = () => {
             )}
           </div>
 
-          {/* Quick Actions */}
-          <div className="hc-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          {/* Accès rapides — remplit la rangée 2 : la liste s'étire pour que son
+              bas tombe pile sur le bas de la carte « Langues à apprendre ». */}
+          <div className="hc-card flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
               Accès rapides
             </h2>
-            <div className="mt-3 grid grid-cols-2 gap-2.5">
+            <div className="mt-3 grid grid-cols-2 gap-2.5 lg:flex-1 lg:grid-cols-1 lg:auto-rows-fr">
               {[
                 { label: 'Examen blanc', sub: 'Chrono réel', screen: 'mock-exam' as const },
                 { label: 'Annales', sub: 'Banque filtrable', screen: 'annales' as const },
@@ -715,14 +665,84 @@ export const DashboardScreen: React.FC = () => {
                   key={qa.label}
                   type="button"
                   onClick={() => navigate(qa.screen)}
-                  className="rounded-xl border border-slate-200 p-3 text-left transition hover:border-blue-400 hover:bg-blue-50/40 dark:border-slate-700 dark:hover:bg-slate-800"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 text-left transition hover:border-blue-400 hover:bg-blue-50/40 dark:border-slate-700 dark:hover:bg-slate-800"
                 >
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">{qa.label}</p>
-                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{qa.sub}</p>
+                  <span className="min-w-0">
+                    <p className="text-xs font-bold text-slate-900 dark:text-white">{qa.label}</p>
+                    <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{qa.sub}</p>
+                  </span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
                 </button>
               ))}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Bande pleine largeur : ses deux bords tombent sur les bords extérieurs
+          des deux colonnes, donc l'ensemble reste aligné sur une seule grille. */}
+      <div
+        className="hc-card mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:mt-6 dark:border-slate-800 dark:bg-slate-900"
+        data-testid="dashboard-subjects"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <h2 className="min-w-0 text-base font-bold leading-6 text-slate-900 dark:text-white">
+            Tes matières prioritaires
+          </h2>
+          <button
+            type="button"
+            onClick={() => navigate('library')}
+            className="shrink-0 text-xs font-bold text-blue-700 hover:underline dark:text-blue-400"
+          >
+            Tout voir →
+          </button>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {SUBJECTS.filter(
+            (s) =>
+              !activeProfile?.selectedSubjectIds.length ||
+              activeProfile.selectedSubjectIds.includes(s.id)
+          ).map((subj) => {
+            const isPackDown = Boolean(state.downloadedItems[`subject:${subj.id}`]);
+            const fichesCount = ficheCounts.get(subj.id) ?? 0;
+            return (
+              <button
+                key={subj.id}
+                type="button"
+                onClick={() => {
+                  setSelectedSubjectId(subj.id);
+                  navigate('subject-detail');
+                }}
+                className="flex h-full items-start justify-between gap-3 rounded-xl border border-slate-200 p-3.5 text-left transition hover:border-blue-400 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/70"
+              >
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="h-3 w-3 shrink-0 rounded-full"
+                      style={{ backgroundColor: subj.color }}
+                    />
+                    <span className="min-w-0 break-words text-sm font-bold text-slate-900 dark:text-white">
+                      {subj.name}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    {fichesCount} fiche(s) · {subj.sizeKb} Ko
+                  </p>
+                  <span
+                    className={`mt-auto inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      isPackDown
+                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+                        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                    }`}
+                  >
+                    <DownloadCloud className="h-3 w-3" />
+                    {isPackDown ? 'Disponible' : 'Téléchargeable'}
+                  </span>
+                </div>
+                <ArrowRight className="mt-1 h-4 w-4 text-slate-400" />
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

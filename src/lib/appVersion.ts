@@ -5,6 +5,6 @@
  * Le test `tests/accountAuditExport.test.mjs` compare ces constantes à
  * `app-release.json` : une version oubliée fait échouer la suite de tests.
  */
-export const APP_VERSION = '80.31';
-export const APP_VERSION_CODE = 139;
-export const APP_RELEASE_ID = 'v80.31';
+export const APP_VERSION = '80.32';
+export const APP_VERSION_CODE = 140;
+export const APP_RELEASE_ID = 'v80.32';
