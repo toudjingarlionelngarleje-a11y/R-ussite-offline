@@ -30,8 +30,12 @@ autonome, testé) :
 | --- | :---: | :---: | :---: | :---: |
 | `user` (élève, défaut) | ✗ | ✗ | ✗ | ✗ |
 | `teacher` | ✓ | ✗ | ✗ | ✗ |
-| `admin` | ✓ | ✓ | ✓ | ✗ |
+| `admin` | ✓ | ✓ | ✗ (v80.36) | ✗ |
 | `owner` | ✓ | ✓ | ✓ | ✓ |
+
+> **v80.36** — « La section Antivirus et Pare-feu ne doit être visible que dans
+> le compte propriétaire. » La colonne « Centre de sécurité » est donc passée de
+> `admin` à `owner` seul (voir [`ACCES-SECURITE-v80.36.md`](ACCES-SECURITE-v80.36.md)).
 
 Le rôle est **arbitré comme le plan** : la fiche Cloud (`user_profiles.role`)
 fait foi dès qu'elle a changé après la dernière modification locale ; une fiche
@@ -87,9 +91,10 @@ Résultat de l'audit, publié dans
 ### 3. « Pare-feu & Antivirus » retiré pour les utilisateurs simples
 
 L'entrée de menu et le bouton « Bouclier 14 feux » du bandeau ne sont plus
-affichés qu'aux comptes **admin** et au **Propriétaire**. L'écran lui-même est
-protégé par le même verrou : un élève qui tenterait de l'ouvrir reçoit la carte
-« Centre de sécurité — accès réservé ». Rien d'autre ne change pour lui : la
+affichés qu'au **Propriétaire** (élargi un temps aux comptes **admin** en v80.35,
+resserré en v80.36). L'écran lui-même est protégé par le même verrou : un compte
+non autorisé qui tenterait de l'ouvrir reçoit la carte « Pare-feu & Antivirus —
+accès réservé ». Rien d'autre ne change pour lui : la
 politique de confidentialité et l'écran « Confidentialité & Accès » restent
 accessibles à tous.
 

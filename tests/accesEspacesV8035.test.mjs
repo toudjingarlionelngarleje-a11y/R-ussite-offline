@@ -62,12 +62,13 @@ test('un enseignant ouvre l’atelier enseignant et rien d’autre', () => {
   assert.equal(canOpenScreen('security', { role: 'teacher' }), false);
 });
 
-test('un administrateur ouvre tout, et le Propriétaire par identité aussi', () => {
+test('un administrateur ouvre les espaces administratifs, mais plus la sécurité (v80.36)', () => {
   assert.deepEqual(capabilitiesFor({ role: 'admin' }), {
     teacherSpace: true,
     adminSpace: true,
-    securityCenter: true,
+    securityCenter: false,
   });
+  assert.equal(canOpenScreen('security', { role: 'admin' }), false, '« Pare-feu & Antivirus » est au Propriétaire');
   assert.equal(canOpenScreen('owner-hub', { role: 'admin' }), false, 'la console reste au Propriétaire');
   // Propriétaire reconnu par son identité, même si la fiche locale dit « user ».
   const owner = capabilitiesFor({ role: 'user' }, true);

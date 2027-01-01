@@ -13,10 +13,18 @@
  *
  * Règle appliquée ici, en un seul endroit et testable :
  *
- *   • `owner`  → tout ;
- *   • `admin`  → espaces administratifs + enseignant + sécurité ;
+ *   • `owner`  → tout, **y compris le centre « Pare-feu & Antivirus »** ;
+ *   • `admin`  → espaces administratifs + enseignant, mais **pas** la sécurité ;
  *   • `teacher`→ espace enseignant **uniquement** ;
  *   • `user` (l'élève, rôle par défaut) → aucun des trois.
+ *
+ * v80.36 — « La section Antivirus et Pare-feu ne doit être visible que dans le
+ * compte propriétaire. » Le centre de sécurité est donc passé d'`admin` à
+ * `owner` seul : un administrateur désigné garde la qualité du catalogue et les
+ * signalements, mais ne voit plus ni l'entrée de menu, ni le bouton
+ * « Bouclier », ni l'écran. La protection elle-même (pare-feu WAF, antivirus)
+ * continue de tourner pour tout le monde : c'est la **console de sécurité** qui
+ * est réservée, pas la protection.
  *
  * Le rôle vient de la fiche Cloud (`user_profiles.role`), écrite par la console
  * du Propriétaire (`owner_update_user`). Il est arbitré par `planMerge` avec la
@@ -35,13 +43,16 @@ export interface AccessCapabilities {
   teacherSpace: boolean;
   /** Tableau de bord « Admin & Contrôle Qualité ». */
   adminSpace: boolean;
-  /** Centre de sécurité (« Pare-feu & Antivirus »). */
+  /** Centre de sécurité (« Pare-feu & Antivirus ») — Propriétaire seulement. */
   securityCenter: boolean;
 }
 
 const NO_ACCESS: AccessCapabilities = { teacherSpace: false, adminSpace: false, securityCenter: false };
 const TEACHER_ACCESS: AccessCapabilities = { teacherSpace: true, adminSpace: false, securityCenter: false };
-const FULL_ACCESS: AccessCapabilities = { teacherSpace: true, adminSpace: true, securityCenter: true };
+/** Administrateur désigné : enseignant + admin, sans la console de sécurité. */
+const ADMIN_ACCESS: AccessCapabilities = { teacherSpace: true, adminSpace: true, securityCenter: false };
+/** Propriétaire : tout, y compris « Pare-feu & Antivirus ». */
+const OWNER_ACCESS: AccessCapabilities = { teacherSpace: true, adminSpace: true, securityCenter: true };
 
 /** Ramène une valeur quelconque à un rôle connu (jamais d'invention). */
 export function normalizeAccountRole(value: unknown): AccountRole {
@@ -92,9 +103,9 @@ export function capabilitiesFor(
   if (!profile) return NO_ACCESS;
   // Le Propriétaire est reconnu par son identité (`isOwner`, calculé par le
   // contexte avec `isOwnerProfile`) ou par le rôle `owner` de son profil.
-  if (isOwner || profile.role === 'owner') return FULL_ACCESS;
+  if (isOwner || profile.role === 'owner') return OWNER_ACCESS;
   const role = normalizeAccountRole(profile.role);
-  if (role === 'admin') return FULL_ACCESS;
+  if (role === 'admin') return ADMIN_ACCESS;
   if (role === 'teacher') return TEACHER_ACCESS;
   return NO_ACCESS;
 }
@@ -113,7 +124,7 @@ export interface GatedScreenRule {
 export const GATED_SCREENS: GatedScreenRule[] = [
   { screen: 'teacher', label: 'Espace enseignant', requires: 'teacherSpace' },
   { screen: 'admin', label: 'Admin & Qualité', requires: 'adminSpace' },
-  { screen: 'security', label: 'Centre de sécurité', requires: 'securityCenter' },
+  { screen: 'security', label: 'Pare-feu & Antivirus', requires: 'securityCenter' },
   { screen: 'owner-hub', label: 'Console Propriétaire', requires: 'owner' },
 ];
 

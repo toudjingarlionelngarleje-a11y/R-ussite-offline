@@ -15,6 +15,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { capabilitiesFor } from '../lib/accessRoles';
 import { FIREWALL_SYSTEMS, SECURITY_SYSTEMS_CATALOG } from '../lib/securityFirewall';
 import {
   detectAiReaderBackend,
@@ -39,9 +40,15 @@ export const PrivacySettingsScreen: React.FC = () => {
     setKeepSignedIn,
     googleProvider,
     refreshGoogleProvider,
+    isOwner,
     lockSession,
     logout,
   } = useApp();
+
+  // v80.36 — « La section Antivirus et Pare-feu ne doit être visible que dans le
+  // compte propriétaire. » L'encart de la console de sécurité disparaît donc
+  // pour tout autre compte ; les réglages de confidentialité, eux, restent.
+  const canOpenSecurity = capabilitiesFor(activeProfile, isOwner).securityCenter;
 
   const [confirmDelete, setConfirmDelete] = useState(false);
   // v76.5 — autorisation de lecture par l’IA (révocable à tout moment).
@@ -59,7 +66,8 @@ export const PrivacySettingsScreen: React.FC = () => {
         </p>
       </div>
 
-      {/* Direct access banner to Security Firewall & Antivirus Center */}
+      {/* v80.36 — encart « Pare-feu & Antivirus » : Propriétaire uniquement. */}
+      {canOpenSecurity && (
       <section className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-emerald-900/50 dark:bg-emerald-950/30">
         <div className="flex items-start gap-3">
           <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -81,6 +89,7 @@ export const PrivacySettingsScreen: React.FC = () => {
           Ouvrir le Bouclier
         </button>
       </section>
+      )}
 
       {/* Accessibility & Low-Resource Optimization (Section 14) */}
       <section className="hc-card space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
